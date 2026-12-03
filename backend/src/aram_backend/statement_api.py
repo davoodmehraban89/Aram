@@ -1,0 +1,277 @@
+"""HTTP API for the persistent, audited vertical slice (Phase 1, ADR-018).
+
+Company/year setup -> source upload + year-filtered import -> notes + mappings ->
+statement build -> drill-down to source file/sheet/row. All mutations are
+year-isolated and subject to the D-07 immutability guards.
+"""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from pydantic import BaseModel, Field
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from aram_backend.config import get_settings
+from aram_backend.database import get_session
+from aram_backend.domain.controls import BalanceRow, run_controls
+from aram_backend.ingestion import SourceRegistrationError, register_source_document
+from aram_backend.ledger_parser import LedgerParseError, parse_ledger
+from aram_backend.models import (
+    Company,
+    FinancialStatement,
+    FiscalYear,
+    LedgerBalance,
+    MappingRule,
+    NoteDefinition,
+    StatementLine,
+)
+from aram_backend.services.ledger_import import import_ledger_balances
+from aram_backend.services.source_store import SourceStore, SourceStoreError
+from aram_backend.services.statement_build import (
+    SECTION_LABELS_FA,
+    STATEMENT_LABELS_FA,
+    StatementBuildError,
+    build_statements,
+    drill_down,
+)
+
+router = APIRouter(prefix="/api/v1", tags=["statements"])
+
+
+class CompanyIn(BaseModel):
+    code: str = Field(min_length=1, max_length=64)
+    name: str = Field(min_length=1, max_length=256)
+    year: int = Field(gt=0)
+
+
+class NoteIn(BaseModel):
+    note_number: str = Field(min_length=1, max_length=32)
+    title: str = Field(min_length=1, max_length=512)
+    statement: str = Field(pattern="^(BS|IS|CF|EQ)$")
+    section: str = Field(min_length=1, max_length=64)
+
+
+class MappingIn(BaseModel):
+    account_code: str = Field(min_length=1, max_length=64)
+    target_note_id: int
+    mapping_type: str = Field(default="closing", max_length=32)
+
+
+def _year_or_404(session: Session, year_id: int) -> FiscalYear:
+    year = session.get(FiscalYear, year_id)
+    if year is None:
+        raise HTTPException(status_code=404, detail="fiscal year not found")
+    return year
+
+
+@router.post("/companies")
+def create_company(body: CompanyIn, session: Session = Depends(get_session)) -> dict:
+    company = Company(code=body.code, name=body.name)
+    session.add(company)
+    session.flush()
+    year = FiscalYear(company_id=company.id, year=body.year)
+    session.add(year)
+    session.commit()
+    return {
+        "company_id": company.id,
+        "year_id": year.id,
+        "year": year.year,
+        "status": year.status.value,
+    }
+
+
+@router.post("/years/{year_id}/ledger")
+def upload_ledger(
+    year_id: int,
+    file: UploadFile = File(...),
+    session: Session = Depends(get_session),
+) -> dict:
+    year = _year_or_404(session, year_id)
+    content = file.file.read()
+    store = SourceStore(get_settings().source_store_root)
+    try:
+        source = register_source_document(
+            session,
+            year_id=year_id,
+            filename=file.filename or "ledger.xlsx",
+            document_type="general_ledger",
+            content=content,
+            store=store,
+        )
+    except (SourceRegistrationError, SourceStoreError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    try:
+        records = [
+            rec
+            for rec in parse_ledger(content, file.filename or "ledger.xlsx")
+            if rec.source_year == year.year
+        ]
+    except LedgerParseError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    next_version = (
+        session.scalar(
+            select(func.max(LedgerBalance.import_version)).where(LedgerBalance.year_id == year_id)
+        )
+        or 0
+    ) + 1
+    try:
+        count = import_ledger_balances(
+            session,
+            year_id=year_id,
+            source_document_id=source.id,
+            records=records,
+            import_version=next_version,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    session.commit()
+    return {
+        "source_document_id": source.id,
+        "file_hash": source.file_hash,
+        "import_version": next_version,
+        "accounts_imported": count,
+        "rows_for_year": len(records),
+    }
+
+
+@router.post("/years/{year_id}/notes")
+def create_note(year_id: int, body: NoteIn, session: Session = Depends(get_session)) -> dict:
+    _year_or_404(session, year_id)
+    note = NoteDefinition(
+        year_id=year_id,
+        note_number=body.note_number,
+        title=body.title,
+        configuration_json={"statement": body.statement, "section": body.section},
+    )
+    session.add(note)
+    session.commit()
+    return {"note_id": note.id, "note_number": note.note_number}
+
+
+@router.post("/years/{year_id}/mappings")
+def create_mapping(year_id: int, body: MappingIn, session: Session = Depends(get_session)) -> dict:
+    _year_or_404(session, year_id)
+    note = session.get(NoteDefinition, body.target_note_id)
+    if note is None or note.year_id != year_id:
+        raise HTTPException(status_code=422, detail="target note not found in this year")
+    rule = MappingRule(
+        year_id=year_id,
+        rule_key=f"{body.account_code}->{body.target_note_id}",
+        account_code=body.account_code,
+        target_note_id=body.target_note_id,
+        mapping_type=body.mapping_type,
+    )
+    session.add(rule)
+    session.commit()
+    return {"mapping_id": rule.id, "account_code": rule.account_code}
+
+
+@router.post("/years/{year_id}/statements/build")
+def build(year_id: int, session: Session = Depends(get_session)) -> dict:
+    _year_or_404(session, year_id)
+    try:
+        result = build_statements(session, year_id)
+    except StatementBuildError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    session.commit()
+    return {
+        "statements": [
+            {"id": s.id, "type": s.statement_type.value, "version": s.version}
+            for s in result.statements
+        ],
+        "unmapped_accounts": list(result.unmapped_accounts),
+    }
+
+
+@router.get("/years/{year_id}/statements")
+def list_statements(year_id: int, session: Session = Depends(get_session)) -> dict:
+    _year_or_404(session, year_id)
+    statements = session.scalars(
+        select(FinancialStatement)
+        .where(FinancialStatement.year_id == year_id)
+        .order_by(FinancialStatement.statement_type, FinancialStatement.version)
+    ).all()
+    payload = []
+    for statement in statements:
+        lines = session.scalars(
+            select(StatementLine)
+            .where(StatementLine.statement_id == statement.id)
+            .order_by(StatementLine.line_order)
+        ).all()
+        payload.append(
+            {
+                "id": statement.id,
+                "type": statement.statement_type.value,
+                "label_fa": STATEMENT_LABELS_FA.get(statement.statement_type.value, ""),
+                "version": statement.version,
+                "lines": [
+                    {
+                        "id": ln.id,
+                        "line_order": ln.line_order,
+                        "label": ln.line_label,
+                        "mapped_total": str(ln.mapped_total)
+                        if ln.mapped_total is not None
+                        else None,
+                        "target_note_id": ln.target_note_id,
+                    }
+                    for ln in lines
+                ],
+            }
+        )
+    return {"statements": payload, "section_labels_fa": SECTION_LABELS_FA}
+
+
+@router.get("/statement-lines/{line_id}/drilldown")
+def line_drilldown(line_id: int, session: Session = Depends(get_session)) -> dict:
+    try:
+        return drill_down(session, line_id)
+    except StatementBuildError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.get("/years/{year_id}/preflight")
+def preflight(year_id: int, session: Session = Depends(get_session)) -> dict:
+    year = _year_or_404(session, year_id)
+    version = session.scalar(
+        select(func.max(LedgerBalance.import_version)).where(LedgerBalance.year_id == year_id)
+    )
+    balances = (
+        session.scalars(
+            select(LedgerBalance).where(
+                LedgerBalance.year_id == year_id, LedgerBalance.import_version == version
+            )
+        ).all()
+        if version is not None
+        else []
+    )
+    rows = [
+        BalanceRow(
+            row_number=b.source_row,
+            account_code=b.account_full_code,
+            opening=b.opening,
+            debit=b.debit,
+            credit=b.credit,
+            closing=b.closing,
+        )
+        for b in balances
+    ]
+    rules = session.scalars(select(MappingRule).where(MappingRule.year_id == year_id)).all()
+    from aram_backend.domain.controls import MappingTarget
+
+    mappings: dict[str, list[MappingTarget]] = {}
+    for rule in rules:
+        mappings.setdefault(rule.account_code, []).append(
+            MappingTarget(target=str(rule.target_note_id))
+        )
+    results = run_controls(rows, mappings)
+    return {
+        "year": year.year,
+        "can_approve": all(r.passed for r in results if r.severity == "ERROR"),
+        "controls": [
+            {"code": r.code, "severity": r.severity, "passed": r.passed, "message_fa": r.message_fa}
+            for r in results
+        ],
+    }

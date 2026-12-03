@@ -9,10 +9,12 @@ from aram_backend.config import get_settings
 from aram_backend.models import FiscalYearStatus, StatementType
 from aram_backend.pilot_api import router as pilot_router
 from aram_backend.schemas import EntityDescriptor, EnumCatalog, HealthResponse, SchemaCatalog
+from aram_backend.statement_api import router as statement_router
 
 settings = get_settings()
 app = FastAPI(title=settings.app_name, version=__version__)
 app.include_router(pilot_router)
+app.include_router(statement_router)
 app.mount(
     "/pilot",
     StaticFiles(directory=Path(__file__).parent / "static" / "pilot", html=True),

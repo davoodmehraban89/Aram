@@ -1,0 +1,252 @@
+"""Persistent, audited statement build + drill-down lineage (Phase 1, ADR-018).
+
+Turns imported LedgerBalance rows + active mappings/notes into versioned
+FinancialStatement/StatementLine records with exact integer-rial totals and a
+full lineage back to the source file/sheet/row. Display signs follow ADR-013
+(debit-positive closing; display = sign x closing).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from decimal import Decimal
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from aram_backend.models import (
+    FinancialStatement,
+    FiscalYear,
+    LedgerBalance,
+    MappingRule,
+    NoteDefinition,
+    SourceDocument,
+    StatementLine,
+    StatementType,
+)
+
+_ZERO = Decimal(0)
+
+# Display sign policy (ADR-013/018). Closing is debit-positive.
+SECTION_POLICY: dict[str, dict[str, int]] = {
+    "BS": {"Assets": 1, "Liabilities": -1, "Equity": -1},
+    "IS": {"Revenue": -1, "Expenses": 1},
+    "CF": {"Operating": 1, "Investing": 1, "Financing": 1},
+    "EQ": {"Equity": -1},
+}
+SECTION_ORDER: dict[str, list[str]] = {
+    "BS": ["Assets", "Liabilities", "Equity"],
+    "IS": ["Revenue", "Expenses"],
+    "CF": ["Operating", "Investing", "Financing"],
+    "EQ": ["Equity"],
+}
+STATEMENT_LABELS_FA = {
+    "BS": "ترازنامه",
+    "IS": "صورت سود و زیان",
+    "CF": "صورت جریان‌های نقدی",
+    "EQ": "صورت تغییرات حقوق مالکانه",
+}
+SECTION_LABELS_FA = {
+    "Assets": "دارایی‌ها",
+    "Liabilities": "بدهی‌ها",
+    "Equity": "حقوق مالکانه",
+    "Revenue": "درآمدها",
+    "Expenses": "هزینه‌ها",
+    "Operating": "عملیاتی",
+    "Investing": "سرمایه‌گذاری",
+    "Financing": "تأمین مالی",
+}
+RENDERED_STATEMENTS = ("BS", "IS")
+
+
+class StatementBuildError(ValueError):
+    """Raised when a statement cannot be built safely."""
+
+
+@dataclass(frozen=True)
+class BuildResult:
+    statements: tuple[FinancialStatement, ...]
+    unmapped_accounts: tuple[str, ...]
+
+
+def _latest_import_version(session: Session, year_id: int) -> int | None:
+    return session.scalar(
+        select(func.max(LedgerBalance.import_version)).where(LedgerBalance.year_id == year_id)
+    )
+
+
+def _latest_balances(session: Session, year_id: int) -> list[LedgerBalance]:
+    version = _latest_import_version(session, year_id)
+    if version is None:
+        return []
+    return list(
+        session.scalars(
+            select(LedgerBalance).where(
+                LedgerBalance.year_id == year_id,
+                LedgerBalance.import_version == version,
+            )
+        ).all()
+    )
+
+
+def _next_statement_version(session: Session, year_id: int, stype: StatementType) -> int:
+    current = session.scalar(
+        select(func.max(FinancialStatement.version)).where(
+            FinancialStatement.year_id == year_id,
+            FinancialStatement.statement_type == stype,
+        )
+    )
+    return (current or 0) + 1
+
+
+def build_statements(
+    session: Session,
+    year_id: int,
+    *,
+    statement_types: tuple[str, ...] = RENDERED_STATEMENTS,
+) -> BuildResult:
+    """Build persisted, versioned statements for a Draft year.
+
+    Aggregates the latest ledger import per mapped note, applies the display sign
+    policy, and writes a new FinancialStatement version per requested type.
+    Unmapped active accounts are surfaced (they block approval via preflight).
+    """
+    year = session.get(FiscalYear, year_id)
+    if year is None:
+        raise StatementBuildError(f"fiscal year {year_id} does not exist")
+
+    balances = _latest_balances(session, year_id)
+    notes = {
+        n.id: n
+        for n in session.scalars(
+            select(NoteDefinition).where(NoteDefinition.year_id == year_id)
+        ).all()
+    }
+    rules = session.scalars(select(MappingRule).where(MappingRule.year_id == year_id)).all()
+
+    account_to_notes: dict[str, list[int]] = {}
+    for rule in rules:
+        account_to_notes.setdefault(rule.account_code, []).append(rule.target_note_id)
+
+    note_totals: dict[int, Decimal] = {}
+    unmapped: list[str] = []
+    for balance in balances:
+        targets = account_to_notes.get(balance.account_full_code, [])
+        if not targets:
+            if any(getattr(balance, k) != _ZERO for k in ("opening", "debit", "credit", "closing")):
+                unmapped.append(balance.account_full_code)
+            continue
+        for note_id in targets:
+            note_totals[note_id] = note_totals.get(note_id, _ZERO) + balance.closing
+
+    built: list[FinancialStatement] = []
+    for stype_code in statement_types:
+        if stype_code not in SECTION_POLICY:
+            raise StatementBuildError(f"unknown statement type {stype_code}")
+        stype = StatementType(stype_code)
+        policy = SECTION_POLICY[stype_code]
+        order = SECTION_ORDER[stype_code]
+
+        member_notes = [
+            n for n in notes.values() if n.configuration_json.get("statement") == stype_code
+        ]
+        member_notes.sort(
+            key=lambda n: (
+                order.index(n.configuration_json.get("section"))
+                if n.configuration_json.get("section") in order
+                else len(order),
+                n.note_number,
+            )
+        )
+
+        statement = FinancialStatement(
+            year_id=year_id,
+            statement_type=stype,
+            version=_next_statement_version(session, year_id, stype),
+        )
+        session.add(statement)
+        session.flush()
+
+        for line_order, note in enumerate(member_notes):
+            section = note.configuration_json.get("section", "")
+            sign = policy.get(section)
+            if sign is None:
+                raise StatementBuildError(
+                    f"note {note.note_number}: section '{section}' has no sign policy for {stype_code}"
+                )
+            total = sign * note_totals.get(note.id, _ZERO)
+            session.add(
+                StatementLine(
+                    statement_id=statement.id,
+                    line_order=line_order,
+                    line_label=f"{note.note_number} — {note.title}",
+                    target_note_id=note.id,
+                    mapped_total=total,
+                )
+            )
+        built.append(statement)
+
+    session.flush()
+    return BuildResult(statements=tuple(built), unmapped_accounts=tuple(sorted(set(unmapped))))
+
+
+def drill_down(session: Session, statement_line_id: int) -> dict:
+    """Return the full lineage of a statement line to source file/sheet/row."""
+    line = session.get(StatementLine, statement_line_id)
+    if line is None:
+        raise StatementBuildError(f"statement line {statement_line_id} does not exist")
+    note = line.target_note
+    if note is None:
+        return {"line_id": line.id, "note": None, "accounts": []}
+
+    rules = session.scalars(select(MappingRule).where(MappingRule.target_note_id == note.id)).all()
+    codes = sorted({r.account_code for r in rules})
+    version = _latest_import_version(session, note.year_id)
+    balances = (
+        session.scalars(
+            select(LedgerBalance).where(
+                LedgerBalance.year_id == note.year_id,
+                LedgerBalance.import_version == version,
+                LedgerBalance.account_full_code.in_(codes),
+            )
+        ).all()
+        if version is not None and codes
+        else []
+    )
+
+    accounts = []
+    for balance in balances:
+        source = session.get(SourceDocument, balance.source_document_id)
+        accounts.append(
+            {
+                "account_full_code": balance.account_full_code,
+                "account_name": balance.account_name,
+                "closing": str(balance.closing),
+                "source": {
+                    "filename": source.filename if source else None,
+                    "file_hash": source.file_hash if source else None,
+                    "sheet": balance.source_sheet,
+                    "row": balance.source_row,
+                },
+            }
+        )
+    return {
+        "line_id": line.id,
+        "line_label": line.line_label,
+        "mapped_total": str(line.mapped_total) if line.mapped_total is not None else None,
+        "note": {"id": note.id, "note_number": note.note_number, "title": note.title},
+        "accounts": accounts,
+    }
+
+
+__all__ = [
+    "build_statements",
+    "drill_down",
+    "BuildResult",
+    "StatementBuildError",
+    "SECTION_POLICY",
+    "SECTION_ORDER",
+    "STATEMENT_LABELS_FA",
+    "SECTION_LABELS_FA",
+    "RENDERED_STATEMENTS",
+]
