@@ -1,0 +1,109 @@
+export interface CompanyResult {
+  company_id: number
+  year_id: number
+  year: number
+  status: string
+}
+
+export interface LedgerImportResult {
+  source_document_id: number
+  file_hash: string
+  import_version: number
+  accounts_imported: number
+  rows_for_year: number
+}
+
+export interface StatementLine {
+  id: number
+  line_order: number
+  label: string
+  mapped_total: string | null
+  target_note_id: number | null
+}
+
+export interface Statement {
+  id: number
+  type: string
+  label_fa: string
+  version: number
+  lines: StatementLine[]
+}
+
+export interface StatementsResult {
+  statements: Statement[]
+  section_labels_fa: Record<string, string>
+}
+
+export interface BuildResult {
+  statements: { id: number; type: string; version: number }[]
+  unmapped_accounts: string[]
+}
+
+export interface DrillDownAccount {
+  account_full_code: string
+  account_name: string
+  closing: string
+  statement_balance: string | null
+  effective_balance: string
+  source: {
+    filename: string | null
+    file_hash: string | null
+    sheet: string | null
+    row: number
+  }
+}
+
+export interface DrillDownResult {
+  line_id: number
+  line_label: string
+  mapped_total: string | null
+  note: { id: number; note_number: string; title: string } | null
+  accounts: DrillDownAccount[]
+}
+
+export interface ControlResult {
+  code: string
+  severity: string
+  passed: boolean
+  message_fa: string
+}
+
+export interface PreflightResult {
+  year: number
+  can_approve: boolean
+  controls: ControlResult[]
+}
+
+export interface ApproveResult {
+  approved: boolean
+  status?: string
+  blocking?: { code: string; message_fa: string }[]
+}
+
+export interface UnknownAccount {
+  account_full_code: string
+  account_name: string
+  closing: string
+  row_count: number
+}
+
+export interface UnknownAccountsResult {
+  count: number
+  accounts: UnknownAccount[]
+}
+
+export interface NoteResult {
+  note_id: number
+  note_number: string
+}
+
+export interface MappingResult {
+  mapping_id: number
+  account_code: string
+}
+
+export interface MappingImportResult {
+  created: number
+  notes_created: number
+  errors: string[]
+}

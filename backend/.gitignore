@@ -1,8 +1,15 @@
 .venv/
 __pycache__/
 .pytest_cache/
+*.egg-info/
 *.py[cod]
 *.db
 *.sqlite
 *.sqlite3
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.mypy_cache/
+.ruff_cache/
 

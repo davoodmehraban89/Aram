@@ -1,0 +1,177 @@
+"""Note engine (Phase 3, ADR-020): evaluate disclosure-row formulas safely.
+
+Computes note row values on demand from the latest ledger import using the safe
+formula grammar (no eval). Rows may reference earlier rows and other notes; cross
+note references are cycle-detected. Each row reports the accounts it references
+for drill-down.
+"""
+
+from __future__ import annotations
+
+from decimal import Decimal
+from typing import Any, cast
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from aram_backend.domain.formula import (
+    Binary,
+    Call,
+    FormulaError,
+    Str,
+    Unary,
+    eval_formula,
+    parse_formula,
+)
+from aram_backend.models import LedgerBalance, NoteDefinition
+
+_ZERO = Decimal(0)
+_FIELDS = {"opening", "debit", "credit", "closing"}
+
+
+class NoteEngineError(ValueError):
+    """Raised when a note cannot be evaluated."""
+
+
+def _balances(session: Session, year_id: int) -> dict[str, LedgerBalance]:
+    version = session.scalar(
+        select(func.max(LedgerBalance.import_version)).where(LedgerBalance.year_id == year_id)
+    )
+    if version is None:
+        return {}
+    rows = session.scalars(
+        select(LedgerBalance).where(
+            LedgerBalance.year_id == year_id, LedgerBalance.import_version == version
+        )
+    ).all()
+    return {b.account_full_code: b for b in rows}
+
+
+def _referenced_accounts(node: object) -> set[str]:
+    found: set[str] = set()
+    if isinstance(node, Call):
+        if node.name == "acct" and node.args and isinstance(node.args[0], Str):
+            found.add(node.args[0].value)
+        for arg in node.args:
+            found |= _referenced_accounts(arg)
+    elif isinstance(node, Binary):
+        found |= _referenced_accounts(node.left) | _referenced_accounts(node.right)
+    elif isinstance(node, Unary):
+        found |= _referenced_accounts(node.operand)
+    return found
+
+
+def evaluate_note(
+    session: Session,
+    note_id: int,
+    *,
+    _stack: tuple[int, ...] = (),
+    _cache: dict[int, dict[str, object]] | None = None,
+) -> dict[str, object]:
+    if _cache is not None and note_id in _cache:
+        return _cache[note_id]
+    if note_id in _stack:
+        raise NoteEngineError(f"circular note reference involving note {note_id}")
+    note = session.get(NoteDefinition, note_id)
+    if note is None:
+        raise NoteEngineError(f"note {note_id} does not exist")
+
+    balances = _balances(session, note.year_id)
+    rows = sorted(note.rows, key=lambda r: r.row_order)
+    values: dict[int, Decimal] = {}
+    stack = _stack + (note_id,)
+    cache: dict[int, dict[str, object]] = _cache if _cache is not None else {}
+
+    def _other_note_row(note_number: str, row_order: int) -> Decimal:
+        other = session.scalar(
+            select(NoteDefinition)
+            .where(
+                NoteDefinition.year_id == note.year_id, NoteDefinition.note_number == note_number
+            )
+            .order_by(NoteDefinition.version.desc())
+            .limit(1)
+        )
+        if other is None:
+            raise FormulaError(f"note '{note_number}' not found")
+        result = evaluate_note(session, other.id, _stack=stack, _cache=cache)
+        for row in cast(list[dict[str, object]], result["rows"]):
+            if row["row_order"] == row_order:
+                return Decimal(str(row["value"]))
+        raise FormulaError(f"note '{note_number}' has no row {row_order}")
+
+    def resolver(name: str, args: tuple[Any, ...]) -> Decimal:
+        if name == "acct":
+            if not args or not isinstance(args[0], str):
+                raise FormulaError("acct() requires an account code string")
+            field = args[1] if len(args) > 1 else "closing"
+            if field not in _FIELDS:
+                raise FormulaError(f"unknown account field '{field}'")
+            balance = balances.get(args[0])
+            if balance is None:
+                raise FormulaError(f"account '{args[0]}' not found in the latest import")
+            return cast(Decimal, getattr(balance, field))
+        if name == "row":
+            if not args:
+                raise FormulaError("row() requires a row order")
+            order = int(args[0])
+            if order not in values:
+                raise FormulaError(f"row {order} is not an earlier computed row")
+            return values[order]
+        if name == "note":
+            if len(args) < 2 or not isinstance(args[0], str):
+                raise FormulaError("note() requires a note number and row order")
+            return _other_note_row(args[0], int(args[1]))
+        if name == "sum":
+            return sum((Decimal(a) for a in args), _ZERO)
+        if name == "abs":
+            if len(args) != 1:
+                raise FormulaError("abs() requires one argument")
+            return abs(Decimal(args[0]))
+        raise FormulaError(f"unknown function '{name}'")
+
+    out_rows = []
+    for row in rows:
+        referenced: set[str] = set()
+        if row.formula_logic:
+            try:
+                ast = parse_formula(row.formula_logic)
+                referenced = _referenced_accounts(ast)
+                value = eval_formula(row.formula_logic, resolver)
+            except FormulaError as exc:
+                raise NoteEngineError(
+                    f"note {note.note_number} row {row.row_order}: {exc}"
+                ) from exc
+        else:
+            value = _ZERO
+        values[row.row_order] = value
+        out_rows.append(
+            {
+                "row_order": row.row_order,
+                "label": row.label,
+                "formula": row.formula_logic,
+                "value": str(value),
+                "accounts_referenced": sorted(referenced),
+            }
+        )
+
+    result = {
+        "note_id": note.id,
+        "note_number": note.note_number,
+        "title": note.title,
+        "rows": out_rows,
+    }
+    cache[note_id] = result
+    return result
+
+
+def evaluate_year_notes(session: Session, year_id: int) -> list[dict[str, object]]:
+    notes = session.scalars(
+        select(NoteDefinition)
+        .where(NoteDefinition.year_id == year_id)
+        .order_by(NoteDefinition.note_number)
+    ).all()
+    cache: dict[int, dict[str, object]] = {}
+    return [evaluate_note(session, note.id, _cache=cache) for note in notes]
+
+
+__all__ = ["evaluate_note", "evaluate_year_notes", "NoteEngineError"]

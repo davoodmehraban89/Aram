@@ -1,0 +1,44 @@
+name: Deploy Pilot Workbench (browser edition) to Pages
+
+# Manual trigger only: GitHub allows enabling a Pages site solely by the repo
+# owner (Settings -> Pages -> Source: GitHub Actions). Once enabled, dispatch
+# this workflow to publish docs/. The app is meanwhile served permanently via
+# commit-pinned CDN URLs (see webapp/README.md).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pilot-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Rebuild browser bundle from engine sources
+        run: python scripts/build_webapp.py
+
+      - name: Configure Pages (auto-enable if needed)
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Upload site artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

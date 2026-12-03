@@ -12,7 +12,6 @@ from sqlalchemy import (
     Enum,
     ForeignKey,
     Integer,
-    Numeric,
     String,
     Text,
     UniqueConstraint,
@@ -23,23 +22,37 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, Session, mapped_column, relationship
 
 from aram_backend.database import Base
+from aram_backend.domain.money import Rial
 
 
 def utc_now() -> datetime:
     return datetime.now(UTC)
 
 
-class FiscalYearStatus(str, enum.Enum):
+class FiscalYearStatus(enum.StrEnum):
     DRAFT = "Draft"
     APPROVED = "Approved"
     LOCKED = "Locked"
 
 
-class StatementType(str, enum.Enum):
+class StatementType(enum.StrEnum):
     BALANCE_SHEET = "BS"
     INCOME_STATEMENT = "IS"
     CASH_FLOW = "CF"
     EQUITY = "EQ"
+
+
+class UserRole(enum.StrEnum):
+    """Local application roles (Phase 7, offline desktop; no runtime network).
+
+    admin: manage users, approve reopen requests, lock years, backup.
+    reviewer: approve years and reopen requests.
+    preparer: import, map, build statements, request reopen.
+    """
+
+    ADMIN = "admin"
+    REVIEWER = "reviewer"
+    PREPARER = "preparer"
 
 
 class TimestampMixin:
@@ -75,7 +88,79 @@ class FiscalYear(TimestampMixin, Base):
 
 
 class YearOwnedMixin:
-    year_id: Mapped[int] = mapped_column(ForeignKey("fiscal_years.id", ondelete="RESTRICT"), index=True)
+    year_id: Mapped[int] = mapped_column(
+        ForeignKey("fiscal_years.id", ondelete="RESTRICT"), index=True
+    )
+
+
+class ReopenRequest(TimestampMixin, YearOwnedMixin, Base):
+    """A controlled request to reopen a LOCKED year (D-07, booklet §7).
+
+    LOCKED -> APPROVED is permitted only when an ``approved`` request exists.
+    Reopening versions the output; it never edits locked rows in place.
+    """
+
+    __tablename__ = "reopen_requests"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    reason: Mapped[str] = mapped_column(Text)
+    requested_by: Mapped[str] = mapped_column(String(128), default="")
+    approved_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    status: Mapped[str] = mapped_column(String(16), default="pending")
+
+
+class AuditEntry(Base):
+    """Append-only, hash-chained audit log (D-07, booklet §12).
+
+    chain_hash = SHA256(previous_hash || payload_hash). UPDATE/DELETE are blocked
+    by triggers; verify_chain detects any tampering with past entries.
+    """
+
+    __tablename__ = "audit_entries"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    year_id: Mapped[int | None] = mapped_column(
+        ForeignKey("fiscal_years.id", ondelete="RESTRICT"), nullable=True, index=True
+    )
+    actor: Mapped[str] = mapped_column(String(128), default="")
+    action: Mapped[str] = mapped_column(String(64))
+    payload_hash: Mapped[str] = mapped_column(String(64))
+    previous_hash: Mapped[str] = mapped_column(String(64))
+    chain_hash: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class User(TimestampMixin, Base):
+    """Local application user with a role (Phase 7, booklet §7/§12).
+
+    Passwords are stored only as a PBKDF2-HMAC-SHA256 hash with a per-user random
+    salt (stdlib hashlib; no plaintext, no new dependency). Actions are attributed
+    to a username in the hash-chained audit log. This is an offline desktop app:
+    there is no runtime network or external identity provider.
+    """
+
+    __tablename__ = "users"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    display_name: Mapped[str] = mapped_column(String(128), default="")
+    role: Mapped[UserRole] = mapped_column(
+        Enum(UserRole, native_enum=False, length=16), default=UserRole.PREPARER
+    )
+    password_hash: Mapped[str] = mapped_column(String(128))
+    salt: Mapped[str] = mapped_column(String(64))
+    active: Mapped[bool] = mapped_column(default=True)
+
+
+class SourceFile(TimestampMixin, Base):
+    """Content-addressed source bytes stored on disk (D-06, booklet §5).
+
+    The primary key is the SHA-256 of the bytes; ``stored_path`` points at the
+    immutable file in the content-addressed store. SourceDocument references it.
+    """
+
+    __tablename__ = "source_files"
+    sha256: Mapped[str] = mapped_column(String(64), primary_key=True)
+    size: Mapped[int] = mapped_column(Integer)
+    content_type: Mapped[str] = mapped_column(String(64), default="")
+    stored_path: Mapped[str] = mapped_column(String(512))
 
 
 class SourceDocument(TimestampMixin, YearOwnedMixin, Base):
@@ -88,6 +173,9 @@ class SourceDocument(TimestampMixin, YearOwnedMixin, Base):
     file_hash: Mapped[str] = mapped_column(String(128))
     document_type: Mapped[str] = mapped_column(String(64))
     uploaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    source_file_hash: Mapped[str | None] = mapped_column(
+        ForeignKey("source_files.sha256", ondelete="RESTRICT"), nullable=True
+    )
 
 
 class AccountVersion(TimestampMixin, YearOwnedMixin, Base):
@@ -105,6 +193,52 @@ class AccountVersion(TimestampMixin, YearOwnedMixin, Base):
     t3: Mapped[str | None] = mapped_column(String(128))
     t4: Mapped[str | None] = mapped_column(String(128))
     nature: Mapped[str | None] = mapped_column(String(64))
+
+
+class LedgerBalance(TimestampMixin, YearOwnedMixin, Base):
+    """Persisted account balance from a source ledger import (D-01, booklet §5).
+
+    Money is exact integer rial via the ``Rial`` TypeDecorator (P-02). Codes are
+    text (P-03). **One row per source ledger row** (raw, never aggregated on
+    import) so every figure drills down to its exact file/sheet/row (D3, P-01).
+    Unique per ``(year_id, source_document_id, source_row, import_version)``; a new
+    import for a Draft year creates a new version rather than mutating the prior
+    snapshot. Account-level totals are computed in the service layer.
+    """
+
+    __tablename__ = "ledger_balances"
+    __table_args__ = (
+        UniqueConstraint(
+            "year_id",
+            "source_document_id",
+            "source_row",
+            "import_version",
+            name="uq_ledger_balance_year_source_row_version",
+        ),
+        CheckConstraint("import_version > 0", name="positive_import_version"),
+        CheckConstraint("source_row > 0", name="positive_source_row"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    source_document_id: Mapped[int] = mapped_column(
+        ForeignKey("source_documents.id", ondelete="RESTRICT"), index=True
+    )
+    source_sheet: Mapped[str] = mapped_column(String(128))
+    source_row: Mapped[int] = mapped_column(Integer)
+    import_version: Mapped[int] = mapped_column(Integer, default=1)
+    account_full_code: Mapped[str] = mapped_column(String(64), index=True)
+    general_code: Mapped[str] = mapped_column(String(64), default="")
+    subsidiary_code: Mapped[str] = mapped_column(String(64), default="")
+    detail1_code: Mapped[str] = mapped_column(String(128), default="")
+    detail2_code: Mapped[str] = mapped_column(String(128), default="")
+    detail3_code: Mapped[str] = mapped_column(String(128), default="")
+    detail4_code: Mapped[str] = mapped_column(String(128), default="")
+    account_name: Mapped[str] = mapped_column(String(512))
+    opening: Mapped[Decimal] = mapped_column(Rial(), default=Decimal(0))
+    debit: Mapped[Decimal] = mapped_column(Rial(), default=Decimal(0))
+    credit: Mapped[Decimal] = mapped_column(Rial(), default=Decimal(0))
+    closing: Mapped[Decimal] = mapped_column(Rial(), default=Decimal(0))
+    statement_balance: Mapped[Decimal | None] = mapped_column(Rial(), nullable=True, default=None)
+    entry_type: Mapped[str] = mapped_column(String(32), default="")
 
 
 class NoteDefinition(TimestampMixin, YearOwnedMixin, Base):
@@ -128,7 +262,9 @@ class NoteRow(TimestampMixin, Base):
         CheckConstraint("row_order >= 0", name="nonnegative_row_order"),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
-    note_id: Mapped[int] = mapped_column(ForeignKey("note_definitions.id", ondelete="CASCADE"), index=True)
+    note_id: Mapped[int] = mapped_column(
+        ForeignKey("note_definitions.id", ondelete="CASCADE"), index=True
+    )
     row_order: Mapped[int] = mapped_column(Integer)
     label: Mapped[str] = mapped_column(String(512))
     formula_logic: Mapped[str | None] = mapped_column(Text)
@@ -146,7 +282,9 @@ class MappingRule(TimestampMixin, YearOwnedMixin, Base):
     rule_key: Mapped[str] = mapped_column(String(128))
     version: Mapped[int] = mapped_column(Integer, default=1)
     account_code: Mapped[str] = mapped_column(String(64), index=True)
-    target_note_id: Mapped[int] = mapped_column(ForeignKey("note_definitions.id", ondelete="RESTRICT"))
+    target_note_id: Mapped[int] = mapped_column(
+        ForeignKey("note_definitions.id", ondelete="RESTRICT")
+    )
     mapping_type: Mapped[str] = mapped_column(String(32))
     target_note: Mapped[NoteDefinition] = relationship()
 
@@ -154,7 +292,9 @@ class MappingRule(TimestampMixin, YearOwnedMixin, Base):
 class FinancialStatement(TimestampMixin, YearOwnedMixin, Base):
     __tablename__ = "financial_statements"
     __table_args__ = (
-        UniqueConstraint("year_id", "statement_type", "version", name="uq_statement_year_type_version"),
+        UniqueConstraint(
+            "year_id", "statement_type", "version", name="uq_statement_year_type_version"
+        ),
         CheckConstraint("version > 0", name="positive_version"),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -172,11 +312,15 @@ class StatementLine(TimestampMixin, Base):
         CheckConstraint("line_order >= 0", name="nonnegative_line_order"),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
-    statement_id: Mapped[int] = mapped_column(ForeignKey("financial_statements.id", ondelete="CASCADE"), index=True)
+    statement_id: Mapped[int] = mapped_column(
+        ForeignKey("financial_statements.id", ondelete="CASCADE"), index=True
+    )
     line_order: Mapped[int] = mapped_column(Integer)
     line_label: Mapped[str] = mapped_column(String(512))
-    target_note_id: Mapped[int | None] = mapped_column(ForeignKey("note_definitions.id", ondelete="RESTRICT"))
-    mapped_total: Mapped[Decimal | None] = mapped_column(Numeric(24, 4))
+    target_note_id: Mapped[int | None] = mapped_column(
+        ForeignKey("note_definitions.id", ondelete="RESTRICT")
+    )
+    mapped_total: Mapped[Decimal | None] = mapped_column(Rial())
     statement: Mapped[FinancialStatement] = relationship(back_populates="lines")
     target_note: Mapped[NoteDefinition | None] = relationship()
 
@@ -201,7 +345,9 @@ def _year_id_for(obj: object, session: Session) -> int | None:
     if isinstance(obj, NoteRow):
         return _resolve_parent_year_id(obj, session, "note", "note_id", NoteDefinition)
     if isinstance(obj, StatementLine):
-        return _resolve_parent_year_id(obj, session, "statement", "statement_id", FinancialStatement)
+        return _resolve_parent_year_id(
+            obj, session, "statement", "statement_id", FinancialStatement
+        )
     return None
 
 
@@ -210,10 +356,12 @@ _PROTECTED_YEAR_STATUSES = {FiscalYearStatus.APPROVED, FiscalYearStatus.LOCKED}
 
 def _company_has_protected_year(session: Session, company_id: int) -> bool:
     status = session.scalar(
-        select(FiscalYear.status).where(
+        select(FiscalYear.status)
+        .where(
             FiscalYear.company_id == company_id,
             FiscalYear.status.in_(_PROTECTED_YEAR_STATUSES),
-        ).limit(1)
+        )
+        .limit(1)
     )
     return status is not None
 
@@ -246,12 +394,25 @@ def enforce_audit_invariants(session: Session, _flush_context, _instances) -> No
             allowed = {
                 FiscalYearStatus.DRAFT: {FiscalYearStatus.APPROVED},
                 FiscalYearStatus.APPROVED: {FiscalYearStatus.LOCKED},
-                FiscalYearStatus.LOCKED: set(),
+                FiscalYearStatus.LOCKED: {FiscalYearStatus.APPROVED},
             }
             if obj.status not in allowed[old_status]:
                 raise ValueError(
                     f"Invalid fiscal-year transition: {old_status.value} -> {obj.status.value}"
                 )
+            if old_status == FiscalYearStatus.LOCKED and obj.status == FiscalYearStatus.APPROVED:
+                approved_reopen = session.scalar(
+                    select(ReopenRequest.id)
+                    .where(
+                        ReopenRequest.year_id == obj.id,
+                        ReopenRequest.status == "approved",
+                    )
+                    .limit(1)
+                )
+                if approved_reopen is None:
+                    raise ValueError(
+                        f"Fiscal year {obj.id} is locked; reopening requires an approved ReopenRequest"
+                    )
 
         protected_metadata_changed = state.attrs.company.history.has_changes() or any(
             state.attrs[field].history.has_changes() for field in ("company_id", "year")
@@ -271,9 +432,13 @@ def enforce_audit_invariants(session: Session, _flush_context, _instances) -> No
                 f"Company {obj.id} has approved or locked fiscal years and cannot be deleted"
             )
 
-    protected = (session.new | session.dirty | session.deleted)
+    protected = session.new | session.dirty | session.deleted
     for obj in protected:
         if isinstance(obj, FiscalYear):
+            continue
+        # A ReopenRequest is the authorized mechanism to act on a locked year
+        # (ADR-016); creating/approving it must not be blocked by the year guard.
+        if isinstance(obj, ReopenRequest):
             continue
         year_id = _year_id_for(obj, session)
         if year_id is None:
@@ -285,10 +450,16 @@ def enforce_audit_invariants(session: Session, _flush_context, _instances) -> No
             )
 
         if isinstance(obj, MappingRule):
-            target_year_id = _resolve_parent_year_id(obj, session, "target_note", "target_note_id", NoteDefinition)
+            target_year_id = _resolve_parent_year_id(
+                obj, session, "target_note", "target_note_id", NoteDefinition
+            )
             if target_year_id != obj.year_id:
                 raise ValueError("Mapping rule and target note must belong to the same fiscal year")
         if isinstance(obj, StatementLine) and obj.target_note_id is not None:
-            target_year_id = _resolve_parent_year_id(obj, session, "target_note", "target_note_id", NoteDefinition)
+            target_year_id = _resolve_parent_year_id(
+                obj, session, "target_note", "target_note_id", NoteDefinition
+            )
             if target_year_id != year_id:
-                raise ValueError("Statement line and target note must belong to the same fiscal year")
+                raise ValueError(
+                    "Statement line and target note must belong to the same fiscal year"
+                )

@@ -1,0 +1,248 @@
+"""Dialect-specific DB triggers for locked-year immutability and audit (D-07).
+
+These run inside the database so raw SQL cannot bypass them (P-08). They are
+installed idempotently (DROP IF EXISTS + CREATE) and work on SQLite and
+PostgreSQL. The application-level guards in ``database.py`` remain as a first
+line; these are the database-level guarantee.
+"""
+
+from __future__ import annotations
+
+from sqlalchemy import text
+from sqlalchemy.engine import Connection, Engine
+
+# Year-owned tables and how to resolve their owning fiscal-year id from a row.
+# ``alias`` is the row reference in the trigger body.
+_YEAR_TABLES: dict[str, str] = {
+    "ledger_balances": "{alias}.year_id",
+    "account_versions": "{alias}.year_id",
+    "note_definitions": "{alias}.year_id",
+    "mapping_rules": "{alias}.year_id",
+    "financial_statements": "{alias}.year_id",
+    "source_documents": "{alias}.year_id",
+    "note_rows": ("(SELECT nd.year_id FROM note_definitions nd WHERE nd.id = {alias}.note_id)"),
+    "statement_lines": (
+        "(SELECT fs.year_id FROM financial_statements fs WHERE fs.id = {alias}.statement_id)"
+    ),
+}
+
+
+def _locked_check_sqlite(table: str, alias: str) -> str:
+    year_expr = _YEAR_TABLES[table].format(alias=alias)
+    return (
+        f"SELECT RAISE(ABORT, 'fiscal year is locked; row is immutable') "
+        f"WHERE (SELECT status FROM fiscal_years WHERE id = {year_expr}) = 'LOCKED'"
+    )
+
+
+def install_triggers(conn: Connection) -> None:
+    """Install immutability + audit triggers (idempotent)."""
+    dialect = conn.dialect.name
+    if dialect == "sqlite":
+        _install_sqlite(conn)
+    elif dialect == "postgresql":
+        _install_postgresql(conn)
+
+
+def _install_sqlite(conn: Connection) -> None:
+    for table in _YEAR_TABLES:
+        for op, alias in (("INSERT", "NEW"), ("UPDATE", "NEW"), ("DELETE", "OLD")):
+            name = f"aram_lock_{table}_{op.lower()}"
+            conn.execute(text(f"DROP TRIGGER IF EXISTS {name}"))
+            check = _locked_check_sqlite(table, alias)
+            conn.execute(text(f"CREATE TRIGGER {name} BEFORE {op} ON {table} BEGIN {check}; END"))
+    # Audit log is append-only.
+    for op in ("UPDATE", "DELETE"):
+        name = f"aram_audit_{op.lower()}"
+        conn.execute(text(f"DROP TRIGGER IF EXISTS {name}"))
+        conn.execute(
+            text(
+                f"CREATE TRIGGER {name} BEFORE {op} ON audit_entries "
+                f"BEGIN SELECT RAISE(ABORT, 'audit log is append-only'); END"
+            )
+        )
+    _install_lifecycle_sqlite(conn)
+
+
+def _install_lifecycle_sqlite(conn: Connection) -> None:
+    conn.execute(text("DROP TRIGGER IF EXISTS aram_fiscal_year_transition"))
+    conn.execute(
+        text(
+            """
+            CREATE TRIGGER aram_fiscal_year_transition
+            BEFORE UPDATE OF status ON fiscal_years
+            BEGIN
+                SELECT RAISE(ABORT, 'invalid fiscal-year transition')
+                WHERE NOT (
+                    (OLD.status = 'DRAFT' AND NEW.status = 'APPROVED')
+                    OR (OLD.status = 'APPROVED' AND NEW.status = 'LOCKED')
+                    OR (OLD.status = 'LOCKED' AND NEW.status = 'APPROVED'
+                        AND EXISTS (SELECT 1 FROM reopen_requests
+                                    WHERE year_id = OLD.id AND status = 'approved'))
+                );
+            END
+            """
+        )
+    )
+    conn.execute(text("DROP TRIGGER IF EXISTS aram_fiscal_year_no_delete"))
+    conn.execute(
+        text(
+            """
+            CREATE TRIGGER aram_fiscal_year_no_delete
+            BEFORE DELETE ON fiscal_years
+            BEGIN
+                SELECT RAISE(ABORT, 'approved or locked fiscal year cannot be deleted')
+                WHERE OLD.status IN ('APPROVED', 'LOCKED');
+            END
+            """
+        )
+    )
+
+
+def _install_postgresql(conn: Connection) -> None:
+    conn.execute(
+        text(
+            """
+            CREATE OR REPLACE FUNCTION aram_guard_locked() RETURNS trigger AS $$
+            DECLARE yid integer; ystatus varchar;
+            BEGIN
+                IF TG_TABLE_NAME = 'note_rows' THEN
+                    SELECT year_id INTO yid FROM note_definitions WHERE id = NEW.note_id;
+                ELSIF TG_TABLE_NAME = 'statement_lines' THEN
+                    SELECT year_id INTO yid FROM financial_statements WHERE id = NEW.statement_id;
+                ELSE
+                    yid := NEW.year_id;
+                END IF;
+                SELECT status INTO ystatus FROM fiscal_years WHERE id = yid;
+                IF ystatus = 'LOCKED' THEN
+                    RAISE EXCEPTION 'fiscal year is locked; row is immutable';
+                END IF;
+                RETURN NEW;
+            END;
+            $$ LANGUAGE plpgsql
+            """
+        )
+    )
+    for table in _YEAR_TABLES:
+        # DELETE uses OLD; route via a separate function for OLD reference.
+        for op in ("INSERT", "UPDATE"):
+            name = f"aram_lock_{table}_{op.lower()}"
+            conn.execute(text(f"DROP TRIGGER IF EXISTS {name} ON {table}"))
+            conn.execute(
+                text(
+                    f"CREATE TRIGGER {name} BEFORE {op} ON {table} "
+                    f"FOR EACH ROW EXECUTE FUNCTION aram_guard_locked()"
+                )
+            )
+    conn.execute(
+        text(
+            """
+            CREATE OR REPLACE FUNCTION aram_guard_locked_delete() RETURNS trigger AS $$
+            DECLARE yid integer; ystatus varchar;
+            BEGIN
+                IF TG_TABLE_NAME = 'note_rows' THEN
+                    SELECT year_id INTO yid FROM note_definitions WHERE id = OLD.note_id;
+                ELSIF TG_TABLE_NAME = 'statement_lines' THEN
+                    SELECT year_id INTO yid FROM financial_statements WHERE id = OLD.statement_id;
+                ELSE
+                    yid := OLD.year_id;
+                END IF;
+                SELECT status INTO ystatus FROM fiscal_years WHERE id = yid;
+                IF ystatus = 'LOCKED' THEN
+                    RAISE EXCEPTION 'fiscal year is locked; row is immutable';
+                END IF;
+                RETURN OLD;
+            END;
+            $$ LANGUAGE plpgsql
+            """
+        )
+    )
+    for table in _YEAR_TABLES:
+        name = f"aram_lock_{table}_delete"
+        conn.execute(text(f"DROP TRIGGER IF EXISTS {name} ON {table}"))
+        conn.execute(
+            text(
+                f"CREATE TRIGGER {name} BEFORE DELETE ON {table} "
+                f"FOR EACH ROW EXECUTE FUNCTION aram_guard_locked_delete()"
+            )
+        )
+    conn.execute(
+        text(
+            """
+            CREATE OR REPLACE FUNCTION aram_audit_append_only() RETURNS trigger AS $$
+            BEGIN
+                RAISE EXCEPTION 'audit log is append-only';
+            END;
+            $$ LANGUAGE plpgsql
+            """
+        )
+    )
+    for op in ("UPDATE", "DELETE"):
+        name = f"aram_audit_{op.lower()}"
+        conn.execute(text(f"DROP TRIGGER IF EXISTS {name} ON audit_entries"))
+        conn.execute(
+            text(
+                f"CREATE TRIGGER {name} BEFORE {op} ON audit_entries "
+                f"FOR EACH ROW EXECUTE FUNCTION aram_audit_append_only()"
+            )
+        )
+    _install_lifecycle_postgresql(conn)
+
+
+def _install_lifecycle_postgresql(conn: Connection) -> None:
+    conn.execute(
+        text(
+            """
+            CREATE OR REPLACE FUNCTION aram_fiscal_year_transition() RETURNS trigger AS $$
+            BEGIN
+                IF NOT (
+                    (OLD.status = 'DRAFT' AND NEW.status = 'APPROVED')
+                    OR (OLD.status = 'APPROVED' AND NEW.status = 'LOCKED')
+                    OR (OLD.status = 'LOCKED' AND NEW.status = 'APPROVED'
+                        AND EXISTS (SELECT 1 FROM reopen_requests
+                                    WHERE year_id = OLD.id AND status = 'approved'))
+                ) THEN
+                    RAISE EXCEPTION 'invalid fiscal-year transition';
+                END IF;
+                RETURN NEW;
+            END;
+            $$ LANGUAGE plpgsql
+            """
+        )
+    )
+    conn.execute(text("DROP TRIGGER IF EXISTS aram_fiscal_year_transition ON fiscal_years"))
+    conn.execute(
+        text(
+            "CREATE TRIGGER aram_fiscal_year_transition BEFORE UPDATE OF status "
+            "ON fiscal_years FOR EACH ROW EXECUTE FUNCTION aram_fiscal_year_transition()"
+        )
+    )
+    conn.execute(
+        text(
+            """
+            CREATE OR REPLACE FUNCTION aram_fiscal_year_no_delete() RETURNS trigger AS $$
+            BEGIN
+                IF OLD.status IN ('APPROVED', 'LOCKED') THEN
+                    RAISE EXCEPTION 'approved or locked fiscal year cannot be deleted';
+                END IF;
+                RETURN OLD;
+            END;
+            $$ LANGUAGE plpgsql
+            """
+        )
+    )
+    conn.execute(text("DROP TRIGGER IF EXISTS aram_fiscal_year_no_delete ON fiscal_years"))
+    conn.execute(
+        text(
+            "CREATE TRIGGER aram_fiscal_year_no_delete BEFORE DELETE ON fiscal_years "
+            "FOR EACH ROW EXECUTE FUNCTION aram_fiscal_year_no_delete()"
+        )
+    )
+
+
+def install_on_engine(engine: Engine) -> None:
+    with engine.begin() as conn:
+        install_triggers(conn)
+
+
+__all__ = ["install_triggers", "install_on_engine"]

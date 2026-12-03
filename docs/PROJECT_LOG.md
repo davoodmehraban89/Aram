@@ -278,3 +278,79 @@ Each new entry must record: UTC timestamp, actor, task/phase, base branch and SH
 - Recovery: close the candidate PR without merge; accepted branch remains at the recorded base
 - Remaining risks: comprehensive Mapping, note/sub-note workflow, real Pilot UI/output, Windows packaging, and user acceptance remain incomplete
 - Next action: publish the focused PR and obtain independent remote review after CI
+
+### 2026-12-03T09:30:00Z — Booklet v1.0 Phase 0 debts executed
+
+- Actor: Arena agent (implementation), per booklet §17 autonomous default+proof+ADR
+- Task/phase: Phase 0 — clear debts D-01..D-12 before Phase 1 vertical slice
+- Base: `source-data-cleanup@7dc864fd032f0c4ae4d650d89304a01286a6d914`
+- Working branch: `arena/094f314c-aram`
+- Commits: `ac565e9` (domain + D-04/D-05/D-10/D-11 + ADR-012/013/014), `a3c330b` (D-01/D-03 LedgerBalance + Rial), `a661423` (D-06 source store + CSV), `00ca58e` (D-07 immutability triggers + hash-chained audit + reopen + ADR-016), `8f2f902` (D-02 controls preflight), `8412c56` (D-12 CI gates + ADR-017)
+- Implementation: pure financial domain (normalization/money/hierarchy/controls); LedgerBalance model with exact integer-rial BIGINT; content-addressed source-byte store + full CSV (UTF-8/BOM/Windows-1256, delimiter sniff); DB triggers block raw-SQL mutation of locked years; append-only hash-chained audit log + controlled reopen; C-01..C-04 ingestion preflight; CI quality gates (ruff, mypy strict domain, coverage total>=80%/domain>=90%, pip-audit, SQLite+PostgreSQL migration matrix)
+- Local tests: `cd backend && pytest` -> 201 passed
+- Gates: ruff check clean; ruff format (domain/services/migrations) clean; mypy domain strict clean; coverage total 92.23% / domain 97%; pip-audit no known vulnerabilities; SQLite alembic up/down/up clean; compileall clean; git diff --check clean
+- Real-data evidence (read-only): source_1404.xlsx 252,898 rows; debit-positive C-01 holds 252,892/252,898; Σdebit=Σcredit=10,823,163,409,740,108; OD-01 refuted, ADR-014 hierarchy adopted (general=kol, subsidiary=حساب, canonical=kol+حساب)
+- GitHub Actions: pending push of branch; CI matrix will exercise PostgreSQL
+- Artifacts/releases: `NONE`
+- Protected data: no canonical `data/`, `samples/`, XLSX/PDF, database, financial-source value, ZIP, EXE, tag, or release changed
+- D-09 (git-history rewrite): BLOCKED — owner-only, requires explicit approval (§19); not performed
+- Acceptance: `IN_PROGRESS`; implementation author must not merge
+- Reviewer: independent reviewer pending
+- Remaining risks: PostgreSQL path validated only in CI (no local PG); Phase 1+ vertical slice, mapping, notes, statements, UI, packaging, UAT remain
+- Next action: push branch, open focused Phase-0 PR, obtain independent remote review after CI; then Phase 1 vertical slice (1404)
+
+### 2026-12-03T10:45:00Z — Booklet v1.0 Phases 1–4 + owner priority fixes
+
+- Actor: Arena agent (implementation), per booklet §17 autonomous default+proof+ADR
+- Task/phase: Phases 1–4 vertical slice, then owner's 4 high-priority architecture fixes before new phases
+- Base: `source-data-cleanup@7dc864fd032f0c4ae4d650d89304a01286a6d914`
+- Working branch: `arena/094f314c-aram`
+- PR: [#96](https://github.com/davoodmehraban89/Aram/pull/96) (draft -> source-data-cleanup)
+- Commits: `9c33586` (Phase 1 statements+drill-down), `cfbd879` (Phase 2 mapping io), `9fba3c6` (Phase 3 note formula engine), `b79d68e` (Phase 4 WIP), `a00b0dc` (Fix 1 money/P-02), `f7c3b4a` (Fix 2 raw ledger rows), `1844a62` (Fix 3 approval gate), `225a38c` (Fix 4 services mypy+golden+negative tests), `be08192` (Fix 4 frontend CI gates), `accf1cc` (ruff cleanup)
+- Implementation: build_statements (BS/IS/CF/EQ) with source drill-down; mapping Excel import/export (fail-closed, idempotent); AST note-formula engine (no eval) with cycle detection; golden comparison resolving columns BY HEADER NAME (1403/1404 layouts differ); raw-row LedgerBalance storage + ledger_aggregate compute service + migration 20261203_05; explicit approval evaluate_controls with hard ERROR gate (C-03 double-mapping enforced); type-clean services; frontend Vite+React+TS RTL scaffold with eslint/tsc/vitest/Playwright gates
+- Local tests: `cd backend && pytest` -> 281 passed; `mypy src/aram_backend/services src/aram_backend/domain` -> clean; ruff check/format clean; frontend `npm run lint`/`typecheck`/`test`/`build` pass; `npx playwright test --list` -> 2 specs
+- Fix 1 real-data evidence: both ledgers, 6 money columns, 457,074 rows -> 0 fractional rial; ADR-012 documents scale-0 storage guarantee; 7 no-silent-rounding guard tests
+- Fix 4 audit note: owner item #3 was partly inaccurate — approval.py already passed mappings to run_controls; refactor makes C-03 enforcement explicit and adds proof tests rather than claiming a wiring bug
+- GitHub Actions: Backend CI + Frontend CI triggered on push (run IDs recorded after completion)
+- Artifacts/releases: `NONE`
+- Protected data: no canonical `data/`, `samples/`, XLSX/PDF, database, financial-source value, ZIP, EXE, tag, or release changed
+- Acceptance: `IN_PROGRESS`; implementation author must not merge
+- Reviewer: independent reviewer pending
+- Remaining risks: Phase 5 full UI screens, Phase 6 outputs, Phase 7 users/audit/reopen/backup, Phase 8 installer, Phase 9 UAT+tag remain; PostgreSQL path validated only in CI
+- Next action: continue §15 phase order — Phase 5 UI + Playwright, then 6→9; finish §18 report
+
+### 2026-12-03T11:40:00Z — Booklet v1.0 Phases 5–9 (UI, outputs, admin, desktop, UAT)
+
+- Actor: Arena agent (implementation), per booklet §17 autonomous default+proof+ADR
+- Task/phase: Phases 5–9 in §15 order after the 4 owner priority fixes
+- Base: `source-data-cleanup@7dc864fd032f0c4ae4d650d89304a01286a6d914`
+- Working branch: `arena/094f314c-aram`
+- PR: [#96](https://github.com/davoodmehraban89/Aram/pull/96) (draft -> source-data-cleanup)
+- Commits: `eb9024a` (tolerant import + statement_balance), `fa64baf` (Phase 5 workbench), `c4c37c0` (Phase 6 outputs + ADR-022), `e20572d` (Phase 7 users/reopen/backup + ADR-023), `77fbe70` (admin UI), `ffc9888` (Phase 8 desktop + ADR-024), `dafb559` (e2e smoke fix)
+- Implementation: tolerant real-ledger import (reclassified rows kept, anomalies reported) + statement_balance capture (migration 20261203_06); RTL React workbench (setup/import/mapping/statements/drill-down/approval/admin) with eslint/tsc/vitest/Playwright gates; reviewable XLSX+JSON statement outputs with exact rial + full lineage; local users/roles (PBKDF2), controlled reopen/lock, verifiable backup (migration 20261203_07); offline desktop entrypoint on 127.0.0.1 + reproducible PyInstaller recipe (no binary committed)
+- Local tests: `cd backend && pytest` -> 308 passed; mypy domain strict + services clean; ruff clean; frontend lint/tsc/vitest/build pass; Playwright specs valid
+- Phase 9 UAT (real source_1404.xlsx, read-only, fresh local DB): 131,280 raw rows imported (4 skipped+reported); 22 notes/244 mappings auto-created; BS/IS/CF/EQ built; core BS notes reconcile rial-for-rial with official (10/11/12-1/12-2/13/14/15); remaining differences surfaced as discrepancies (OD-08); approval gate blocks on C-01/C-03/C-04 (fail-loud); export 158,050 lineage rows; backup created+verified; audit chain valid
+- GitHub Actions: Backend CI green on recent heads; Frontend CI e2e smoke fixed in `dafb559` (run pending)
+- Artifacts/releases: `NONE` committed (Windows package is a build artifact, §19); UAT report at /tmp/aram-uat-1404/uat_report.json (evidence, not committed)
+- Protected data: no canonical `data/`, `samples/`, XLSX/PDF, database, financial-source value, ZIP, EXE, tag, or release changed
+- Acceptance: `IN_PROGRESS`; implementation author must not merge or tag
+- Reviewer: independent reviewer pending
+- Remaining risks: real-data BS/IS discrepancies (OD-08) require owner accounting review; Windows package built+verified on a clean Windows machine by the owner; tag v1.0.0 is the owner's post-acceptance action
+- Next action: independent GitHub review of PR #96; owner acceptance, merge, tag v1.0.0, build Windows package
+
+### 2026-12-03T12:20:00Z — 5-pass deep compliance review + fixes (PR #96 ready)
+
+- Actor: Arena agent (implementation), owner-requested 5-perspective deep review
+- Task: verify booklet compliance across 5 reviewer roles; PR #96 marked ready for review (not merged)
+- Base: `source-data-cleanup@7dc864fd032f0c4ae4d650d89304a01286a6d914`; branch `arena/094f314c-aram`
+- Commits: `4726f5e` (approve role gate + editable notes/mappings/rows + ADR-018 dep note), `87b1929` (UI NotesManager)
+- Review report: `docs/reviews/BOOKLET_COMPLIANCE_REVIEW.md` (5 agents, checks, findings, verdicts)
+- Findings fixed: F2-1 (editable notes/mappings/rows: PUT/DELETE + list endpoints, Draft-guarded, D-07->409, 9 tests + UI), F3-1 (API /approve role-gated when users exist, 2 tests), F5-1 (python-multipart documented in ADR-018)
+- Observation O5-1: pilot vendored wheels (commit 2fce09d) noted for owner; left intact (accepted pilot deliverable)
+- Verified: domain/services layering clean; no eval; no runtime network; no hardcoded secrets; source data unchanged; no new root analytical doc; ADRs 012-024 present
+- Local tests: `cd backend && pytest` -> 319 passed; mypy domain strict + services clean; ruff clean; frontend eslint/tsc/vitest/build pass
+- GitHub Actions: re-triggered on new head (pending)
+- Artifacts/releases: NONE committed
+- Acceptance: IN_PROGRESS; author does not merge or tag
+- Reviewer: independent reviewer pending
+- Next action: independent GitHub review of PR #96; owner acceptance, merge, tag v1.0.0, build Windows package
