@@ -115,11 +115,37 @@ Continuation on branch `arena/094f314c-aram` (base `7dc864fd`). Per §17 the age
 | Fix 2 raw-row drill-down (D3/P-01) | VERIFIED_BUT_UNMERGED | commit `f7c3b4a`; one LedgerBalance per source row; ledger_aggregate service; migration 20261203_05 round-trip |
 | Fix 3 approval gate (D5/C-03) | VERIFIED_BUT_UNMERGED | commit `1844a62`; evaluate_controls explicit; hard ERROR gate; 13 tests |
 | Fix 4 tests + CI (D-12/§14) | VERIFIED_BUT_UNMERGED | commits `225a38c`,`be08192`; mypy services gate; frontend eslint/tsc/vitest/Playwright |
-| Phase 5 UI + Playwright | IN_PROGRESS | frontend scaffold (Vite+React+TS RTL) committed; full screens next |
+| Phase 5 UI + Playwright | VERIFIED_BUT_UNMERGED | commits `fa64baf`,`77fbe70`; RTL workbench (setup/import/mapping/statements/drill-down/approval/admin); eslint/tsc/vitest/build + Playwright gates |
+| Phase 6 reviewable outputs | VERIFIED_BUT_UNMERGED | commit `c4c37c0`; statement_export XLSX+JSON with exact rial + lineage; ADR-022 |
+| Phase 7 users/audit/reopen/backup | VERIFIED_BUT_UNMERGED | commit `e20572d`; roles+PBKDF2, controlled reopen/lock, verifiable backup; migration 20261203_07; ADR-023 |
+| Phase 8 desktop packaging | VERIFIED_BUT_UNMERGED | commit `ffc9888`; desktop entrypoint (127.0.0.1) + PyInstaller recipe; ADR-024; no binary committed (§19) |
+| Phase 9 UAT + release prep | VERIFIED_BUT_UNMERGED | `scripts/uat_real_data.py`; real-1404 UAT evidence below; tag v1.0.0 is the owner's post-acceptance action |
 
-Local evidence at head `accf1cc`: backend **281 tests passed**; ruff clean; mypy domain strict + services clean; frontend lint/tsc/vitest/build pass; Playwright `--list` validates 2 specs. Migration 20261203_05 up/down/up verified (SQLite). No canonical `data/` or `samples/` file changed.
+Local evidence at head `dafb559`: backend **308 tests passed**; ruff clean; mypy domain strict + services clean; frontend lint/tsc/vitest/build pass; Playwright smoke + workflow specs valid. Migrations 20261203_05/06/07 up/down/up verified (SQLite). No canonical `data/` or `samples/` file changed.
 
-ADRs added in this stretch: 021 (golden comparison scale/column resolution).
+### Phase 9 UAT evidence (real source_1404.xlsx, read-only)
+
+`python scripts/uat_real_data.py --year 1404` on a fresh local DB:
+- Import: **131,280 raw rows** preserved (4 anomalous rows skipped + reported).
+- Auto-mapping from embedded note numbers: 22 notes, 244 mappings.
+- Build: BS/IS/CF/EQ persisted; 1 unmapped ordinary account surfaced.
+- Golden reconciliation: core balance-sheet notes match official **rial-for-rial**
+  (÷10⁶ half-up): 10→673,740,637 · 11→242,194 · 12-1→13,386,398 · 12-2→8,310,168 ·
+  13→6,839,535 · 14→11,273,650 · 15→19,951,136 (plus zero notes 17-1/17-2). Remaining
+  BS/IS differences are surfaced as discrepancies (OD-08), never silently corrected.
+- Approval gate: correctly **blocks** on real-data control failures (C-01/C-03/C-04) —
+  fail-loud, no bypass.
+- Export: XLSX (6.27 MB) + JSON with **158,050 lineage rows** (file/SHA-256/sheet/row).
+- Backup: created + verified (hashes + audit chain); audit chain valid.
+
+ADRs added in this stretch: 021 (golden scale/columns), 022 (outputs), 023 (users/reopen/backup), 024 (desktop packaging).
+
+### Release procedure (owner, after independent review)
+
+The implementation author does **not** merge or tag (§19). After independent GitHub
+review approves PR #96 and it is merged into `source-data-cleanup`, the owner creates
+the release tag `v1.0.0` on the accepted head and builds the Windows package from
+`packaging/build_desktop.py` (artifact retained in the release, not committed).
 
 ## Control documents
 

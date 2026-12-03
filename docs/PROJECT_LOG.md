@@ -318,3 +318,22 @@ Each new entry must record: UTC timestamp, actor, task/phase, base branch and SH
 - Reviewer: independent reviewer pending
 - Remaining risks: Phase 5 full UI screens, Phase 6 outputs, Phase 7 users/audit/reopen/backup, Phase 8 installer, Phase 9 UAT+tag remain; PostgreSQL path validated only in CI
 - Next action: continue §15 phase order — Phase 5 UI + Playwright, then 6→9; finish §18 report
+
+### 2026-12-03T11:40:00Z — Booklet v1.0 Phases 5–9 (UI, outputs, admin, desktop, UAT)
+
+- Actor: Arena agent (implementation), per booklet §17 autonomous default+proof+ADR
+- Task/phase: Phases 5–9 in §15 order after the 4 owner priority fixes
+- Base: `source-data-cleanup@7dc864fd032f0c4ae4d650d89304a01286a6d914`
+- Working branch: `arena/094f314c-aram`
+- PR: [#96](https://github.com/davoodmehraban89/Aram/pull/96) (draft -> source-data-cleanup)
+- Commits: `eb9024a` (tolerant import + statement_balance), `fa64baf` (Phase 5 workbench), `c4c37c0` (Phase 6 outputs + ADR-022), `e20572d` (Phase 7 users/reopen/backup + ADR-023), `77fbe70` (admin UI), `ffc9888` (Phase 8 desktop + ADR-024), `dafb559` (e2e smoke fix)
+- Implementation: tolerant real-ledger import (reclassified rows kept, anomalies reported) + statement_balance capture (migration 20261203_06); RTL React workbench (setup/import/mapping/statements/drill-down/approval/admin) with eslint/tsc/vitest/Playwright gates; reviewable XLSX+JSON statement outputs with exact rial + full lineage; local users/roles (PBKDF2), controlled reopen/lock, verifiable backup (migration 20261203_07); offline desktop entrypoint on 127.0.0.1 + reproducible PyInstaller recipe (no binary committed)
+- Local tests: `cd backend && pytest` -> 308 passed; mypy domain strict + services clean; ruff clean; frontend lint/tsc/vitest/build pass; Playwright specs valid
+- Phase 9 UAT (real source_1404.xlsx, read-only, fresh local DB): 131,280 raw rows imported (4 skipped+reported); 22 notes/244 mappings auto-created; BS/IS/CF/EQ built; core BS notes reconcile rial-for-rial with official (10/11/12-1/12-2/13/14/15); remaining differences surfaced as discrepancies (OD-08); approval gate blocks on C-01/C-03/C-04 (fail-loud); export 158,050 lineage rows; backup created+verified; audit chain valid
+- GitHub Actions: Backend CI green on recent heads; Frontend CI e2e smoke fixed in `dafb559` (run pending)
+- Artifacts/releases: `NONE` committed (Windows package is a build artifact, §19); UAT report at /tmp/aram-uat-1404/uat_report.json (evidence, not committed)
+- Protected data: no canonical `data/`, `samples/`, XLSX/PDF, database, financial-source value, ZIP, EXE, tag, or release changed
+- Acceptance: `IN_PROGRESS`; implementation author must not merge or tag
+- Reviewer: independent reviewer pending
+- Remaining risks: real-data BS/IS discrepancies (OD-08) require owner accounting review; Windows package built+verified on a clean Windows machine by the owner; tag v1.0.0 is the owner's post-acceptance action
+- Next action: independent GitHub review of PR #96; owner acceptance, merge, tag v1.0.0, build Windows package
