@@ -18,10 +18,10 @@ def test_meta_exposes_explicit_sign_policy(client):
     assert body["section_policy"]["IS"] == {"Revenue": -1, "Expenses": 1}
 
 
-def test_root_redirects_to_workbench_and_ui_is_served(client):
+def test_root_serves_workbench_directly_and_ui_is_served(client):
     response = client.get("/", follow_redirects=False)
-    assert response.status_code in {302, 307}
-    assert response.headers["location"] == "/pilot/"
+    assert response.status_code == 200
+    assert "میز کار پایلوت" in response.text
     page = client.get("/pilot/")
     assert page.status_code == 200
     assert "میز کار پایلوت" in page.text

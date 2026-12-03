@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from fastapi import FastAPI
-from fastapi.responses import RedirectResponse
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from aram_backend import __version__
@@ -21,8 +21,10 @@ app.mount(
 
 
 @app.get("/", include_in_schema=False)
-def root() -> RedirectResponse:
-    return RedirectResponse(url="/pilot/")
+def root() -> HTMLResponse:
+    """Serve the workbench directly at the root (no redirect, proxy-safe)."""
+    page = Path(__file__).parent / "static" / "pilot" / "index.html"
+    return HTMLResponse(page.read_text(encoding="utf-8"))
 
 
 @app.get("/api/v1/health", response_model=HealthResponse, tags=["system"])
