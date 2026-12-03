@@ -57,6 +57,7 @@ SECTION_LABELS_FA = {
     "Financing": "تأمین مالی",
 }
 RENDERED_STATEMENTS = ("BS", "IS")
+ALL_STATEMENTS = ("BS", "IS", "CF", "EQ")
 
 
 class StatementBuildError(ValueError):
@@ -249,4 +250,5 @@ __all__ = [
     "STATEMENT_LABELS_FA",
     "SECTION_LABELS_FA",
     "RENDERED_STATEMENTS",
+    "ALL_STATEMENTS",
 ]
