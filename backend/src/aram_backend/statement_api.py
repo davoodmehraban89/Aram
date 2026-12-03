@@ -25,6 +25,7 @@ from aram_backend.models import (
     LedgerBalance,
     MappingRule,
     NoteDefinition,
+    NoteRow,
     StatementLine,
 )
 from aram_backend.services.approval import ApprovalError, approve_year
@@ -39,6 +40,7 @@ from aram_backend.services.mapping_workflow import (
     carry_forward_mappings,
     unknown_accounts,
 )
+from aram_backend.services.note_engine import NoteEngineError, evaluate_note
 from aram_backend.services.source_store import SourceStore, SourceStoreError
 from aram_backend.services.statement_build import (
     SECTION_LABELS_FA,
@@ -363,3 +365,59 @@ def approve(year_id: int, body: ApproveIn, session: Session = Depends(get_sessio
         }
     session.commit()
     return {"approved": True, "status": "Approved"}
+
+
+# ----------------------------------------------------------- Phase 3: note engine
+class NoteRowIn(BaseModel):
+    row_order: int = Field(ge=0)
+    label: str = Field(min_length=1, max_length=512)
+    formula_logic: str | None = Field(default=None, max_length=2000)
+
+
+@router.post("/years/{year_id}/notes/{note_id}/rows")
+def create_note_row(
+    year_id: int, note_id: int, body: NoteRowIn, session: Session = Depends(get_session)
+) -> dict:
+    _year_or_404(session, year_id)
+    note = session.get(NoteDefinition, note_id)
+    if note is None or note.year_id != year_id:
+        raise HTTPException(status_code=404, detail="note not found in this year")
+    if body.formula_logic:
+        from aram_backend.domain.formula import FormulaError, parse_formula
+
+        try:
+            parse_formula(body.formula_logic)
+        except FormulaError as exc:
+            raise HTTPException(status_code=422, detail=f"invalid formula: {exc}") from exc
+    row = NoteRow(
+        note_id=note_id,
+        row_order=body.row_order,
+        label=body.label,
+        formula_logic=body.formula_logic,
+    )
+    session.add(row)
+    session.commit()
+    return {"row_id": row.id, "row_order": row.row_order}
+
+
+@router.get("/notes/{note_id}/rows")
+def list_note_rows(note_id: int, session: Session = Depends(get_session)) -> dict:
+    note = session.get(NoteDefinition, note_id)
+    if note is None:
+        raise HTTPException(status_code=404, detail="note not found")
+    rows = sorted(note.rows, key=lambda r: r.row_order)
+    return {
+        "note_id": note.id,
+        "rows": [
+            {"row_order": r.row_order, "label": r.label, "formula_logic": r.formula_logic}
+            for r in rows
+        ],
+    }
+
+
+@router.get("/notes/{note_id}/evaluate")
+def evaluate_note_endpoint(note_id: int, session: Session = Depends(get_session)) -> dict:
+    try:
+        return evaluate_note(session, note_id)
+    except NoteEngineError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
