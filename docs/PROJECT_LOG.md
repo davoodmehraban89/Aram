@@ -298,3 +298,23 @@ Each new entry must record: UTC timestamp, actor, task/phase, base branch and SH
 - Reviewer: independent reviewer pending
 - Remaining risks: PostgreSQL path validated only in CI (no local PG); Phase 1+ vertical slice, mapping, notes, statements, UI, packaging, UAT remain
 - Next action: push branch, open focused Phase-0 PR, obtain independent remote review after CI; then Phase 1 vertical slice (1404)
+
+### 2026-12-03T10:45:00Z — Booklet v1.0 Phases 1–4 + owner priority fixes
+
+- Actor: Arena agent (implementation), per booklet §17 autonomous default+proof+ADR
+- Task/phase: Phases 1–4 vertical slice, then owner's 4 high-priority architecture fixes before new phases
+- Base: `source-data-cleanup@7dc864fd032f0c4ae4d650d89304a01286a6d914`
+- Working branch: `arena/094f314c-aram`
+- PR: [#96](https://github.com/davoodmehraban89/Aram/pull/96) (draft -> source-data-cleanup)
+- Commits: `9c33586` (Phase 1 statements+drill-down), `cfbd879` (Phase 2 mapping io), `9fba3c6` (Phase 3 note formula engine), `b79d68e` (Phase 4 WIP), `a00b0dc` (Fix 1 money/P-02), `f7c3b4a` (Fix 2 raw ledger rows), `1844a62` (Fix 3 approval gate), `225a38c` (Fix 4 services mypy+golden+negative tests), `be08192` (Fix 4 frontend CI gates), `accf1cc` (ruff cleanup)
+- Implementation: build_statements (BS/IS/CF/EQ) with source drill-down; mapping Excel import/export (fail-closed, idempotent); AST note-formula engine (no eval) with cycle detection; golden comparison resolving columns BY HEADER NAME (1403/1404 layouts differ); raw-row LedgerBalance storage + ledger_aggregate compute service + migration 20261203_05; explicit approval evaluate_controls with hard ERROR gate (C-03 double-mapping enforced); type-clean services; frontend Vite+React+TS RTL scaffold with eslint/tsc/vitest/Playwright gates
+- Local tests: `cd backend && pytest` -> 281 passed; `mypy src/aram_backend/services src/aram_backend/domain` -> clean; ruff check/format clean; frontend `npm run lint`/`typecheck`/`test`/`build` pass; `npx playwright test --list` -> 2 specs
+- Fix 1 real-data evidence: both ledgers, 6 money columns, 457,074 rows -> 0 fractional rial; ADR-012 documents scale-0 storage guarantee; 7 no-silent-rounding guard tests
+- Fix 4 audit note: owner item #3 was partly inaccurate — approval.py already passed mappings to run_controls; refactor makes C-03 enforcement explicit and adds proof tests rather than claiming a wiring bug
+- GitHub Actions: Backend CI + Frontend CI triggered on push (run IDs recorded after completion)
+- Artifacts/releases: `NONE`
+- Protected data: no canonical `data/`, `samples/`, XLSX/PDF, database, financial-source value, ZIP, EXE, tag, or release changed
+- Acceptance: `IN_PROGRESS`; implementation author must not merge
+- Reviewer: independent reviewer pending
+- Remaining risks: Phase 5 full UI screens, Phase 6 outputs, Phase 7 users/audit/reopen/backup, Phase 8 installer, Phase 9 UAT+tag remain; PostgreSQL path validated only in CI
+- Next action: continue §15 phase order — Phase 5 UI + Playwright, then 6→9; finish §18 report
