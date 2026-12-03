@@ -78,6 +78,43 @@ class YearOwnedMixin:
     year_id: Mapped[int] = mapped_column(ForeignKey("fiscal_years.id", ondelete="RESTRICT"), index=True)
 
 
+class ReopenRequest(TimestampMixin, YearOwnedMixin, Base):
+    """A controlled request to reopen a LOCKED year (D-07, booklet §7).
+
+    LOCKED -> APPROVED is permitted only when an ``approved`` request exists.
+    Reopening versions the output; it never edits locked rows in place.
+    """
+
+    __tablename__ = "reopen_requests"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    reason: Mapped[str] = mapped_column(Text)
+    requested_by: Mapped[str] = mapped_column(String(128), default="")
+    approved_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    status: Mapped[str] = mapped_column(String(16), default="pending")
+
+
+class AuditEntry(Base):
+    """Append-only, hash-chained audit log (D-07, booklet §12).
+
+    chain_hash = SHA256(previous_hash || payload_hash). UPDATE/DELETE are blocked
+    by triggers; verify_chain detects any tampering with past entries.
+    """
+
+    __tablename__ = "audit_entries"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    year_id: Mapped[int | None] = mapped_column(
+        ForeignKey("fiscal_years.id", ondelete="RESTRICT"), nullable=True, index=True
+    )
+    actor: Mapped[str] = mapped_column(String(128), default="")
+    action: Mapped[str] = mapped_column(String(64))
+    payload_hash: Mapped[str] = mapped_column(String(64))
+    previous_hash: Mapped[str] = mapped_column(String(64))
+    chain_hash: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now
+    )
+
+
 class SourceFile(TimestampMixin, Base):
     """Content-addressed source bytes stored on disk (D-06, booklet §5).
 
@@ -303,12 +340,26 @@ def enforce_audit_invariants(session: Session, _flush_context, _instances) -> No
             allowed = {
                 FiscalYearStatus.DRAFT: {FiscalYearStatus.APPROVED},
                 FiscalYearStatus.APPROVED: {FiscalYearStatus.LOCKED},
-                FiscalYearStatus.LOCKED: set(),
+                FiscalYearStatus.LOCKED: {FiscalYearStatus.APPROVED},
             }
             if obj.status not in allowed[old_status]:
                 raise ValueError(
                     f"Invalid fiscal-year transition: {old_status.value} -> {obj.status.value}"
                 )
+            if (
+                old_status == FiscalYearStatus.LOCKED
+                and obj.status == FiscalYearStatus.APPROVED
+            ):
+                approved_reopen = session.scalar(
+                    select(ReopenRequest.id).where(
+                        ReopenRequest.year_id == obj.id,
+                        ReopenRequest.status == "approved",
+                    ).limit(1)
+                )
+                if approved_reopen is None:
+                    raise ValueError(
+                        f"Fiscal year {obj.id} is locked; reopening requires an approved ReopenRequest"
+                    )
 
         protected_metadata_changed = state.attrs.company.history.has_changes() or any(
             state.attrs[field].history.has_changes() for field in ("company_id", "year")
@@ -331,6 +382,10 @@ def enforce_audit_invariants(session: Session, _flush_context, _instances) -> No
     protected = (session.new | session.dirty | session.deleted)
     for obj in protected:
         if isinstance(obj, FiscalYear):
+            continue
+        # A ReopenRequest is the authorized mechanism to act on a locked year
+        # (ADR-016); creating/approving it must not be blocked by the year guard.
+        if isinstance(obj, ReopenRequest):
             continue
         year_id = _year_id_for(obj, session)
         if year_id is None:

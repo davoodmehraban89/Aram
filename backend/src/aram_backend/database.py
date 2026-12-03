@@ -28,6 +28,17 @@ def build_engine(database_url: str | None = None) -> Engine:
     return engine
 
 
+def ensure_triggers(engine: Engine) -> None:
+    """Install DB-level immutability/audit triggers (D-07), idempotent.
+
+    Call after the schema exists (post create_all / alembic upgrade). Safe to
+    call repeatedly; triggers are dropped and recreated.
+    """
+    from aram_backend.db_triggers import install_on_engine
+
+    install_on_engine(engine)
+
+
 def _enable_sqlite_foreign_keys(dbapi_connection, _connection_record) -> None:
     cursor = dbapi_connection.cursor()
     cursor.execute("PRAGMA foreign_keys=ON")
