@@ -78,6 +78,20 @@ class YearOwnedMixin:
     year_id: Mapped[int] = mapped_column(ForeignKey("fiscal_years.id", ondelete="RESTRICT"), index=True)
 
 
+class SourceFile(TimestampMixin, Base):
+    """Content-addressed source bytes stored on disk (D-06, booklet §5).
+
+    The primary key is the SHA-256 of the bytes; ``stored_path`` points at the
+    immutable file in the content-addressed store. SourceDocument references it.
+    """
+
+    __tablename__ = "source_files"
+    sha256: Mapped[str] = mapped_column(String(64), primary_key=True)
+    size: Mapped[int] = mapped_column(Integer)
+    content_type: Mapped[str] = mapped_column(String(64), default="")
+    stored_path: Mapped[str] = mapped_column(String(512))
+
+
 class SourceDocument(TimestampMixin, YearOwnedMixin, Base):
     __tablename__ = "source_documents"
     __table_args__ = (
@@ -88,6 +102,9 @@ class SourceDocument(TimestampMixin, YearOwnedMixin, Base):
     file_hash: Mapped[str] = mapped_column(String(128))
     document_type: Mapped[str] = mapped_column(String(64))
     uploaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    source_file_hash: Mapped[str | None] = mapped_column(
+        ForeignKey("source_files.sha256", ondelete="RESTRICT"), nullable=True
+    )
 
 
 class AccountVersion(TimestampMixin, YearOwnedMixin, Base):

@@ -6,7 +6,8 @@ from pathlib import Path
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from aram_backend.models import FiscalYear, FiscalYearStatus, SourceDocument
+from aram_backend.models import FiscalYear, FiscalYearStatus, SourceDocument, SourceFile
+from aram_backend.services.source_store import SourceStore
 
 
 ALLOWED_SOURCE_SUFFIXES = frozenset({".csv", ".xlsx"})
@@ -26,11 +27,14 @@ def register_source_document(
     filename: str,
     document_type: str,
     content: bytes,
+    store: SourceStore | None = None,
 ) -> SourceDocument:
-    """Register immutable source metadata without persisting source bytes.
+    """Register immutable source metadata; optionally persist bytes (D-06).
 
-    Re-registering the same bytes for the same fiscal year is idempotent. The
-    caller owns the transaction and may inspect the returned row before commit.
+    Re-registering the same bytes for the same fiscal year is idempotent. When a
+    ``store`` is given, the bytes are written to the content-addressed store and
+    referenced via ``SourceFile``; the SourceDocument row itself never holds the
+    payload. The caller owns the transaction.
     """
 
     if not filename or "/" in filename or "\\" in filename:
@@ -52,6 +56,27 @@ def register_source_document(
         )
 
     file_hash = hashlib.sha256(content).hexdigest()
+
+    stored = None
+    if store is not None:
+        stored = store.put(content)
+        if session.get(SourceFile, stored.sha256) is None:
+            suffix = Path(safe_name).suffix.lower()
+            content_type = (
+                "text/csv"
+                if suffix == ".csv"
+                else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            )
+            session.add(
+                SourceFile(
+                    sha256=stored.sha256,
+                    size=stored.size,
+                    content_type=content_type,
+                    stored_path=stored.stored_path,
+                )
+            )
+            session.flush()
+
     existing = session.scalar(
         select(SourceDocument).where(
             SourceDocument.year_id == year_id,
@@ -65,6 +90,9 @@ def register_source_document(
             raise SourceRegistrationError(f"document type mismatch for existing content hash")
         if existing.filename != safe_name:
             raise SourceRegistrationError(f"filename mismatch for existing content hash")
+        if stored is not None and existing.source_file_hash is None:
+            existing.source_file_hash = stored.sha256
+            session.flush()
         return existing
 
     source = SourceDocument(
@@ -72,6 +100,7 @@ def register_source_document(
         filename=safe_name,
         file_hash=file_hash,
         document_type=document_type,
+        source_file_hash=stored.sha256 if stored is not None else None,
     )
     session.add(source)
     session.flush()
