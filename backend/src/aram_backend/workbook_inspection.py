@@ -7,6 +7,8 @@ from zipfile import BadZipFile
 from openpyxl import load_workbook
 from openpyxl.utils.exceptions import InvalidFileException
 
+from aram_backend.domain.normalization import normalize_fa
+
 
 MAX_WORKSHEETS = 100
 MAX_HEADER_COLUMNS = 256
@@ -88,7 +90,10 @@ def inspect_xlsx(content: bytes, *, document_type: str) -> WorkbookInspection:
             raise WorkbookInspectionError("workbook contains too many worksheets")
 
         if document_type == "financial_statement":
-            missing = _PRIMARY_STATEMENT_SHEETS.difference(sheet_names)
+            actual_normalized = {normalize_fa(name) for name in sheet_names}
+            missing = {
+                normalize_fa(name) for name in _PRIMARY_STATEMENT_SHEETS
+            }.difference(actual_normalized)
             if missing:
                 raise WorkbookInspectionError(
                     f"financial statement workbook is missing sheets: {sorted(missing)}"
@@ -102,26 +107,35 @@ def inspect_xlsx(content: bytes, *, document_type: str) -> WorkbookInspection:
             )
 
         profile = _TABULAR_PROFILES[document_type]
-        sheet_name = profile["sheet"]
-        if sheet_name not in workbook:
-            raise WorkbookInspectionError(f"required worksheet is missing: {sheet_name}")
+        target_normalized = normalize_fa(profile["sheet"])
+        sheets_by_normalized = {normalize_fa(name): name for name in workbook.sheetnames}
+        if target_normalized not in sheets_by_normalized:
+            raise WorkbookInspectionError(
+                f"required worksheet is missing: {profile['sheet']}"
+            )
+        sheet_name = sheets_by_normalized[target_normalized]
 
         worksheet = workbook[sheet_name]
         header_row = profile["header_row"]
+        # D-11: read-only worksheets may report max_column=None (no dimension).
+        max_column = worksheet.max_column
+        if max_column is None:
+            max_column = MAX_HEADER_COLUMNS
         values = next(
             worksheet.iter_rows(
                 min_row=header_row,
                 max_row=header_row,
-                max_col=min(worksheet.max_column, MAX_HEADER_COLUMNS),
+                max_col=min(max_column, MAX_HEADER_COLUMNS),
                 values_only=True,
             ),
             (),
         )
-        headers = tuple(str(value).strip() for value in values if value is not None)
+        headers = tuple(normalize_fa(str(value)) for value in values if value is not None)
         if len(headers) != len(set(headers)):
             raise WorkbookInspectionError("header row contains duplicate names")
 
-        missing = profile["required_headers"].difference(headers)
+        required_normalized = {normalize_fa(h) for h in profile["required_headers"]}
+        missing = required_normalized.difference(headers)
         if missing:
             raise WorkbookInspectionError(f"required headers are missing: {sorted(missing)}")
 

@@ -2,11 +2,17 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from dataclasses import dataclass
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from io import BytesIO
 
 from openpyxl import load_workbook
 
+from aram_backend.domain.normalization import (
+    NormalizationError,
+    decimal_from_cell,
+    normalize_code,
+    normalize_fa,
+)
 from aram_backend.workbook_inspection import inspect_xlsx
 
 
@@ -48,7 +54,12 @@ _FIELDS = {
 
 
 def parse_general_ledger(content: bytes) -> Iterator[LedgerRecord]:
-    """Stream typed ledger rows without persisting or calculating values."""
+    """Stream typed ledger rows without persisting or calculating values.
+
+    Codes are normalized as text (leading zeros preserved, P-03/D-04) and money
+    is decoded to exact Decimal via the shortest round-trip repr (D-04). Header
+    matching is Persian-normalized (D-05).
+    """
 
     inspection = inspect_xlsx(content, document_type="general_ledger")
     workbook = load_workbook(
@@ -64,7 +75,7 @@ def parse_general_ledger(content: bytes) -> Iterator[LedgerRecord]:
             )
         )
         indexes = {
-            str(value).strip(): index
+            normalize_fa(str(value)): index
             for index, value in enumerate(header_values)
             if value is not None
         }
@@ -79,7 +90,7 @@ def parse_general_ledger(content: bytes) -> Iterator[LedgerRecord]:
                 continue
 
             def value(field: str):
-                return values[indexes[_FIELDS[field]]]
+                return values[indexes[normalize_fa(_FIELDS[field])]]
 
             yield LedgerRecord(
                 row_number=row_number,
@@ -103,7 +114,7 @@ def parse_general_ledger(content: bytes) -> Iterator[LedgerRecord]:
 
 
 def _required_text(value: object, row_number: int, field: str) -> str:
-    text = str(value).strip() if value is not None else ""
+    text = normalize_fa(str(value)) if value is not None else ""
     if not text:
         raise LedgerParseError(f"row {row_number}: {field} is required")
     return text
@@ -126,25 +137,14 @@ def _required_code(value: object, row_number: int, field: str) -> str:
 def _optional_code(value: object, row_number: int, field: str) -> str | None:
     if value is None:
         return None
-    if isinstance(value, bool):
-        raise LedgerParseError(f"row {row_number}: {field} is not a valid code")
-    if isinstance(value, str):
-        code = value.strip()
-        return code or None
-    parsed = _required_decimal(value, row_number, field)
-    if parsed != parsed.to_integral_value():
-        raise LedgerParseError(f"row {row_number}: {field} must be an integer code")
-    return str(int(parsed))
+    try:
+        return normalize_code(value, row=row_number, field=field)
+    except NormalizationError as exc:
+        raise LedgerParseError(str(exc)) from exc
 
 
 def _required_decimal(value: object, row_number: int, field: str) -> Decimal:
-    if value is None or isinstance(value, bool):
-        raise LedgerParseError(f"row {row_number}: {field} is required and numeric")
-    candidate = str(value).strip().replace(",", "").replace("٬", "")
     try:
-        parsed = Decimal(candidate)
-    except (InvalidOperation, ValueError) as exc:
-        raise LedgerParseError(f"row {row_number}: {field} is not numeric") from exc
-    if not parsed.is_finite():
-        raise LedgerParseError(f"row {row_number}: {field} must be finite")
-    return parsed
+        return decimal_from_cell(value, row=row_number, field=field)
+    except NormalizationError as exc:
+        raise LedgerParseError(str(exc)) from exc
