@@ -1,12 +1,28 @@
+from pathlib import Path
+
 from fastapi import FastAPI
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 
 from aram_backend import __version__
 from aram_backend.config import get_settings
 from aram_backend.models import FiscalYearStatus, StatementType
+from aram_backend.pilot_api import router as pilot_router
 from aram_backend.schemas import EntityDescriptor, EnumCatalog, HealthResponse, SchemaCatalog
 
 settings = get_settings()
 app = FastAPI(title=settings.app_name, version=__version__)
+app.include_router(pilot_router)
+app.mount(
+    "/pilot",
+    StaticFiles(directory=Path(__file__).parent / "static" / "pilot", html=True),
+    name="pilot-workbench",
+)
+
+
+@app.get("/", include_in_schema=False)
+def root() -> RedirectResponse:
+    return RedirectResponse(url="/pilot/")
 
 
 @app.get("/api/v1/health", response_model=HealthResponse, tags=["system"])

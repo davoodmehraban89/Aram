@@ -1,5 +1,40 @@
 # Aram backend
 
+## Pilot Workbench (working V1 slice)
+
+A runnable, end-to-end pilot application lives at `/pilot/` (the root URL
+redirects there). It takes a Pilot workbook v0.1 `.xlsx`, runs the accepted
+read-only preflight, lets a reviewer resolve the mapping exception queue,
+and produces draft Balance Sheet and Income Statement output with full
+account-to-source-row drill-down, explicit checks, an audit trail, and a
+reviewable Excel export.
+
+```bash
+cd backend
+python -m pip install -e '.[test]'
+uvicorn aram_backend.main:app --host 0.0.0.0 --port 8000
+# open http://localhost:8000/pilot/
+```
+
+- `POST /api/v1/pilot/demo` starts a clearly-labelled **synthetic** demo with
+  two unmapped suspense accounts so the full workflow can be exercised.
+- `POST /api/v1/pilot/sessions` (multipart `file`) uploads a real workbook.
+- `PUT/DELETE /api/v1/pilot/sessions/{id}/mappings/{account}` edit mappings;
+  every change is recorded in the session audit trail. Reviewed/Approved
+  statuses require a reviewer name, mirroring the workbook contract.
+- `GET /api/v1/pilot/sessions/{id}/export.xlsx` downloads the reviewable
+  output (Info, Checks, BalanceSheet, IncomeStatement, Coverage, Exceptions,
+  AuditTrail).
+
+Safety boundary: sessions are strictly in memory (bounded, thread-safe) and
+disappear on restart; the durable artifact is the exported Excel file. No
+canonical file, database row, or source value is read or modified. Closing
+balances are debit-positive; display signs come only from the explicit
+`SECTION_POLICY` in `pilot_engine.py` (BS: Assets +, Liabilities −, Equity −;
+IS: Revenue −, Expenses +). Unknown sections, conflicting mappings, unmapped
+accounts, and CF/EQ targets fail closed into the exception queue — nothing is
+guessed. Output is always a working draft, never an official statement.
+
 ## Pilot workbook preflight
 
 Gate 2A adds a strictly in-memory validator for the governed Pilot workbook.

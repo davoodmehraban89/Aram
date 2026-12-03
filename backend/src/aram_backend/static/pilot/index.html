@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>آرام — میز کار پایلوت</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80'>📊</text></svg>">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">آ</span>
+      <div>
+        <h1>آرام — میز کار پایلوت</h1>
+        <p class="tagline">از اکسل منبع تا پیش‌نویس صورت‌های مالی، با ردیابی کامل</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <label class="actor-field" title="نام شما در ردّ ممیزی ثبت می‌شود">
+        <span>نام کاربر:</span>
+        <input id="actor-input" type="text" placeholder="نام بازبین" autocomplete="name">
+      </label>
+      <button id="new-session-btn" class="btn ghost hidden">جلسهٔ جدید</button>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Landing -->
+    <section id="view-landing">
+      <div class="hero">
+        <h2>صورت‌های مالیِ قابل‌ردیابی، از فایل اکسل شما</h2>
+        <p>
+          فایل پایلوت (قرارداد v0.1) را وارد کنید؛ پیش‌بررسی کامل اجرا می‌شود،
+          نگاشت حساب‌ها را بررسی و اصلاح می‌کنید، و ترازنامه و صورت سود و زیان
+          با کنترل‌های تراز و معادلهٔ حسابداری ساخته می‌شود — هر رقم تا سطر منبع قابل ردیابی است.
+        </p>
+        <p class="safety-note">
+          هیچ مبلغی حدس زده نمی‌شود · دادهٔ منبع تغییر نمی‌کند · خروجی «پیش‌نویس کاری» است، نه صورت مالی رسمی
+        </p>
+      </div>
+
+      <div class="action-cards">
+        <div class="card action-card">
+          <div class="action-icon">📥</div>
+          <h3>ورود فایل پایلوت</h3>
+          <p>فایل <span class="mono">.xlsx</span> مطابق قالب تأییدشدهٔ v0.1 (حداکثر ۲۵ مگابایت)</p>
+          <input id="file-input" type="file" accept=".xlsx" class="hidden">
+          <button id="upload-btn" class="btn primary">انتخاب و بررسی فایل</button>
+        </div>
+        <div class="card action-card">
+          <div class="action-icon">🧪</div>
+          <h3>دموی ساختگی</h3>
+          <p>دادهٔ کاملاً غیرواقعی و تراز، با دو حساب نگاشت‌نشده برای تجربهٔ گردش کار کامل</p>
+          <button id="demo-btn" class="btn accent">اجرای دمو</button>
+        </div>
+      </div>
+
+      <div id="upload-progress" class="card progress-card hidden">
+        <span class="spinner"></span> در حال پیش‌بررسی فایل…
+      </div>
+
+      <div id="issues-panel" class="card issues-card hidden">
+        <h3>❌ فایل رد شد — خطاهای پیش‌بررسی</h3>
+        <p id="issues-message"></p>
+        <div class="table-wrap">
+          <table id="issues-table">
+            <thead><tr><th>برگه</th><th>سطر</th><th>فیلد</th><th>کد خطا</th><th>شرح</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card info-card">
+        <h3>سیاست صریح علامت‌ها (بدون حدس)</h3>
+        <div class="policy-grid" id="policy-grid"></div>
+        <p class="muted">
+          مانده‌ها بدهکار-مثبت هستند؛ نمایش = علامت × مانده. بخش‌های ناشناخته به‌جای حدس، به صف استثنا می‌روند.
+          مقصدهای CF و EQ در این نسخه رندر نمی‌شوند و شفاف گزارش می‌شوند.
+        </p>
+      </div>
+    </section>
+
+    <!-- Workspace -->
+    <section id="view-workspace" class="hidden">
+      <div class="session-bar card">
+        <div id="session-info"></div>
+        <div id="status-chip"></div>
+      </div>
+
+      <nav class="tabs" id="tabs">
+        <button data-tab="dashboard" class="tab active">داشبورد و کنترل‌ها</button>
+        <button data-tab="mapping" class="tab">نگاشت حساب‌ها <span id="mapping-badge" class="badge"></span></button>
+        <button data-tab="BS" class="tab">ترازنامه</button>
+        <button data-tab="IS" class="tab">سود و زیان</button>
+        <button data-tab="audit" class="tab">ممیزی و خروجی</button>
+      </nav>
+
+      <div id="tab-dashboard" class="tab-panel"></div>
+      <div id="tab-mapping" class="tab-panel hidden"></div>
+      <div id="tab-BS" class="tab-panel hidden"></div>
+      <div id="tab-IS" class="tab-panel hidden"></div>
+      <div id="tab-audit" class="tab-panel hidden"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <footer class="footer">
+    Aram Pilot Workbench · نسخهٔ موتور <span id="engine-version"></span> ·
+    خروجی پیش‌نویس کاری است؛ برای گزارشگری رسمی استفاده نکنید.
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
