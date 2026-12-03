@@ -11,7 +11,7 @@ from decimal import Decimal
 import pytest
 
 from aram_backend.domain.controls import BalanceRow, MappingTarget
-from aram_backend.models import FiscalYear, FiscalYearStatus
+from aram_backend.models import FiscalYearStatus
 from aram_backend.services.approval import ApprovalError, approve_year, evaluate_controls
 from aram_backend.services.audit import verify_chain
 from test_statement_build import _balance, _map, _note, _setup
