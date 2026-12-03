@@ -12,7 +12,6 @@ from sqlalchemy import (
     Enum,
     ForeignKey,
     Integer,
-    Numeric,
     String,
     Text,
     UniqueConstraint,
@@ -23,6 +22,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, Session, mapped_column, relationship
 
 from aram_backend.database import Base
+from aram_backend.domain.money import Rial
 
 
 def utc_now() -> datetime:
@@ -107,6 +107,46 @@ class AccountVersion(TimestampMixin, YearOwnedMixin, Base):
     nature: Mapped[str | None] = mapped_column(String(64))
 
 
+class LedgerBalance(TimestampMixin, YearOwnedMixin, Base):
+    """Persisted account balance from a source ledger import (D-01, booklet §5).
+
+    Money is exact integer rial via the ``Rial`` TypeDecorator (P-02). Codes are
+    text (P-03). One row per ``(year_id, account_full_code, import_version)``;
+    a new import for a Draft year creates a new version rather than mutating the
+    previous one. Full immutability triggers are delivered with D-07/Phase 7.
+    """
+
+    __tablename__ = "ledger_balances"
+    __table_args__ = (
+        UniqueConstraint(
+            "year_id", "account_full_code", "import_version",
+            name="uq_ledger_balance_year_code_version",
+        ),
+        CheckConstraint("import_version > 0", name="positive_import_version"),
+        CheckConstraint("source_row > 0", name="positive_source_row"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    source_document_id: Mapped[int] = mapped_column(
+        ForeignKey("source_documents.id", ondelete="RESTRICT"), index=True
+    )
+    source_sheet: Mapped[str] = mapped_column(String(128))
+    source_row: Mapped[int] = mapped_column(Integer)
+    import_version: Mapped[int] = mapped_column(Integer, default=1)
+    account_full_code: Mapped[str] = mapped_column(String(64), index=True)
+    general_code: Mapped[str] = mapped_column(String(64), default="")
+    subsidiary_code: Mapped[str] = mapped_column(String(64), default="")
+    detail1_code: Mapped[str] = mapped_column(String(128), default="")
+    detail2_code: Mapped[str] = mapped_column(String(128), default="")
+    detail3_code: Mapped[str] = mapped_column(String(128), default="")
+    detail4_code: Mapped[str] = mapped_column(String(128), default="")
+    account_name: Mapped[str] = mapped_column(String(512))
+    opening: Mapped[Decimal] = mapped_column(Rial(), default=Decimal(0))
+    debit: Mapped[Decimal] = mapped_column(Rial(), default=Decimal(0))
+    credit: Mapped[Decimal] = mapped_column(Rial(), default=Decimal(0))
+    closing: Mapped[Decimal] = mapped_column(Rial(), default=Decimal(0))
+    entry_type: Mapped[str] = mapped_column(String(32), default="")
+
+
 class NoteDefinition(TimestampMixin, YearOwnedMixin, Base):
     __tablename__ = "note_definitions"
     __table_args__ = (
@@ -176,7 +216,7 @@ class StatementLine(TimestampMixin, Base):
     line_order: Mapped[int] = mapped_column(Integer)
     line_label: Mapped[str] = mapped_column(String(512))
     target_note_id: Mapped[int | None] = mapped_column(ForeignKey("note_definitions.id", ondelete="RESTRICT"))
-    mapped_total: Mapped[Decimal | None] = mapped_column(Numeric(24, 4))
+    mapped_total: Mapped[Decimal | None] = mapped_column(Rial())
     statement: Mapped[FinancialStatement] = relationship(back_populates="lines")
     target_note: Mapped[NoteDefinition | None] = relationship()
 

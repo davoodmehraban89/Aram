@@ -20,6 +20,7 @@ from aram_backend.workbook_inspection import inspect_xlsx
 class LedgerRecord:
     row_number: int
     account_code: str
+    general_code: str | None
     account_name: str
     source_year: int
     entry_type: str
@@ -79,6 +80,7 @@ def parse_general_ledger(content: bytes) -> Iterator[LedgerRecord]:
             for index, value in enumerate(header_values)
             if value is not None
         }
+        kol_index = indexes.get(normalize_fa("kol"))
 
         for row_number, values in enumerate(
             worksheet.iter_rows(
@@ -95,6 +97,11 @@ def parse_general_ledger(content: bytes) -> Iterator[LedgerRecord]:
             yield LedgerRecord(
                 row_number=row_number,
                 account_code=_required_code(value("account_code"), row_number, "حساب"),
+                general_code=(
+                    _optional_code(values[kol_index], row_number, "kol")
+                    if kol_index is not None
+                    else None
+                ),
                 account_name=_required_text(
                     value("account_name"), row_number, "ACCOUNT_NAME"
                 ),

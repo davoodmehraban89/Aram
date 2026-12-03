@@ -62,7 +62,7 @@ def ledger_to_pilot(
     Empty/``None`` auxiliary codes become the empty string; codes keep their
     text form and leading zeros (P-03).
     """
-    general = normalize_code(kol, row=row, field="kol")
+    general = normalize_code(kol, row=row, field="kol") if kol not in (None, "") else ""
     subsidiary = normalize_code(hesab, row=row, field="حساب")
     details = [
         normalize_code(t, row=row, field=f"T{i}_CODE") if t not in (None, "") else ""
