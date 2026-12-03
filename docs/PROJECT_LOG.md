@@ -337,3 +337,20 @@ Each new entry must record: UTC timestamp, actor, task/phase, base branch and SH
 - Reviewer: independent reviewer pending
 - Remaining risks: real-data BS/IS discrepancies (OD-08) require owner accounting review; Windows package built+verified on a clean Windows machine by the owner; tag v1.0.0 is the owner's post-acceptance action
 - Next action: independent GitHub review of PR #96; owner acceptance, merge, tag v1.0.0, build Windows package
+
+### 2026-12-03T12:20:00Z — 5-pass deep compliance review + fixes (PR #96 ready)
+
+- Actor: Arena agent (implementation), owner-requested 5-perspective deep review
+- Task: verify booklet compliance across 5 reviewer roles; PR #96 marked ready for review (not merged)
+- Base: `source-data-cleanup@7dc864fd032f0c4ae4d650d89304a01286a6d914`; branch `arena/094f314c-aram`
+- Commits: `4726f5e` (approve role gate + editable notes/mappings/rows + ADR-018 dep note), `87b1929` (UI NotesManager)
+- Review report: `docs/reviews/BOOKLET_COMPLIANCE_REVIEW.md` (5 agents, checks, findings, verdicts)
+- Findings fixed: F2-1 (editable notes/mappings/rows: PUT/DELETE + list endpoints, Draft-guarded, D-07->409, 9 tests + UI), F3-1 (API /approve role-gated when users exist, 2 tests), F5-1 (python-multipart documented in ADR-018)
+- Observation O5-1: pilot vendored wheels (commit 2fce09d) noted for owner; left intact (accepted pilot deliverable)
+- Verified: domain/services layering clean; no eval; no runtime network; no hardcoded secrets; source data unchanged; no new root analytical doc; ADRs 012-024 present
+- Local tests: `cd backend && pytest` -> 319 passed; mypy domain strict + services clean; ruff clean; frontend eslint/tsc/vitest/build pass
+- GitHub Actions: re-triggered on new head (pending)
+- Artifacts/releases: NONE committed
+- Acceptance: IN_PROGRESS; author does not merge or tag
+- Reviewer: independent reviewer pending
+- Next action: independent GitHub review of PR #96; owner acceptance, merge, tag v1.0.0, build Windows package
