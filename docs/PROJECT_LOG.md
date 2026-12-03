@@ -278,3 +278,23 @@ Each new entry must record: UTC timestamp, actor, task/phase, base branch and SH
 - Recovery: close the candidate PR without merge; accepted branch remains at the recorded base
 - Remaining risks: comprehensive Mapping, note/sub-note workflow, real Pilot UI/output, Windows packaging, and user acceptance remain incomplete
 - Next action: publish the focused PR and obtain independent remote review after CI
+
+### 2026-12-03T09:30:00Z — Booklet v1.0 Phase 0 debts executed
+
+- Actor: Arena agent (implementation), per booklet §17 autonomous default+proof+ADR
+- Task/phase: Phase 0 — clear debts D-01..D-12 before Phase 1 vertical slice
+- Base: `source-data-cleanup@7dc864fd032f0c4ae4d650d89304a01286a6d914`
+- Working branch: `arena/094f314c-aram`
+- Commits: `ac565e9` (domain + D-04/D-05/D-10/D-11 + ADR-012/013/014), `a3c330b` (D-01/D-03 LedgerBalance + Rial), `a661423` (D-06 source store + CSV), `00ca58e` (D-07 immutability triggers + hash-chained audit + reopen + ADR-016), `8f2f902` (D-02 controls preflight), `8412c56` (D-12 CI gates + ADR-017)
+- Implementation: pure financial domain (normalization/money/hierarchy/controls); LedgerBalance model with exact integer-rial BIGINT; content-addressed source-byte store + full CSV (UTF-8/BOM/Windows-1256, delimiter sniff); DB triggers block raw-SQL mutation of locked years; append-only hash-chained audit log + controlled reopen; C-01..C-04 ingestion preflight; CI quality gates (ruff, mypy strict domain, coverage total>=80%/domain>=90%, pip-audit, SQLite+PostgreSQL migration matrix)
+- Local tests: `cd backend && pytest` -> 201 passed
+- Gates: ruff check clean; ruff format (domain/services/migrations) clean; mypy domain strict clean; coverage total 92.23% / domain 97%; pip-audit no known vulnerabilities; SQLite alembic up/down/up clean; compileall clean; git diff --check clean
+- Real-data evidence (read-only): source_1404.xlsx 252,898 rows; debit-positive C-01 holds 252,892/252,898; Σdebit=Σcredit=10,823,163,409,740,108; OD-01 refuted, ADR-014 hierarchy adopted (general=kol, subsidiary=حساب, canonical=kol+حساب)
+- GitHub Actions: pending push of branch; CI matrix will exercise PostgreSQL
+- Artifacts/releases: `NONE`
+- Protected data: no canonical `data/`, `samples/`, XLSX/PDF, database, financial-source value, ZIP, EXE, tag, or release changed
+- D-09 (git-history rewrite): BLOCKED — owner-only, requires explicit approval (§19); not performed
+- Acceptance: `IN_PROGRESS`; implementation author must not merge
+- Reviewer: independent reviewer pending
+- Remaining risks: PostgreSQL path validated only in CI (no local PG); Phase 1+ vertical slice, mapping, notes, statements, UI, packaging, UAT remain
+- Next action: push branch, open focused Phase-0 PR, obtain independent remote review after CI; then Phase 1 vertical slice (1404)
