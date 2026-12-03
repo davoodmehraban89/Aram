@@ -17,7 +17,7 @@ from aram_backend.config import get_settings
 from aram_backend.database import get_session
 from aram_backend.domain.controls import BalanceRow, run_controls
 from aram_backend.ingestion import SourceRegistrationError, register_source_document
-from aram_backend.ledger_parser import LedgerParseError, parse_ledger
+from aram_backend.ledger_parser import LedgerParseError, SkippedRow, parse_ledger
 from aram_backend.models import (
     Company,
     FinancialStatement,
@@ -116,10 +116,11 @@ def upload_ledger(
     except (SourceRegistrationError, SourceStoreError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
+    skipped: list[SkippedRow] = []
     try:
         records = [
             rec
-            for rec in parse_ledger(content, file.filename or "ledger.xlsx")
+            for rec in parse_ledger(content, file.filename or "ledger.xlsx", tolerant=True, skipped=skipped)
             if rec.source_year == year.year
         ]
     except LedgerParseError as exc:
@@ -148,6 +149,7 @@ def upload_ledger(
         "import_version": next_version,
         "accounts_imported": count,
         "rows_for_year": len(records),
+        "skipped_rows": [{"row": s.row_number, "reason": s.reason} for s in skipped],
     }
 
 

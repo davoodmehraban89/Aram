@@ -70,6 +70,18 @@ class BuildResult:
     unmapped_accounts: tuple[str, ...]
 
 
+def _effective_balance(balance: LedgerBalance) -> Decimal:
+    """The figure that contributes to a statement line.
+
+    Reclassified source rows carry only ``مانده صورت مالی`` (statement_balance)
+    and leave CLOSING empty; that signed figure is authoritative for statement
+    presentation (Phase 4 golden). Ordinary rows use the debit-positive closing.
+    """
+    if balance.statement_balance is not None:
+        return balance.statement_balance
+    return balance.closing
+
+
 def _latest_import_version(session: Session, year_id: int) -> int | None:
     return session.scalar(
         select(func.max(LedgerBalance.import_version)).where(LedgerBalance.year_id == year_id)
@@ -129,16 +141,29 @@ def build_statements(
     for rule in rules:
         account_to_notes.setdefault(rule.account_code, []).append(rule.target_note_id)
 
+    # Per-note display sign (ADR-013). Reclassified rows already carry a
+    # presentation-signed statement_balance, so the sign is applied only to
+    # ordinary closing-based rows; this reproduces the Phase-4 golden exactly.
+    note_sign: dict[int, int] = {}
+    for note in notes.values():
+        stype_code = str(note.configuration_json.get("statement") or "")
+        section = str(note.configuration_json.get("section") or "")
+        note_sign[note.id] = SECTION_POLICY.get(stype_code, {}).get(section, 1)
+
     note_totals: dict[int, Decimal] = {}
     unmapped: list[str] = []
     for balance in balances:
         targets = account_to_notes.get(balance.account_full_code, [])
         if not targets:
-            if any(getattr(balance, k) != _ZERO for k in ("opening", "debit", "credit", "closing")):
+            if _effective_balance(balance) != _ZERO:
                 unmapped.append(balance.account_full_code)
             continue
         for note_id in targets:
-            note_totals[note_id] = note_totals.get(note_id, _ZERO) + balance.closing
+            if balance.statement_balance is not None:
+                contribution = balance.statement_balance
+            else:
+                contribution = note_sign.get(note_id, 1) * balance.closing
+            note_totals[note_id] = note_totals.get(note_id, _ZERO) + contribution
 
     built: list[FinancialStatement] = []
     for stype_code in statement_types:
@@ -173,7 +198,9 @@ def build_statements(
                 raise StatementBuildError(
                     f"note {note.note_number}: section '{section}' has no sign policy for {stype_code}"
                 )
-            total = sign * note_totals.get(note.id, _ZERO)
+            # note_totals already carries the presentation sign (statement_balance
+            # rows are pre-signed; closing rows were signed during accumulation).
+            total = note_totals.get(note.id, _ZERO)
             session.add(
                 StatementLine(
                     statement_id=statement.id,
@@ -221,6 +248,10 @@ def drill_down(session: Session, statement_line_id: int) -> dict[str, object]:
                 "account_full_code": balance.account_full_code,
                 "account_name": balance.account_name,
                 "closing": str(balance.closing),
+                "statement_balance": str(balance.statement_balance)
+                if balance.statement_balance is not None
+                else None,
+                "effective_balance": str(_effective_balance(balance)),
                 "source": {
                     "filename": source.filename if source else None,
                     "file_hash": source.file_hash if source else None,

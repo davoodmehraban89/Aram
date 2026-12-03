@@ -34,6 +34,15 @@ class LedgerRecord:
     debit: Decimal
     credit: Decimal
     closing: Decimal
+    statement_balance: Decimal | None = None
+
+
+@dataclass(frozen=True)
+class SkippedRow:
+    """A source row that could not be imported, with the reason (fail-loud report)."""
+
+    row_number: int
+    reason: str
 
 
 class LedgerParseError(ValueError):
@@ -55,15 +64,23 @@ _FIELDS = {
     "closing": "CLOSING",
 }
 
+_STATEMENT_BALANCE_HEADER = "مانده صورت مالی"
+
 _CSV_ENCODINGS = ("utf-8-sig", "utf-8", "cp1256")
 
 
-def parse_general_ledger(content: bytes) -> Iterator[LedgerRecord]:
+def parse_general_ledger(
+    content: bytes, *, tolerant: bool = False, skipped: list[SkippedRow] | None = None
+) -> Iterator[LedgerRecord]:
     """Stream typed XLSX ledger rows without persisting or calculating values.
 
     Codes are normalized as text (leading zeros preserved, P-03/D-04) and money
     is decoded to exact Decimal via the shortest round-trip repr (D-04). Header
     matching is Persian-normalized (D-05).
+
+    With ``tolerant=True`` (real-ledger import) reclassified rows whose money
+    cells are empty are kept with exact zero, ``مانده صورت مالی`` is captured as
+    ``statement_balance``, and anomalous rows are skipped into ``skipped``.
     """
     inspection = inspect_xlsx(content, document_type="general_ledger")
     workbook = load_workbook(BytesIO(content), read_only=True, data_only=True, keep_links=False)
@@ -82,23 +99,38 @@ def parse_general_ledger(content: bytes) -> Iterator[LedgerRecord]:
             if value is not None
         }
         kol_index = indexes.get(normalize_fa("kol"))
+        statement_index = indexes.get(normalize_fa(_STATEMENT_BALANCE_HEADER))
         for row_number, values in enumerate(
             worksheet.iter_rows(min_row=inspection.header_row + 1, values_only=True),
             start=inspection.header_row + 1,
         ):
             if not any(value is not None for value in values):
                 continue
-            yield _build_record(values, indexes, kol_index, row_number)
+            if tolerant:
+                record, skip = _build_record_tolerant(
+                    values, indexes, kol_index, statement_index, row_number
+                )
+                if skip is not None:
+                    if skipped is not None:
+                        skipped.append(skip)
+                    continue
+                if record is not None:
+                    yield record
+            else:
+                yield _build_record(values, indexes, kol_index, row_number)
     finally:
         workbook.close()
 
 
-def parse_general_ledger_csv(content: bytes) -> Iterator[LedgerRecord]:
+def parse_general_ledger_csv(
+    content: bytes, *, tolerant: bool = False, skipped: list[SkippedRow] | None = None
+) -> Iterator[LedgerRecord]:
     """Stream typed CSV ledger rows (D-06, booklet §8).
 
     Supports UTF-8, UTF-8-BOM and Windows-1256; sniffs the delimiter; applies the
     same Persian normalization and exact-money rules as the XLSX path. Reading is
     streaming (csv.reader over the decoded text), never materializing all rows.
+    With ``tolerant=True`` the same reclassified-row handling as XLSX applies.
     """
     text = _decode_csv(content)
     sample = text[:4096]
@@ -116,19 +148,37 @@ def parse_general_ledger_csv(content: bytes) -> Iterator[LedgerRecord]:
     if missing:
         raise LedgerParseError(f"CSV ledger is missing required headers: {sorted(missing)}")
     kol_index = indexes.get(normalize_fa("kol"))
+    statement_index = indexes.get(normalize_fa(_STATEMENT_BALANCE_HEADER))
     for row_number, values in enumerate(reader, start=2):
         if not any(value.strip() for value in values):
             continue
-        yield _build_record(values, indexes, kol_index, row_number)
+        if tolerant:
+            record, skip = _build_record_tolerant(
+                values, indexes, kol_index, statement_index, row_number
+            )
+            if skip is not None:
+                if skipped is not None:
+                    skipped.append(skip)
+                continue
+            if record is not None:
+                yield record
+        else:
+            yield _build_record(values, indexes, kol_index, row_number)
 
 
-def parse_ledger(content: bytes, filename: str) -> Iterator[LedgerRecord]:
+def parse_ledger(
+    content: bytes,
+    filename: str,
+    *,
+    tolerant: bool = False,
+    skipped: list[SkippedRow] | None = None,
+) -> Iterator[LedgerRecord]:
     """Route to the XLSX or CSV parser by file extension (D-06)."""
     lower = filename.lower()
     if lower.endswith(".csv"):
-        return parse_general_ledger_csv(content)
+        return parse_general_ledger_csv(content, tolerant=tolerant, skipped=skipped)
     if lower.endswith(".xlsx"):
-        return parse_general_ledger(content)
+        return parse_general_ledger(content, tolerant=tolerant, skipped=skipped)
     raise LedgerParseError("only .xlsx and .csv ledger files are supported")
 
 
@@ -166,6 +216,73 @@ def _build_record(values, indexes, kol_index, row_number) -> LedgerRecord:
         credit=_required_decimal(value("credit"), row_number, "Credit"),
         closing=_required_decimal(value("closing"), row_number, "CLOSING"),
     )
+
+
+def _build_record_tolerant(
+    values, indexes, kol_index, statement_index, row_number
+) -> tuple[LedgerRecord | None, SkippedRow | None]:
+    """Build a record for real-ledger import.
+
+    Reclassified source rows carry only ``مانده صورت مالی`` and leave the
+    OPENING/Debit/Credit/CLOSING cells empty; those are stored as exact zero
+    (the row is preserved for drill-down, D3). A *non-numeric* money cell is a
+    genuine anomaly: the row is skipped and reported (fail-loud, never invented).
+    Identity fields (account code/name/year/type) remain strictly required.
+    """
+
+    def value(field: str):
+        i = indexes[normalize_fa(_FIELDS[field])]
+        return values[i] if i < len(values) else None
+
+    def money(field: str, header: str) -> Decimal:
+        raw = value(field)
+        if raw is None or (isinstance(raw, str) and not raw.strip()):
+            return Decimal(0)
+        return _required_decimal(raw, row_number, header)
+
+    try:
+        account_code = _required_code(value("account_code"), row_number, "حساب")
+        account_name = _required_text(value("account_name"), row_number, "ACCOUNT_NAME")
+        source_year = _required_year(value("source_year"), row_number)
+        entry_type = _required_text(value("entry_type"), row_number, "نوع")
+        opening = money("opening", "OPENING")
+        debit = money("debit", "Debit")
+        credit = money("credit", "Credit")
+        closing = money("closing", "CLOSING")
+    except LedgerParseError as exc:
+        return None, SkippedRow(row_number=row_number, reason=str(exc))
+
+    statement_balance: Decimal | None = None
+    if statement_index is not None and statement_index < len(values):
+        raw = values[statement_index]
+        if raw is not None and not (isinstance(raw, str) and not raw.strip()):
+            try:
+                statement_balance = _required_decimal(raw, row_number, _STATEMENT_BALANCE_HEADER)
+            except LedgerParseError:
+                statement_balance = None
+
+    record = LedgerRecord(
+        row_number=row_number,
+        account_code=account_code,
+        general_code=(
+            _optional_code(values[kol_index], row_number, "kol")
+            if kol_index is not None and kol_index < len(values)
+            else None
+        ),
+        account_name=account_name,
+        source_year=source_year,
+        entry_type=entry_type,
+        t1_code=_optional_code(value("t1_code"), row_number, "T1_CODE"),
+        t2_code=_optional_code(value("t2_code"), row_number, "T2_CODE"),
+        t3_code=_optional_code(value("t3_code"), row_number, "T3_CODE"),
+        t4_code=_optional_code(value("t4_code"), row_number, "T4_CODE"),
+        opening=opening,
+        debit=debit,
+        credit=credit,
+        closing=closing,
+        statement_balance=statement_balance,
+    )
+    return record, None
 
 
 def _required_text(value: object, row_number: int, field: str) -> str:

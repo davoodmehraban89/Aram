@@ -203,6 +203,7 @@ class LedgerBalance(TimestampMixin, YearOwnedMixin, Base):
     debit: Mapped[Decimal] = mapped_column(Rial(), default=Decimal(0))
     credit: Mapped[Decimal] = mapped_column(Rial(), default=Decimal(0))
     closing: Mapped[Decimal] = mapped_column(Rial(), default=Decimal(0))
+    statement_balance: Mapped[Decimal | None] = mapped_column(Rial(), nullable=True, default=None)
     entry_type: Mapped[str] = mapped_column(String(32), default="")
 
 
