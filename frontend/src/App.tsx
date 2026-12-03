@@ -5,6 +5,7 @@ import ApprovalPanel from './components/ApprovalPanel'
 import CompanySetup from './components/CompanySetup'
 import LedgerUpload from './components/LedgerUpload'
 import MappingPanel from './components/MappingPanel'
+import NotesManager from './components/NotesManager'
 import StatementView from './components/StatementView'
 import { faNumber } from './lib/format'
 
@@ -34,6 +35,7 @@ export default function App() {
         <>
           <LedgerUpload yearId={company.year_id} onImported={() => setStatementRefresh((k) => k + 1)} />
           <MappingPanel yearId={company.year_id} />
+          <NotesManager yearId={company.year_id} refreshKey={statementRefresh} />
           <StatementView yearId={company.year_id} refreshKey={statementRefresh} />
           <ApprovalPanel yearId={company.year_id} />
           <AdminPanel yearId={company.year_id} />

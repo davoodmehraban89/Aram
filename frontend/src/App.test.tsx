@@ -21,6 +21,11 @@ vi.mock('./api/client', async () => {
       exportMappingsUrl: (id: number) => `/api/v1/years/${id}/mappings/export`,
       exportStatementsUrl: (id: number, format: string) =>
         `/api/v1/years/${id}/statements/export?format=${format}`,
+      listNotes: vi.fn().mockResolvedValue({ notes: [] }),
+      listMappings: vi.fn().mockResolvedValue({ mappings: [] }),
+      updateNote: vi.fn(),
+      deleteNote: vi.fn(),
+      deleteMapping: vi.fn(),
       login: vi.fn(),
       createUser: vi.fn(),
       auditVerify: vi.fn(),

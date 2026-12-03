@@ -87,6 +87,29 @@ export const api = {
   exportStatementsUrl: (yearId: number, format: 'xlsx' | 'json') =>
     `${BASE}/years/${yearId}/statements/export?format=${format}`,
 
+  listNotes: (yearId: number) =>
+    request<{ notes: { note_id: number; note_number: string; title: string; statement: string; section: string }[] }>(
+      `/years/${yearId}/notes`,
+    ),
+
+  listMappings: (yearId: number) =>
+    request<{ mappings: { mapping_id: number; account_code: string; target_note_id: number; mapping_type: string }[] }>(
+      `/years/${yearId}/mappings`,
+    ),
+
+  updateNote: (yearId: number, noteId: number, patch: { title?: string; note_number?: string; statement?: string; section?: string }) =>
+    request<{ note_id: number; note_number: string; title: string }>(`/years/${yearId}/notes/${noteId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    }),
+
+  deleteNote: (yearId: number, noteId: number) =>
+    request<{ deleted: number }>(`/years/${yearId}/notes/${noteId}`, { method: 'DELETE' }),
+
+  deleteMapping: (yearId: number, mappingId: number) =>
+    request<{ deleted: number }>(`/years/${yearId}/mappings/${mappingId}`, { method: 'DELETE' }),
+
   login: (username: string, password: string) =>
     request<{ username: string; display_name: string; role: string }>('/auth/login', json({ username, password })),
 
