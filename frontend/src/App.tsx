@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { CompanyResult } from './api/types'
+import AdminPanel from './components/AdminPanel'
 import ApprovalPanel from './components/ApprovalPanel'
 import CompanySetup from './components/CompanySetup'
 import LedgerUpload from './components/LedgerUpload'
@@ -35,6 +36,7 @@ export default function App() {
           <MappingPanel yearId={company.year_id} />
           <StatementView yearId={company.year_id} refreshKey={statementRefresh} />
           <ApprovalPanel yearId={company.year_id} />
+          <AdminPanel yearId={company.year_id} />
         </>
       )}
     </main>

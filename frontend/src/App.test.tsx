@@ -21,6 +21,15 @@ vi.mock('./api/client', async () => {
       exportMappingsUrl: (id: number) => `/api/v1/years/${id}/mappings/export`,
       exportStatementsUrl: (id: number, format: string) =>
         `/api/v1/years/${id}/statements/export?format=${format}`,
+      login: vi.fn(),
+      createUser: vi.fn(),
+      auditVerify: vi.fn(),
+      lockYear: vi.fn(),
+      requestReopen: vi.fn(),
+      approveReopen: vi.fn(),
+      reopenYear: vi.fn(),
+      backup: vi.fn(),
+      verifyBackup: vi.fn(),
     },
   }
 })

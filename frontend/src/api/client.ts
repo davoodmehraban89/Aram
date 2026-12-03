@@ -86,4 +86,30 @@ export const api = {
 
   exportStatementsUrl: (yearId: number, format: 'xlsx' | 'json') =>
     `${BASE}/years/${yearId}/statements/export?format=${format}`,
+
+  login: (username: string, password: string) =>
+    request<{ username: string; display_name: string; role: string }>('/auth/login', json({ username, password })),
+
+  createUser: (username: string, password: string, role: string, actor: string) =>
+    request<{ username: string; role: string }>('/users', json({ username, password, role, actor })),
+
+  auditVerify: () => request<{ chain_valid: boolean }>('/audit/verify'),
+
+  lockYear: (yearId: number, actor: string) =>
+    request<{ year_id: number; status: string }>(`/years/${yearId}/lock`, json({ actor })),
+
+  requestReopen: (yearId: number, reason: string, actor: string) =>
+    request<{ request_id: number; status: string }>(`/years/${yearId}/reopen/request`, json({ reason, actor })),
+
+  approveReopen: (requestId: number, actor: string) =>
+    request<{ request_id: number; status: string }>(`/reopen/${requestId}/approve`, json({ actor })),
+
+  reopenYear: (yearId: number, actor: string) =>
+    request<{ year_id: number; status: string }>(`/years/${yearId}/reopen`, json({ actor })),
+
+  backup: (dest: string, actor: string) =>
+    request<{ dest: string; manifest: { audit_chain_valid: boolean } }>('/backup', json({ dest, actor })),
+
+  verifyBackup: (dest: string, actor: string) =>
+    request<{ valid: boolean; source_files: number; audit_entries: number }>('/backup/verify', json({ dest, actor })),
 }
