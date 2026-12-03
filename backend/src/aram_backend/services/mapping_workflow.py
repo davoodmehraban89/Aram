@@ -10,16 +10,16 @@ from __future__ import annotations
 from dataclasses import dataclass
 from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from aram_backend.models import (
     FiscalYear,
     FiscalYearStatus,
-    LedgerBalance,
     MappingRule,
     NoteDefinition,
 )
+from aram_backend.services.ledger_aggregate import aggregate_by_account
 
 _ZERO = Decimal(0)
 
@@ -28,37 +28,24 @@ class CarryForwardError(ValueError):
     """Raised when carry-forward is attempted on an invalid state."""
 
 
-def _latest_balances(session: Session, year_id: int) -> list[LedgerBalance]:
-    version = session.scalar(
-        select(func.max(LedgerBalance.import_version)).where(LedgerBalance.year_id == year_id)
-    )
-    if version is None:
-        return []
-    return list(
-        session.scalars(
-            select(LedgerBalance).where(
-                LedgerBalance.year_id == year_id, LedgerBalance.import_version == version
-            )
-        ).all()
-    )
-
-
 def unknown_accounts(session: Session, year_id: int) -> list[dict]:
+    """Active accounts with no mapping, aggregated from raw rows (compute layer)."""
     mapped = {
         r.account_code
         for r in session.scalars(select(MappingRule).where(MappingRule.year_id == year_id)).all()
     }
     queue = []
-    for balance in _latest_balances(session, year_id):
-        if balance.account_full_code in mapped:
+    for code, total in aggregate_by_account(session, year_id).items():
+        if code in mapped:
             continue
-        if any(getattr(balance, k) != _ZERO for k in ("opening", "debit", "credit", "closing")):
+        if any(getattr(total, k) != _ZERO for k in ("opening", "debit", "credit", "closing")):
             queue.append(
                 {
-                    "account_full_code": balance.account_full_code,
-                    "account_name": balance.account_name,
-                    "closing": str(balance.closing),
-                    "source_row": balance.source_row,
+                    "account_full_code": code,
+                    "account_name": total.account_name,
+                    "closing": str(total.closing),
+                    "source_row": total.first_source_row,
+                    "row_count": total.row_count,
                 }
             )
     queue.sort(key=lambda item: item["account_full_code"])

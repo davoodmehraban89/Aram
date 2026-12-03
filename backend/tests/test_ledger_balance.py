@@ -142,17 +142,31 @@ class TestLedgerBalanceImport:
         assert isinstance(raw, int)
         assert raw == int(big)
 
-    def test_duplicate_accounts_aggregated(self, session):
+    def test_duplicate_accounts_stored_raw_and_aggregated_in_service(self, session):
+        # D3/P-01: raw rows are preserved (one per source row); aggregation is a
+        # compute-layer concern, never done on import.
+        from aram_backend.services.ledger_aggregate import aggregate_by_account
+
         year = _make_year(session)
         content = _ledger_bytes(
             _row("8348", "14", debit=100, closing=100),
             _row("8348", "14", debit=200, closing=200),
         )
         count = _import(session, year, content)
-        assert count == 1
-        balance = session.query(LedgerBalance).filter_by(year_id=year.id).one()
-        assert balance.debit == Decimal(300)
-        assert balance.closing == Decimal(300)
+        assert count == 2  # two raw rows, NOT collapsed
+        rows = (
+            session.query(LedgerBalance)
+            .filter_by(year_id=year.id)
+            .order_by(LedgerBalance.source_row)
+            .all()
+        )
+        assert [r.source_row for r in rows] == [3, 4]
+        assert [r.debit for r in rows] == [Decimal(100), Decimal(200)]
+        # Aggregation happens in the service layer.
+        totals = aggregate_by_account(session, year.id)
+        assert totals["148348"].debit == Decimal(300)
+        assert totals["148348"].closing == Decimal(300)
+        assert totals["148348"].row_count == 2
 
     def test_uniqueness_per_import_version(self, session):
         year = _make_year(session)

@@ -165,18 +165,21 @@ class LedgerBalance(TimestampMixin, YearOwnedMixin, Base):
     """Persisted account balance from a source ledger import (D-01, booklet §5).
 
     Money is exact integer rial via the ``Rial`` TypeDecorator (P-02). Codes are
-    text (P-03). One row per ``(year_id, account_full_code, import_version)``;
-    a new import for a Draft year creates a new version rather than mutating the
-    previous one. Full immutability triggers are delivered with D-07/Phase 7.
+    text (P-03). **One row per source ledger row** (raw, never aggregated on
+    import) so every figure drills down to its exact file/sheet/row (D3, P-01).
+    Unique per ``(year_id, source_document_id, source_row, import_version)``; a new
+    import for a Draft year creates a new version rather than mutating the prior
+    snapshot. Account-level totals are computed in the service layer.
     """
 
     __tablename__ = "ledger_balances"
     __table_args__ = (
         UniqueConstraint(
             "year_id",
-            "account_full_code",
+            "source_document_id",
+            "source_row",
             "import_version",
-            name="uq_ledger_balance_year_code_version",
+            name="uq_ledger_balance_year_source_row_version",
         ),
         CheckConstraint("import_version > 0", name="positive_import_version"),
         CheckConstraint("source_row > 0", name="positive_source_row"),
