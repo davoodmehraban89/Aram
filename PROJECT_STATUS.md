@@ -73,7 +73,7 @@ Booklet 2 v2.0 («اصلاح مسیر و معماری نهایی Aram», [`docs/
 - **الف‌3 (phase 0/1 + golden 1404):** VERIFIED merged at `46253c9` — D-01..D-12, `test_golden.py`/`test_domain_controls.py`/`test_approval_gate.py`; real-1404 UAT evidence below.
 - **الف‌4/الف‌5 (PR honesty/size):** rules added to `AGENTS.md`; this PR body matches the diff.
 - **الف‌6 (PR triage):** DONE — `docs/PR_TRIAGE.md` (ADOPT #81/#89/#92; CLOSE NO-GO #82/#88; SUPERSEDED #90/#91 + #22–#80 backlog).
-- **الف‌7 (exit criteria):** CI green at accepted head; `PROJECT_STATUS.md` consistent with head; golden 1404 core notes reconcile rial-for-rial, remaining diffs to be recorded one-by-one in `docs/discrepancies.json` (C1/C3). See residual risks.
+- **الف‌7 (exit criteria):** MET — CI green at accepted head; `PROJECT_STATUS.md` consistent with head; golden 1404 freshly re-run (`golden.compare_year`): **28 comparisons, 9 matched, 19 differences** (BS 9/16, IS 0/6, EQ 0/0, CF 0/6), **all 19 recorded one-by-one in [`docs/discrepancies.json`](docs/discrepancies.json) with cause + reproducible evidence** (16 caused: 8 presentation-sign flips with exact magnitude, note-number reuse, absent/undderived CF notes; 3 under investigation = IS notes 6/8/9, treated as bugs until proven, D1). EQ official sheet yields 0 extractable note rows (C3 parsing gap, recorded). Real-1404 approval remains blocked by C-01/C-03/C-04 (fail-loud, correct).
 - **Appendix revision (owner, 2026-12-03 second message):** Databan catalog studied by owner (marketing, unverified; agent has no site access); positioning + Host Integration API recorded (ADR-029); **OD-09 revised to pyodbc-first** (python-tds fallback); accepted elements mapped to C4–C9/C11; C11 added (optional AI assistant, OFF by default, never generates numbers); rejected scope binding; booklet 2 markdown re-anchored (revision history in `MANIFEST.json`).
 
 ## Phase 9 UAT evidence (real source_1404.xlsx, read-only)
@@ -89,9 +89,10 @@ Booklet 2 v2.0 («اصلاح مسیر و معماری نهایی Aram», [`docs/
 
 ## Known gaps feeding the C-phases (honest residual risks)
 
-- `pilot_api.py` exposes 17 unauthenticated routes; legacy in-memory pilot still mounted (C8 security, then retire) (الف‌2).
+- **Authorization is forgeable (independent review, 2026-12-03):** roles derive from a client-supplied `actor` string in the request body, not a token/session; `"actor":"admin"` grants admin to anyone who reaches the API. Most endpoints (company create, ledger upload, mapping, export) are unguarded; with no users seeded, year approval is open to all. Loopback-only binding limits exposure on a single-user machine but this is serious on a server/shared machine and contradicts booklet 1 §13. `pilot_api.py` also exposes 17 unauthenticated routes. → **C8** (token/session auth + role guards + audit on every write; fail-closed).
 - `frontend/src/lib/format.ts` uses `Number(value)` (float risk) (C7).
-- Only controls C-01..C-04 implemented; C-05..C-15 absent (C3).
+- **Only 4 of 15 controls implemented** (`domain/controls.py` = C-01..C-04); approval depends only on these, so a year with an unbalanced BS or note/statement mismatch can be approved. C-05..C-15 absent → **C3** (wire all controls into `run_controls` + approval gate; ERROR year unapprovable).
+- **Desktop install bypasses Alembic** (`desktop.py:62` `Base.metadata.create_all`); existing user DBs will not migrate on update → **C9** (replace with `alembic upgrade head` + migration round-trip test on an existing DB).
 - ImportRun/CalculationRun/LineageEdge/Adjustment/UnknownAccountQueue/carried_from_year_id/calculation_run_id refs absent; pilot exception queue not persisted in `domain/` (C1/C4).
 - `note_engine.acct()` is closing-only; statement_balance-only rows evaluate 0 in notes (C1/C3).
 - No connector framework / Source Adapter / snapshot reconciliation / packs yet; generality grep test pending (C4/C5/C6).
@@ -99,7 +100,9 @@ Booklet 2 v2.0 («اصلاح مسیر و معماری نهایی Aram», [`docs/
 - Backup unencrypted; no DPAPI vault / plugin allowlist / SBOM yet (C8/C9).
 - Browser edition removed (C0); single reference UI = React workbench, developed in C7. Backend `static/pilot` legacy retained until C8.
 - Windows EXE not built; clean-machine install log + Shadow Run two-company + owner signature pending (C9/C10).
-- `docs/discrepancies.json` is a skeleton; real-1404 BS/IS differences not yet recorded one-by-one with cause+evidence (C1/C3).
+- `docs/discrepancies.json` now records all 19 golden-1404 differences with cause+evidence (الف‌7 met); 3 IS magnitude mismatches remain under investigation (bugs until proven, D1) and build-vs-official comparison is added in C3.
+- **PR-discipline violation recorded (independent review):** merged PR #96 bundled all 10 phases in one PR (154 files, +24,327 lines ≈ 16× the الف‌5 cap), its body cited a stale head (`969f608` vs merged `babe829`), and it merged without independent review under a one-time owner waiver. Historical; cannot be un-merged. Booklet 2 الف‌4/الف‌5 now enforced in `AGENTS.md` for all future PRs.
+- Booklet 1 markdown is a token-reversal PDF extraction (ADR-025): RTL/English-code artifacts possible; the original PDF SHA-256 is the authoritative anchor. A faithful re-extraction awaits a docx original or a better bidi method (owner option).
 
 ## Release procedure (owner)
 

@@ -39,7 +39,16 @@ Governance content in `docs/` is kept (`ACCEPTANCE_POLICY.md`, `DECISION_LOG.md`
    full browser edition remains recoverable from Git history at head `46253c9` and the
    earlier pilot commits; `git rm` here removes it from the working tree only, not history.
    Recommended owner command (outside Arena):
-   `git branch experiment/browser-edition 46253c9 && git push origin experiment/browser-edition`.
+   `git branch experiment/browser-edition 46253c94405abd065dfc5e8cf080b295cb83cde4 && git push origin experiment/browser-edition`.
+   **Owner explicitly requested this command on 2026-12-03 review.** The Arena
+   single-branch session constraint still blocks the agent from creating/pushing any
+   branch other than `arena/094f314c-aram` (system-level, not overridable by task
+   instructions), so the agent reports the block and continues independent work
+   (booklet 2 §14). Preservation is already guaranteed without the named branch: tag
+   **`v1.0.0` points to `46253c9`**, whose tree contains the full browser edition, so
+   `git show v1.0.0:webapp/app.js` (etc.) recovers every removed file permanently, even
+   after #97 merges. The owner can create the named branch via the one-liner above or
+   GitHub UI (Branches → New branch → source `46253c9`).
 3. The backend in-memory pilot subsystem (`pilot_engine.py`, `pilot_store.py`,
    `pilot_api.py`, `pilot_editing.py`, `static/pilot`) is **not** removed here. It is legacy
    (الف‌2): the persistent core is the main product path. It is secured in **C8** (B1) and
