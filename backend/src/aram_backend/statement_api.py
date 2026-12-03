@@ -49,6 +49,11 @@ from aram_backend.services.statement_build import (
     build_statements,
     drill_down,
 )
+from aram_backend.services.statement_export import (
+    StatementExportError,
+    export_statements_json_bytes,
+    export_statements_workbook,
+)
 
 router = APIRouter(prefix="/api/v1", tags=["statements"])
 
@@ -238,6 +243,31 @@ def list_statements(year_id: int, session: Session = Depends(get_session)) -> di
             }
         )
     return {"statements": payload, "section_labels_fa": SECTION_LABELS_FA}
+
+
+@router.get("/years/{year_id}/statements/export")
+def export_statements(
+    year_id: int, format: str = "xlsx", session: Session = Depends(get_session)
+) -> StreamingResponse:
+    _year_or_404(session, year_id)
+    try:
+        if format == "json":
+            data = export_statements_json_bytes(session, year_id)
+            media = "application/json"
+            ext = "json"
+        elif format == "xlsx":
+            data = export_statements_workbook(session, year_id)
+            media = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            ext = "xlsx"
+        else:
+            raise HTTPException(status_code=422, detail="format must be 'xlsx' or 'json'")
+    except StatementExportError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return StreamingResponse(
+        iter([data]),
+        media_type=media,
+        headers={"Content-Disposition": f'attachment; filename="aram-statements-{year_id}.{ext}"'},
+    )
 
 
 @router.get("/statement-lines/{line_id}/drilldown")

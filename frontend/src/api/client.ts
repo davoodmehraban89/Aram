@@ -83,4 +83,7 @@ export const api = {
     request<MappingImportResult>(`/years/${yearId}/mappings/import`, multipart(file)),
 
   exportMappingsUrl: (yearId: number) => `${BASE}/years/${yearId}/mappings/export`,
+
+  exportStatementsUrl: (yearId: number, format: 'xlsx' | 'json') =>
+    `${BASE}/years/${yearId}/statements/export?format=${format}`,
 }

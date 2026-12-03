@@ -19,6 +19,8 @@ vi.mock('./api/client', async () => {
       createMapping: vi.fn(),
       importMappings: vi.fn(),
       exportMappingsUrl: (id: number) => `/api/v1/years/${id}/mappings/export`,
+      exportStatementsUrl: (id: number, format: string) =>
+        `/api/v1/years/${id}/statements/export?format=${format}`,
     },
   }
 })

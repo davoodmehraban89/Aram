@@ -62,6 +62,12 @@ export default function StatementView({ yearId, refreshKey }: Props) {
         <button type="button" onClick={build} disabled={busy}>
           {busy ? 'در حال ساخت…' : 'ساخت صورت‌های مالی'}
         </button>
+        <a className="button" href={api.exportStatementsUrl(yearId, 'xlsx')} download>
+          خروجی اکسل
+        </a>
+        <a className="button" href={api.exportStatementsUrl(yearId, 'json')} download>
+          خروجی JSON
+        </a>
         <div className="tabs">
           {['BS', 'IS', 'CF', 'EQ'].map((t) => (
             <button
