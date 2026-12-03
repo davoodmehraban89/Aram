@@ -2,6 +2,7 @@
 
 Revision ID: 20260820_01
 """
+
 from alembic import op
 
 from aram_backend.database import Base
@@ -21,4 +22,3 @@ def upgrade() -> None:
 def downgrade() -> None:
     bind = op.get_bind()
     Base.metadata.drop_all(bind=bind)
-

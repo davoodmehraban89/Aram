@@ -32,13 +32,13 @@ def downgrade() -> None:
     dialect = bind.dialect.name
     from aram_backend.db_triggers import _YEAR_TABLES
 
-    names = [
-        f"aram_lock_{t}_{op}"
-        for t in _YEAR_TABLES
-        for op in ("insert", "update", "delete")
+    names = [f"aram_lock_{t}_{op}" for t in _YEAR_TABLES for op in ("insert", "update", "delete")]
+    names += [
+        "aram_audit_update",
+        "aram_audit_delete",
+        "aram_fiscal_year_transition",
+        "aram_fiscal_year_no_delete",
     ]
-    names += ["aram_audit_update", "aram_audit_delete",
-              "aram_fiscal_year_transition", "aram_fiscal_year_no_delete"]
     for name in names:
         if dialect == "sqlite":
             bind.execute(sa.text(f"DROP TRIGGER IF EXISTS {name}"))
