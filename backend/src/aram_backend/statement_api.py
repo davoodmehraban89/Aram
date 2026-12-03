@@ -27,6 +27,7 @@ from aram_backend.models import (
     NoteDefinition,
     NoteRow,
     StatementLine,
+    UserRole,
 )
 from aram_backend.services.approval import ApprovalError, approve_year
 from aram_backend.services.ledger_import import import_ledger_balances
@@ -54,6 +55,7 @@ from aram_backend.services.statement_export import (
     export_statements_json_bytes,
     export_statements_workbook,
 )
+from aram_backend.services.users import AuthorizationError, list_users, require_role
 
 router = APIRouter(prefix="/api/v1", tags=["statements"])
 
@@ -125,7 +127,9 @@ def upload_ledger(
     try:
         records = [
             rec
-            for rec in parse_ledger(content, file.filename or "ledger.xlsx", tolerant=True, skipped=skipped)
+            for rec in parse_ledger(
+                content, file.filename or "ledger.xlsx", tolerant=True, skipped=skipped
+            )
             if rec.source_year == year.year
         ]
     except LedgerParseError as exc:
@@ -170,6 +174,47 @@ def create_note(year_id: int, body: NoteIn, session: Session = Depends(get_sessi
     session.add(note)
     session.commit()
     return {"note_id": note.id, "note_number": note.note_number}
+
+
+@router.get("/years/{year_id}/notes")
+def list_notes(year_id: int, session: Session = Depends(get_session)) -> dict:
+    _year_or_404(session, year_id)
+    notes = session.scalars(
+        select(NoteDefinition)
+        .where(NoteDefinition.year_id == year_id)
+        .order_by(NoteDefinition.note_number)
+    ).all()
+    return {
+        "notes": [
+            {
+                "note_id": n.id,
+                "note_number": n.note_number,
+                "title": n.title,
+                "statement": (n.configuration_json or {}).get("statement", ""),
+                "section": (n.configuration_json or {}).get("section", ""),
+            }
+            for n in notes
+        ]
+    }
+
+
+@router.get("/years/{year_id}/mappings")
+def list_mappings(year_id: int, session: Session = Depends(get_session)) -> dict:
+    _year_or_404(session, year_id)
+    rules = session.scalars(
+        select(MappingRule).where(MappingRule.year_id == year_id).order_by(MappingRule.account_code)
+    ).all()
+    return {
+        "mappings": [
+            {
+                "mapping_id": r.id,
+                "account_code": r.account_code,
+                "target_note_id": r.target_note_id,
+                "mapping_type": r.mapping_type,
+            }
+            for r in rules
+        ]
+    }
 
 
 @router.post("/years/{year_id}/mappings")
@@ -386,6 +431,14 @@ class ApproveIn(BaseModel):
 @router.post("/years/{year_id}/approve")
 def approve(year_id: int, body: ApproveIn, session: Session = Depends(get_session)) -> dict:
     _year_or_404(session, year_id)
+    # Phase 7 role gate: once local users exist, only a reviewer/admin may approve
+    # (consistent with /lock and /reopen). With no users yet (bootstrap/dev) the
+    # action is allowed; the C-01..C-04 ERROR gate below always applies regardless.
+    if list_users(session):
+        try:
+            require_role(session, username=body.actor, allowed={UserRole.ADMIN, UserRole.REVIEWER})
+        except AuthorizationError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
     try:
         result = approve_year(session, year_id, actor=body.actor)
     except ApprovalError as exc:
@@ -453,3 +506,150 @@ def evaluate_note_endpoint(note_id: int, session: Session = Depends(get_session)
         return evaluate_note(session, note_id)
     except NoteEngineError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+# ------------------------------------------------- Phase 5: editable notes/mappings
+def _commit_guarded(session: Session) -> None:
+    """Commit, translating the D-07 immutability guard into HTTP 409."""
+    try:
+        session.commit()
+    except ValueError as exc:
+        session.rollback()
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+def _note_in_year(session: Session, year_id: int, note_id: int) -> NoteDefinition:
+    note = session.get(NoteDefinition, note_id)
+    if note is None or note.year_id != year_id:
+        raise HTTPException(status_code=404, detail="note not found in this year")
+    return note
+
+
+class NoteUpdate(BaseModel):
+    note_number: str | None = Field(default=None, min_length=1, max_length=32)
+    title: str | None = Field(default=None, min_length=1, max_length=512)
+    statement: str | None = Field(default=None, pattern="^(BS|IS|CF|EQ)$")
+    section: str | None = Field(default=None, min_length=1, max_length=64)
+
+
+@router.put("/years/{year_id}/notes/{note_id}")
+def update_note(
+    year_id: int, note_id: int, body: NoteUpdate, session: Session = Depends(get_session)
+) -> dict:
+    _year_or_404(session, year_id)
+    note = _note_in_year(session, year_id, note_id)
+    if body.note_number is not None:
+        note.note_number = body.note_number
+    if body.title is not None:
+        note.title = body.title
+    config = dict(note.configuration_json or {})
+    if body.statement is not None:
+        config["statement"] = body.statement
+    if body.section is not None:
+        config["section"] = body.section
+    note.configuration_json = config
+    _commit_guarded(session)
+    return {"note_id": note.id, "note_number": note.note_number, "title": note.title}
+
+
+@router.delete("/years/{year_id}/notes/{note_id}")
+def delete_note(year_id: int, note_id: int, session: Session = Depends(get_session)) -> dict:
+    _year_or_404(session, year_id)
+    note = _note_in_year(session, year_id, note_id)
+    referencing_mappings = session.scalar(
+        select(func.count(MappingRule.id)).where(MappingRule.target_note_id == note_id)
+    )
+    referencing_lines = session.scalar(
+        select(func.count(StatementLine.id)).where(StatementLine.target_note_id == note_id)
+    )
+    if referencing_mappings or referencing_lines:
+        raise HTTPException(
+            status_code=409,
+            detail="note is referenced by mappings or statement lines; remove those first",
+        )
+    session.delete(note)  # NoteRow rows cascade
+    _commit_guarded(session)
+    return {"deleted": note_id}
+
+
+class MappingUpdate(BaseModel):
+    target_note_id: int | None = None
+    mapping_type: str | None = Field(default=None, max_length=32)
+
+
+@router.put("/years/{year_id}/mappings/{mapping_id}")
+def update_mapping(
+    year_id: int, mapping_id: int, body: MappingUpdate, session: Session = Depends(get_session)
+) -> dict:
+    _year_or_404(session, year_id)
+    rule = session.get(MappingRule, mapping_id)
+    if rule is None or rule.year_id != year_id:
+        raise HTTPException(status_code=404, detail="mapping not found in this year")
+    if body.target_note_id is not None:
+        _note_in_year(session, year_id, body.target_note_id)
+        rule.target_note_id = body.target_note_id
+    if body.mapping_type is not None:
+        rule.mapping_type = body.mapping_type
+    _commit_guarded(session)
+    return {"mapping_id": rule.id, "account_code": rule.account_code}
+
+
+@router.delete("/years/{year_id}/mappings/{mapping_id}")
+def delete_mapping(year_id: int, mapping_id: int, session: Session = Depends(get_session)) -> dict:
+    _year_or_404(session, year_id)
+    rule = session.get(MappingRule, mapping_id)
+    if rule is None or rule.year_id != year_id:
+        raise HTTPException(status_code=404, detail="mapping not found in this year")
+    session.delete(rule)
+    _commit_guarded(session)
+    return {"deleted": mapping_id}
+
+
+class NoteRowUpdate(BaseModel):
+    row_order: int | None = Field(default=None, ge=0)
+    label: str | None = Field(default=None, min_length=1, max_length=512)
+    formula_logic: str | None = Field(default=None, max_length=2000)
+
+
+@router.put("/years/{year_id}/notes/{note_id}/rows/{row_id}")
+def update_note_row(
+    year_id: int,
+    note_id: int,
+    row_id: int,
+    body: NoteRowUpdate,
+    session: Session = Depends(get_session),
+) -> dict:
+    _year_or_404(session, year_id)
+    _note_in_year(session, year_id, note_id)
+    row = session.get(NoteRow, row_id)
+    if row is None or row.note_id != note_id:
+        raise HTTPException(status_code=404, detail="note row not found")
+    if body.formula_logic:
+        from aram_backend.domain.formula import FormulaError, parse_formula
+
+        try:
+            parse_formula(body.formula_logic)
+        except FormulaError as exc:
+            raise HTTPException(status_code=422, detail=f"invalid formula: {exc}") from exc
+    if body.row_order is not None:
+        row.row_order = body.row_order
+    if body.label is not None:
+        row.label = body.label
+    if body.formula_logic is not None:
+        row.formula_logic = body.formula_logic
+    _commit_guarded(session)
+    return {"row_id": row.id, "row_order": row.row_order}
+
+
+@router.delete("/years/{year_id}/notes/{note_id}/rows/{row_id}")
+def delete_note_row(
+    year_id: int, note_id: int, row_id: int, session: Session = Depends(get_session)
+) -> dict:
+    _year_or_404(session, year_id)
+    _note_in_year(session, year_id, note_id)
+    row = session.get(NoteRow, row_id)
+    if row is None or row.note_id != note_id:
+        raise HTTPException(status_code=404, detail="note row not found")
+    session.delete(row)
+    _commit_guarded(session)
+    return {"deleted": row_id}

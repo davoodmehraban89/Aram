@@ -198,6 +198,36 @@ class TestAdminApi:
         )
         assert r.status_code == 403
 
+    def test_approve_role_gated_once_users_exist(self, api_client):
+        # Bootstrap admin + a preparer.
+        api_client.post("/api/v1/users", json={"username": "root", "password": "supersecret"})
+        api_client.post(
+            "/api/v1/users",
+            json={
+                "username": "prep",
+                "password": "supersecret",
+                "role": "preparer",
+                "actor": "root",
+            },
+        )
+        year_id = api_client.post(
+            "/api/v1/companies", json={"code": "RG", "name": "شرکت", "year": 1404}
+        ).json()["year_id"]
+        # Preparer is refused by the role gate (403) before controls even run.
+        r = api_client.post(f"/api/v1/years/{year_id}/approve", json={"actor": "prep"})
+        assert r.status_code == 403, r.text
+        # Admin passes the role gate (controls may still block, but never 403).
+        r = api_client.post(f"/api/v1/years/{year_id}/approve", json={"actor": "root"})
+        assert r.status_code == 200, r.text
+
+    def test_approve_open_when_no_users(self, api_client):
+        # Bootstrap/dev: with no users, the role gate is inactive (control gate still applies).
+        year_id = api_client.post(
+            "/api/v1/companies", json={"code": "NU", "name": "شرکت", "year": 1404}
+        ).json()["year_id"]
+        r = api_client.post(f"/api/v1/years/{year_id}/approve", json={"actor": "anyone"})
+        assert r.status_code == 200, r.text
+
     def test_audit_endpoint_chain_valid(self, api_client):
         api_client.post("/api/v1/users", json={"username": "root", "password": "supersecret"})
         r = api_client.get("/api/v1/audit/verify")

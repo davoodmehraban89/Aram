@@ -53,6 +53,14 @@ total is therefore traceable to the exact source file, sheet and row.
 - The in-memory Pilot workbench remains the interactive editor; this persistent
   engine is the audited system of record.
 
+## Dependencies
+
+- `python-multipart` is required by FastAPI to parse `multipart/form-data` for the
+  ledger and mapping workbook uploads (`UploadFile`/`File`). It is the standard
+  FastAPI file-upload dependency, pinned `>=0.0.18,<1` in `backend/pyproject.toml`.
+  No other runtime dependency was added for the statement slice; Excel I/O uses the
+  already-required `openpyxl` (ADR-017).
+
 ## Rejected alternatives
 
 - Storing drill-down as a denormalized blob on StatementLine: loses the live
