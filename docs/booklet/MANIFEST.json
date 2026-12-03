@@ -1,0 +1,11 @@
+{
+  "reference": "BOOKLET_v1.0.md",
+  "original_filename": "کتابچهٔ اجرایی تکمیل Aram.pdf",
+  "original_format": "PDF",
+  "original_sha256": "7dd508274babd604f74d10b692464ce42f26a88c4a7116cfd861188abd4a2baf",
+  "original_size_bytes": 745088,
+  "page_count": 14,
+  "extraction_tool": "pymupdf",
+  "extraction_method": "per-line whitespace-token reversal (visual RTL -> logical reading order)",
+  "note": "Original binary not committed (§19); SHA-256 is the integrity anchor. Mission B0.1 referenced docx; the actual provided source is PDF."
+}

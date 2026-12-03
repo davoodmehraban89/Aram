@@ -38,11 +38,12 @@ Never treat a local file, task summary, or agent report as proof that a branch, 
 Every meaningful PR must:
 
 - update `PROJECT_STATUS.md` when current state changes;
-- append a complete entry to `docs/PROJECT_LOG.md`;
+- append a short entry to `docs/PROJECT_LOG.md` (lightweight process, booklet §0.5: code and tests grow, not documentation);
+- create no new root-level analytical document; historical root analytical docs live in `docs/archive/` (booklet §0.5; see ADR-026);
 - add a new ADR instead of silently rewriting an accepted decision;
 - satisfy `docs/ACCEPTANCE_POLICY.md`;
 - use `.github/pull_request_template.md`;
-- update `docs/handoff/LATEST_HANDOFF.md` after every meaningful completed or rejected step so a successor can resume without chat history;
+- update `docs/handoff/LATEST_HANDOFF.md` at the end of each B-category (B0…B12), and on any governance change, so a successor can resume without chat history — not after every commit/step (booklet §0.5 lightweight process; see ADR-026);
 - keep `docs/handoff/MASTER_RECOVERY_PROMPT.md` stable unless the governance process itself changes;
 - keep `docs/handoff/CHATGPT_BOOTSTRAP_PROMPT.txt` as the saveable entry point for a successor chat.
 

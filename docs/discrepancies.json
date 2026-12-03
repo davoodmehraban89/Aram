@@ -1,0 +1,13 @@
+{
+  "purpose": "OD-08 / D1: one-by-one record of every difference between an officially produced statement figure and the booklet's official statement, with a cause and evidence. An uncaused difference is a bug. Numbers are never 'corrected' here — only an Adjustment (B4) or a discrepancy record is permitted (booklet §6.7, §12.60, D1/D2).",
+  "status": "SKELETON (B0). Populated one-by-one in B8 from golden/UAT 1403+1404, including the current 1404 UAT differences.",
+  "record_schema": {
+    "row": "Statement/note row identifier as it appears in the official statement (e.g. BS note '12-1', IS line label).",
+    "our_amount": "Amount our engine produced, exact integer rial (string to preserve >2^53).",
+    "official_amount": "Official statement amount, exact integer rial (string).",
+    "cause": "Root-cause explanation. Empty/uncaused => treated as a bug, not an accepted discrepancy.",
+    "evidence": "Pointer to proof: source file + SHA-256 + sheet + row, calculation_run_id, or ADR/Adjustment reference.",
+    "year": "Fiscal year (Jalali), e.g. 1403 or 1404."
+  },
+  "records": []
+}

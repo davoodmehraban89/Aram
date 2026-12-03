@@ -354,3 +354,28 @@ Each new entry must record: UTC timestamp, actor, task/phase, base branch and SH
 - Acceptance: IN_PROGRESS; author does not merge or tag
 - Reviewer: independent reviewer pending
 - Next action: independent GitHub review of PR #96; owner acceptance, merge, tag v1.0.0, build Windows package
+
+### 2026-12-03T15:22:02Z — PR #96 merged + tag v1.0.0 (owner acceptance)
+
+- Actor: owner (final acceptance via one-time waiver of independent review); Arena agent executed merge+tag under that authorization only
+- PR #96 MERGED (squash) into `source-data-cleanup` -> head `46253c94405abd065dfc5e8cf080b295cb83cde4`
+- Tag `v1.0.0` created on `46253c9` (remote tag object `a17da671ce1fef2415ce56ebec87b69da6ebb603`)
+- Post-merge CI: Backend #47137691800 ✅, Frontend #47137691857 ✅ (both on `46253c9`)
+- Transfer verified: `git diff --exit-code` working tree vs `origin/source-data-cleanup` = 0 (199 files identical)
+- New mission B0…B12 reinstates no-merge/no-tag for the implementation author
+
+### 2026-12-03T15:45:00Z — B0: booklet reference + lightweight-process reconciliation
+
+- Actor: Arena agent (implementation); independent reviewer separate
+- Mission: booklet-compliance remediation B0…B12, one focused PR per category, sequential
+- Base: live `source-data-cleanup@46253c94405abd065dfc5e8cf080b295cb83cde4` (BASE MATCH verified, §0.2); working branch `arena/094f314c-aram` aligned to accepted base via merge (no force-push)
+- B0.1 booklet: `docs/booklet/BOOKLET_v1.0.md` (pymupdf extraction, visual-RTL -> logical reorder) + `docs/booklet/MANIFEST.json` (original PDF SHA-256 `7dd508274babd604f74d10b692464ce42f26a88c4a7116cfd861188abd4a2baf`, 745,088 bytes, 14 pages). Original is PDF not docx; binary not committed (§19); ADR-025
+- B0.2 status: `PROJECT_STATUS.md` rewritten to GitHub reality (Phases 0–9 VERIFIED_AND_MERGED at `46253c9`, 319 backend tests, post-merge CI links, stale V1-01 IN_PROGRESS / VERIFIED_BUT_UNMERGED rows removed, D-08 closed)
+- B0.3 archive: 14 root analytical docs `git mv` -> `docs/archive/` (+ index README); root retains only AGENTS.md + PROJECT_STATUS.md; no new root analytical doc (§0.5)
+- B0.4 process: AGENTS.md ↔ §0.5 conflict reported + resolved; handoff cadence changed to per-category (not per-step); lightweight-process bullets added; ADR-026
+- B0.5 registry: `docs/discrepancies.json` skeleton `{row, our_amount, official_amount, cause, evidence, year}` (OD-08; populated in B8)
+- Protected data: `data/` tree `2ef8a512523f62f0cf84c5009f141be2f8a9cb5f`, `samples/` tree `00aba54b1dc30485ba9b164c8036a7b4bbe9020e` — unchanged before/after (B0 touches docs only)
+- Tests: B0 is documentation/process only; no code changed; backend/frontend suites unaffected (319 backend / 11 frontend at accepted head)
+- Artifacts/releases: NONE committed
+- Acceptance: IN_PROGRESS; author does not merge or tag
+- Next action: independent GitHub review of B0 PR; B1 starts only after B0 acceptance
