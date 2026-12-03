@@ -1,18 +1,42 @@
 import { useState } from 'react'
+import type { CompanyResult } from './api/types'
+import ApprovalPanel from './components/ApprovalPanel'
+import CompanySetup from './components/CompanySetup'
+import LedgerUpload from './components/LedgerUpload'
+import MappingPanel from './components/MappingPanel'
+import StatementView from './components/StatementView'
+import { faNumber } from './lib/format'
 
 /**
- * Aram workbench shell (Phase 5 foundation). RTL Persian UI; the full
- * statement/mapping/drill-down screens are built on this scaffold in Phase 5.
+ * Aram workbench (Phase 5): company/year setup -> ledger import -> mapping ->
+ * statements with source drill-down -> controls and approval. RTL Persian UI;
+ * all data flows through the relative /api/v1 backend (no runtime network).
  */
 export default function App() {
-  const [count, setCount] = useState(0)
+  const [company, setCompany] = useState<CompanyResult | null>(null)
+  const [statementRefresh, setStatementRefresh] = useState(0)
+
   return (
     <main dir="rtl" lang="fa" className="app">
-      <h1>آرام — میز کار صورت‌های مالی</h1>
-      <p>نسخهٔ پایهٔ رابط کاربری (فاز ۵)</p>
-      <button type="button" onClick={() => setCount((c) => c + 1)}>
-        شمارش: {count}
-      </button>
+      <header className="app-header">
+        <h1>آرام — میز کار صورت‌های مالی</h1>
+        {company && (
+          <p className="muted">
+            سال مالی {faNumber(company.year)} · وضعیت {company.status}
+          </p>
+        )}
+      </header>
+
+      <CompanySetup onCreated={setCompany} />
+
+      {company && (
+        <>
+          <LedgerUpload yearId={company.year_id} onImported={() => setStatementRefresh((k) => k + 1)} />
+          <MappingPanel yearId={company.year_id} />
+          <StatementView yearId={company.year_id} refreshKey={statementRefresh} />
+          <ApprovalPanel yearId={company.year_id} />
+        </>
+      )}
     </main>
   )
 }

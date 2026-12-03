@@ -1,17 +1,37 @@
-import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import App from './App'
 
+vi.mock('./api/client', async () => {
+  const actual = await vi.importActual<typeof import('./api/client')>('./api/client')
+  return {
+    ...actual,
+    api: {
+      createCompany: vi.fn(),
+      uploadLedger: vi.fn(),
+      unknownAccounts: vi.fn().mockResolvedValue({ count: 0, accounts: [] }),
+      listStatements: vi.fn().mockResolvedValue({ statements: [], section_labels_fa: {} }),
+      buildStatements: vi.fn(),
+      drillDown: vi.fn(),
+      preflight: vi.fn(),
+      approve: vi.fn(),
+      createNote: vi.fn(),
+      createMapping: vi.fn(),
+      importMappings: vi.fn(),
+      exportMappingsUrl: (id: number) => `/api/v1/years/${id}/mappings/export`,
+    },
+  }
+})
+
 describe('App', () => {
-  it('renders the Persian RTL heading', () => {
+  it('renders the Persian RTL workbench heading', () => {
     render(<App />)
-    expect(screen.getByRole('heading', { name: /آرام/ })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /آرام — میز کار/ })).toBeInTheDocument()
   })
 
-  it('increments the counter on click', () => {
+  it('shows the company setup form before a year exists', () => {
     render(<App />)
-    const button = screen.getByRole('button')
-    fireEvent.click(button)
-    expect(button).toHaveTextContent('شمارش: 1')
+    expect(screen.getByRole('button', { name: 'ایجاد' })).toBeInTheDocument()
+    expect(screen.queryByText('بارگذاری دفتر کل')).not.toBeInTheDocument()
   })
 })
