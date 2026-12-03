@@ -6,16 +6,11 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
 from openpyxl import load_workbook
-from sqlalchemy.orm import sessionmaker
 
-from aram_backend.config import Settings
-from aram_backend.database import Base, build_engine, ensure_triggers, get_session
 from aram_backend.domain.normalization import decimal_from_cell, normalize_code
 from aram_backend.ingestion import register_source_document
 from aram_backend.ledger_parser import LedgerRecord
-from aram_backend.main import app
 from aram_backend.models import (
     Company,
     FiscalYear,
@@ -177,27 +172,6 @@ class TestStatementBuild:
 
 
 # --------------------------------------------------------------- API e2e
-@pytest.fixture
-def api_client(tmp_path, monkeypatch):
-    engine = build_engine(f"sqlite:///{tmp_path / 'api.db'}")
-    Base.metadata.create_all(engine)
-    ensure_triggers(engine)
-    factory = sessionmaker(bind=engine, expire_on_commit=False)
-
-    def override_session():
-        with factory() as db:
-            yield db
-
-    app.dependency_overrides[get_session] = override_session
-    monkeypatch.setattr(
-        "aram_backend.statement_api.get_settings",
-        lambda: Settings(source_store_root=str(tmp_path / "store")),
-    )
-    with TestClient(app) as client:
-        yield client
-    app.dependency_overrides.clear()
-
-
 CSV = (
     "حساب,kol,ACCOUNT_NAME,year,نوع,T1_CODE,T2_CODE,T3_CODE,T4_CODE,OPENING,Debit,Credit,CLOSING\n"
     "8348,14,نقد,1404,O,,,,,0,100,0,100\n"

@@ -8,6 +8,7 @@ year-isolated and subject to the D-07 immutability guards.
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -26,7 +27,18 @@ from aram_backend.models import (
     NoteDefinition,
     StatementLine,
 )
+from aram_backend.services.approval import ApprovalError, approve_year
 from aram_backend.services.ledger_import import import_ledger_balances
+from aram_backend.services.mapping_io import (
+    MappingImportError,
+    export_mappings_workbook,
+    import_mappings_workbook,
+)
+from aram_backend.services.mapping_workflow import (
+    CarryForwardError,
+    carry_forward_mappings,
+    unknown_accounts,
+)
 from aram_backend.services.source_store import SourceStore, SourceStoreError
 from aram_backend.services.statement_build import (
     SECTION_LABELS_FA,
@@ -275,3 +287,79 @@ def preflight(year_id: int, session: Session = Depends(get_session)) -> dict:
             for r in results
         ],
     }
+
+
+# ----------------------------------------------------------- Phase 2: mapping I/O
+@router.get("/years/{year_id}/mappings/export")
+def export_mappings(year_id: int, session: Session = Depends(get_session)) -> StreamingResponse:
+    _year_or_404(session, year_id)
+    data = export_mappings_workbook(session, year_id)
+    return StreamingResponse(
+        iter([data]),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="aram-mappings-{year_id}.xlsx"'},
+    )
+
+
+@router.post("/years/{year_id}/mappings/import")
+def import_mappings(
+    year_id: int,
+    file: UploadFile = File(...),
+    session: Session = Depends(get_session),
+) -> dict:
+    _year_or_404(session, year_id)
+    content = file.file.read()
+    try:
+        result = import_mappings_workbook(session, year_id, content)
+    except MappingImportError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    session.commit()
+    return {
+        "created": result.created,
+        "notes_created": result.notes_created,
+        "errors": result.errors,
+    }
+
+
+@router.get("/years/{year_id}/unknown-accounts")
+def unknown_queue(year_id: int, session: Session = Depends(get_session)) -> dict:
+    _year_or_404(session, year_id)
+    queue = unknown_accounts(session, year_id)
+    return {"count": len(queue), "accounts": queue}
+
+
+class CarryForwardIn(BaseModel):
+    from_year_id: int
+
+
+@router.post("/years/{year_id}/mappings/carry-forward")
+def carry_forward(
+    year_id: int, body: CarryForwardIn, session: Session = Depends(get_session)
+) -> dict:
+    _year_or_404(session, year_id)
+    try:
+        result = carry_forward_mappings(session, body.from_year_id, year_id)
+    except CarryForwardError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    session.commit()
+    return {"notes_created": result.notes_created, "mappings_created": result.mappings_created}
+
+
+class ApproveIn(BaseModel):
+    actor: str = Field(default="", max_length=128)
+
+
+@router.post("/years/{year_id}/approve")
+def approve(year_id: int, body: ApproveIn, session: Session = Depends(get_session)) -> dict:
+    _year_or_404(session, year_id)
+    try:
+        result = approve_year(session, year_id, actor=body.actor)
+    except ApprovalError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if not result.approved:
+        return {
+            "approved": False,
+            "blocking": [{"code": r.code, "message_fa": r.message_fa} for r in result.blocking],
+        }
+    session.commit()
+    return {"approved": True, "status": "Approved"}
