@@ -5,6 +5,7 @@ from decimal import Decimal
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
+from sqlalchemy.exc import StatementError
 
 from aram_backend.domain.money import (
     Rial,
@@ -46,9 +47,10 @@ class TestRialRoundTrip:
 
     def test_large_rial_no_silent_rounding(self):
         big = Decimal("10823163409740108")
-        assert rial.process_result_value(
-            rial.process_bind_param(big, dialect=None), dialect=None
-        ) == big
+        assert (
+            rial.process_result_value(rial.process_bind_param(big, dialect=None), dialect=None)
+            == big
+        )
 
 
 class TestRoundHalfUp:
@@ -74,9 +76,7 @@ class TestAllocateRemainder:
 
     @given(
         st.lists(
-            st.integers(min_value=-(10**9), max_value=10**9).map(
-                lambda x: Decimal(x) / 100
-            ),
+            st.integers(min_value=-(10**9), max_value=10**9).map(lambda x: Decimal(x) / 100),
             min_size=1,
             max_size=25,
         )
@@ -88,3 +88,81 @@ class TestAllocateRemainder:
             result = allocate_remainder(values, total, places)
             assert sum(result) == round_half_up(total, places)
             assert len(result) == len(values)
+
+
+class TestP02NoSilentRoundingGuard:
+    """Owner-audit regression: fractional rial must fail loudly, never round."""
+
+    @pytest.mark.parametrize("bad", ["1.5", "100.5", "100.0001", "0.1", "-2.25"])
+    def test_fractional_text_rejected_not_rounded(self, bad):
+        with pytest.raises(ValueError):
+            rial.process_bind_param(bad, dialect=None)
+
+    def test_boundary_half_rial_rejected(self):
+        # 100.5 must NOT become 100 or 101; it must raise.
+        with pytest.raises(ValueError):
+            rial.process_bind_param(Decimal("100.5"), dialect=None)
+
+    def test_fractional_through_orm_rejected(self, session):
+        from aram_backend.ingestion import register_source_document
+        from aram_backend.models import Company, FiscalYear, LedgerBalance
+
+        company = Company(code="P02", name="x")
+        session.add(company)
+        session.flush()
+        year = FiscalYear(company_id=company.id, year=1404)
+        session.add(year)
+        session.flush()
+        source = register_source_document(
+            session,
+            year_id=year.id,
+            filename="l.xlsx",
+            document_type="general_ledger",
+            content=b"p02",
+        )
+        session.flush()
+        session.add(
+            LedgerBalance(
+                year_id=year.id,
+                source_document_id=source.id,
+                source_sheet="Source",
+                source_row=3,
+                account_full_code="148348",
+                account_name="x",
+                closing=Decimal("100.5"),
+            )
+        )
+        with pytest.raises(StatementError, match="fractional rial"):
+            session.flush()
+        session.rollback()
+
+    def test_fractional_csv_import_fails_loudly(self, session):
+        from aram_backend.ingestion import register_source_document
+        from aram_backend.ledger_parser import parse_general_ledger_csv
+        from aram_backend.models import Company, FiscalYear
+        from aram_backend.services.ledger_import import import_ledger_balances
+
+        company = Company(code="P02C", name="x")
+        session.add(company)
+        session.flush()
+        year = FiscalYear(company_id=company.id, year=1404)
+        session.add(year)
+        session.flush()
+        source = register_source_document(
+            session,
+            year_id=year.id,
+            filename="l.csv",
+            document_type="general_ledger",
+            content=b"p02c",
+        )
+        session.flush()
+        csv = (
+            "حساب,kol,ACCOUNT_NAME,year,نوع,T1_CODE,T2_CODE,T3_CODE,T4_CODE,OPENING,Debit,Credit,CLOSING\n"
+            "8348,14,x,1404,O,,,,,0,100.5,0,100.5\n"
+        ).encode()
+        records = list(parse_general_ledger_csv(csv))
+        with pytest.raises(StatementError, match="fractional rial"):
+            import_ledger_balances(
+                session, year_id=year.id, source_document_id=source.id, records=records
+            )
+        session.rollback()

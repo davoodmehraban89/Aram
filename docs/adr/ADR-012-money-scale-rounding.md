@@ -11,14 +11,38 @@
 large rial amounts (debt D-03). Booklet P-02 forbids float anywhere and requires
 scaled-integer storage with `Decimal` in Python.
 
-## Evidence (read-only probe of `data/source_ledgers/source_1404.xlsx`)
+## Evidence (exhaustive read-only probe of BOTH canonical ledgers)
 
-- 252,898 data rows streamed; **zero fractional-rial cells** across
-  `OPENING / Debit / Credit / CLOSING`.
+- **457,074 data rows** streamed: `source_1403.xlsx` (204,176 rows) and
+  `source_1404.xlsx` (252,898 rows).
+- **Zero fractional-rial cells** across ALL six money columns
+  (`OPENING / Debit / Credit / PERIODTURNOVER / CLOSING / مانده صورت مالی`) in
+  **both** years. Every money value is an exact integer rial.
 - Magnitudes reach ~1.08e16 rial (total debit == total credit ==
   10,823,163,409,740,108), well within signed 64-bit (`BIGINT` ≈ 9.22e18).
 - Official statements (`data/official_statements/financial_1404.xlsx`) state
   **"(مبالغ به میلیون ریال)"** — amounts presented in **million rial**.
+- Data quirk (not a precision issue): `source_1403.xlsx` has 20,701 non-numeric
+  `Debit` cells; these are rejected loudly by the parser, never coerced.
+
+## P-02 guarantee — no silent rounding (owner audit, 2026-12-03)
+
+The owner's line-by-line audit flagged `.to_integral_value()` as a possible silent
+round. Clarification and proof:
+
+- In `Rial.process_bind_param`, `.to_integral_value()` is used **only as a
+  detector**: `if scaled != scaled.to_integral_value(): raise ValueError(...)`.
+  It never rounds or truncates; a fractional value is **rejected loudly** (P-09).
+- The same detector pattern in `normalize_code` and the year check rejects
+  non-integral codes/years; it does not round them.
+- `decimal_from_cell` returns the exact `Decimal` (float via shortest round-trip
+  `repr`); it performs no rounding.
+- `round_half_up` / `allocate_remainder` are invoked **only in the display/output
+  layer** (e.g. the golden million-rial comparison), never on the storage or
+  calculation path. A repo-wide grep confirms no storage-path call site.
+- Because the canonical data has zero fractional rial, scale 0 is lossless. If
+  fractional rial ever appears, the import **fails loudly** rather than silently
+  rounding, forcing an explicit ADR revision before any scale change.
 
 ## Decision
 
