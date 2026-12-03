@@ -21,4 +21,3 @@ def session(tmp_path) -> Session:
 @pytest.fixture
 def client() -> TestClient:
     return TestClient(app)
-

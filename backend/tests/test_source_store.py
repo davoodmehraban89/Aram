@@ -19,9 +19,23 @@ def _xlsx_bytes():
     ws = wb.active
     ws.title = "Source"
     ws.append(["source ledger"])
-    ws.append(["حساب", "kol", "ACCOUNT_NAME", "year", "نوع",
-               "T1_CODE", "T2_CODE", "T3_CODE", "T4_CODE",
-               "OPENING", "Debit", "Credit", "CLOSING"])
+    ws.append(
+        [
+            "حساب",
+            "kol",
+            "ACCOUNT_NAME",
+            "year",
+            "نوع",
+            "T1_CODE",
+            "T2_CODE",
+            "T3_CODE",
+            "T4_CODE",
+            "OPENING",
+            "Debit",
+            "Credit",
+            "CLOSING",
+        ]
+    )
     ws.append(["0101", "14", "نمونه", 1404, "O", None, None, None, None, 0, 100, 0, 100])
     buf = io.BytesIO()
     wb.save(buf)
@@ -64,6 +78,7 @@ class TestSourceStore:
         stored = store.put(b"original")
         # Tamper with the stored bytes; the hash check must fail loudly.
         from pathlib import Path
+
         Path(stored.stored_path).write_bytes(b"tampered")
         with pytest.raises(SourceStoreError):
             store.get(stored.sha256)
@@ -79,8 +94,12 @@ class TestRegistrationWithStore:
         store = SourceStore(tmp_path / "store")
         content = _xlsx_bytes()
         source = register_source_document(
-            session, year_id=year.id, filename="ledger.xlsx",
-            document_type="general_ledger", content=content, store=store,
+            session,
+            year_id=year.id,
+            filename="ledger.xlsx",
+            document_type="general_ledger",
+            content=content,
+            store=store,
         )
         session.commit()
         assert source.source_file_hash == hashlib.sha256(content).hexdigest()
@@ -97,8 +116,11 @@ class TestRegistrationWithStore:
     def test_without_store_backward_compatible(self, session):
         year = _make_year(session)
         source = register_source_document(
-            session, year_id=year.id, filename="ledger.xlsx",
-            document_type="general_ledger", content=_xlsx_bytes(),
+            session,
+            year_id=year.id,
+            filename="ledger.xlsx",
+            document_type="general_ledger",
+            content=_xlsx_bytes(),
         )
         session.commit()
         assert source.source_file_hash is None

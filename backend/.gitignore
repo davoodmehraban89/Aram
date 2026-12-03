@@ -6,4 +6,10 @@ __pycache__/
 *.db
 *.sqlite
 *.sqlite3
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.mypy_cache/
+.ruff_cache/
 

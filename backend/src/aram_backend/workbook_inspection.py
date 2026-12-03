@@ -9,7 +9,6 @@ from openpyxl.utils.exceptions import InvalidFileException
 
 from aram_backend.domain.normalization import normalize_fa
 
-
 MAX_WORKSHEETS = 100
 MAX_HEADER_COLUMNS = 256
 
@@ -64,9 +63,7 @@ _TABULAR_PROFILES = {
     },
 }
 
-_PRIMARY_STATEMENT_SHEETS = frozenset(
-    {"سودوزيان", "وضعيت مالي", "حقوق مالكانه", "جريان هاي نقدي"}
-)
+_PRIMARY_STATEMENT_SHEETS = frozenset({"سودوزيان", "وضعيت مالي", "حقوق مالكانه", "جريان هاي نقدي"})
 
 
 def inspect_xlsx(content: bytes, *, document_type: str) -> WorkbookInspection:
@@ -91,9 +88,9 @@ def inspect_xlsx(content: bytes, *, document_type: str) -> WorkbookInspection:
 
         if document_type == "financial_statement":
             actual_normalized = {normalize_fa(name) for name in sheet_names}
-            missing = {
-                normalize_fa(name) for name in _PRIMARY_STATEMENT_SHEETS
-            }.difference(actual_normalized)
+            missing = {normalize_fa(name) for name in _PRIMARY_STATEMENT_SHEETS}.difference(
+                actual_normalized
+            )
             if missing:
                 raise WorkbookInspectionError(
                     f"financial statement workbook is missing sheets: {sorted(missing)}"
@@ -110,9 +107,7 @@ def inspect_xlsx(content: bytes, *, document_type: str) -> WorkbookInspection:
         target_normalized = normalize_fa(profile["sheet"])
         sheets_by_normalized = {normalize_fa(name): name for name in workbook.sheetnames}
         if target_normalized not in sheets_by_normalized:
-            raise WorkbookInspectionError(
-                f"required worksheet is missing: {profile['sheet']}"
-            )
+            raise WorkbookInspectionError(f"required worksheet is missing: {profile['sheet']}")
         sheet_name = sheets_by_normalized[target_normalized]
 
         worksheet = workbook[sheet_name]

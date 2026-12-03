@@ -20,12 +20,9 @@ _YEAR_TABLES: dict[str, str] = {
     "mapping_rules": "{alias}.year_id",
     "financial_statements": "{alias}.year_id",
     "source_documents": "{alias}.year_id",
-    "note_rows": (
-        "(SELECT nd.year_id FROM note_definitions nd WHERE nd.id = {alias}.note_id)"
-    ),
+    "note_rows": ("(SELECT nd.year_id FROM note_definitions nd WHERE nd.id = {alias}.note_id)"),
     "statement_lines": (
-        "(SELECT fs.year_id FROM financial_statements fs "
-        "WHERE fs.id = {alias}.statement_id)"
+        "(SELECT fs.year_id FROM financial_statements fs WHERE fs.id = {alias}.statement_id)"
     ),
 }
 
@@ -53,12 +50,7 @@ def _install_sqlite(conn: Connection) -> None:
             name = f"aram_lock_{table}_{op.lower()}"
             conn.execute(text(f"DROP TRIGGER IF EXISTS {name}"))
             check = _locked_check_sqlite(table, alias)
-            conn.execute(
-                text(
-                    f"CREATE TRIGGER {name} BEFORE {op} ON {table} "
-                    f"BEGIN {check}; END"
-                )
-            )
+            conn.execute(text(f"CREATE TRIGGER {name} BEFORE {op} ON {table} BEGIN {check}; END"))
     # Audit log is append-only.
     for op in ("UPDATE", "DELETE"):
         name = f"aram_audit_{op.lower()}"

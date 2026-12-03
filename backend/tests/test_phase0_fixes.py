@@ -22,9 +22,18 @@ from aram_backend.ledger_parser import parse_general_ledger
 from aram_backend.workbook_inspection import inspect_xlsx
 
 GL_HEADERS = [
-    "حساب", "ACCOUNT_NAME", "year", "نوع",
-    "T1_CODE", "T2_CODE", "T3_CODE", "T4_CODE",
-    "OPENING", "Debit", "Credit", "CLOSING",
+    "حساب",
+    "ACCOUNT_NAME",
+    "year",
+    "نوع",
+    "T1_CODE",
+    "T2_CODE",
+    "T3_CODE",
+    "T4_CODE",
+    "OPENING",
+    "Debit",
+    "Credit",
+    "CLOSING",
 ]
 REPO_ROOT = Path(__file__).resolve().parents[2]
 LEDGER_1404 = REPO_ROOT / "data" / "source_ledgers" / "source_1404.xlsx"
@@ -96,8 +105,14 @@ class TestD05Normalization:
 
     def test_arabic_kaf_mapping_headers_accepted(self):
         # "كد حساب" with Arabic kaf must match the Persian "کد حساب" requirement.
-        headers = ["كد حساب", "نوع", "كد یادداشت", "شرح یادداشت",
-                   "فرمول یادداشت اصلی", "فرمول یادداشت فرعی"]
+        headers = [
+            "كد حساب",
+            "نوع",
+            "كد یادداشت",
+            "شرح یادداشت",
+            "فرمول یادداشت اصلی",
+            "فرمول یادداشت فرعی",
+        ]
         wb = Workbook()
         ws = wb.active
         ws.title = "Data"

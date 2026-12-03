@@ -108,7 +108,7 @@ def account_level(levels: AccountLevels) -> str:
     """Deepest populated level name, matching the Pilot contract vocabulary."""
     names = ("General", "Subsidiary", "Detail1", "Detail2", "Detail3", "Detail4")
     deepest = "General"
-    for name, code in zip(names, levels.as_tuple()):
+    for name, code in zip(names, levels.as_tuple(), strict=True):
         if code:
             deepest = name
     return deepest

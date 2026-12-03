@@ -155,7 +155,7 @@ class WorkingModel:
     source_sha256: str
 
     @classmethod
-    def from_model(cls, model: PilotModel) -> "WorkingModel":
+    def from_model(cls, model: PilotModel) -> WorkingModel:
         return cls(
             company=model.company,
             accounts=dict(model.accounts),
@@ -165,7 +165,7 @@ class WorkingModel:
             source_sha256=model.source_sha256,
         )
 
-    def copy(self) -> "WorkingModel":
+    def copy(self) -> WorkingModel:
         return WorkingModel(
             company=self.company,
             accounts=dict(self.accounts),
@@ -200,7 +200,7 @@ def account_level_of(account: PilotAccount) -> str:
 def _rows(sheet: Any, headers: tuple[str, ...]) -> list[dict[str, Any]]:
     result = []
     for values in sheet.iter_rows(min_row=2, values_only=True):
-        row = dict(zip(headers, values))
+        row = dict(zip(headers, values, strict=False))
         if any(v is not None and not (isinstance(v, str) and not v.strip()) for v in row.values()):
             result.append(row)
     return result

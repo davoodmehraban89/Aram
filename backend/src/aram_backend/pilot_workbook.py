@@ -169,7 +169,7 @@ def _finite_decimal(value: Any, issues: list[PilotIssue], sheet: str, row: int,
 def _rows(sheet: Any, headers: tuple[str, ...]) -> list[tuple[int, dict[str, Any]]]:
     result: list[tuple[int, dict[str, Any]]] = []
     for row_number, values in enumerate(sheet.iter_rows(min_row=2, values_only=True), 2):
-        row = dict(zip(headers, values))
+        row = dict(zip(headers, values, strict=False))
         if any(not _empty(value) for value in row.values()):
             result.append((row_number, row))
     return result

@@ -17,6 +17,7 @@ from pathlib import Path
 import pytest
 from openpyxl import Workbook
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 
 from aram_backend.ingestion import register_source_document
 from aram_backend.ledger_parser import parse_general_ledger
@@ -27,9 +28,19 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 BACKEND_DIR = REPO_ROOT / "backend"
 
 HEADERS = [
-    "حساب", "kol", "ACCOUNT_NAME", "year", "نوع",
-    "T1_CODE", "T2_CODE", "T3_CODE", "T4_CODE",
-    "OPENING", "Debit", "Credit", "CLOSING",
+    "حساب",
+    "kol",
+    "ACCOUNT_NAME",
+    "year",
+    "نوع",
+    "T1_CODE",
+    "T2_CODE",
+    "T3_CODE",
+    "T4_CODE",
+    "OPENING",
+    "Debit",
+    "Credit",
+    "CLOSING",
 ]
 
 
@@ -48,8 +59,7 @@ def _ledger_bytes(*rows):
 
 
 def _row(code, kol, opening=0, debit=0, credit=0, closing=0, name="حساب نمونه"):
-    return [code, kol, name, 1404, "O", None, None, None, None,
-            opening, debit, credit, closing]
+    return [code, kol, name, 1404, "O", None, None, None, None, opening, debit, credit, closing]
 
 
 def _make_year(session):
@@ -64,8 +74,11 @@ def _make_year(session):
 
 def _import(session, year, content):
     doc = register_source_document(
-        session, year_id=year.id, filename="ledger.xlsx",
-        document_type="general_ledger", content=content,
+        session,
+        year_id=year.id,
+        filename="ledger.xlsx",
+        document_type="general_ledger",
+        content=content,
     )
     records = list(parse_general_ledger(content))
     count = import_ledger_balances(
@@ -89,8 +102,10 @@ class TestLedgerBalanceImport:
         assert balance.debit == Decimal(50)
         assert balance.credit == Decimal(20)
         assert balance.closing == Decimal(130)
-        assert all(isinstance(getattr(balance, f), Decimal)
-                   for f in ("opening", "debit", "credit", "closing"))
+        assert all(
+            isinstance(getattr(balance, f), Decimal)
+            for f in ("opening", "debit", "credit", "closing")
+        )
 
     def test_large_rial_no_silent_rounding(self, session):
         # Insert via the ORM (bypassing Excel's own float64 cell storage, which
@@ -98,15 +113,27 @@ class TestLedgerBalanceImport:
         # Rial BIGINT column stores large rial exactly, unlike Numeric-on-SQLite.
         year = _make_year(session)
         doc = register_source_document(
-            session, year_id=year.id, filename="l.xlsx",
-            document_type="general_ledger", content=_ledger_bytes(_row("8348", "14")),
+            session,
+            year_id=year.id,
+            filename="l.xlsx",
+            document_type="general_ledger",
+            content=_ledger_bytes(_row("8348", "14")),
         )
         big = Decimal("10823163409740108")  # > 2**53, the canonical total debit
-        session.add(LedgerBalance(
-            year_id=year.id, source_document_id=doc.id, source_sheet="Source",
-            source_row=3, account_full_code="148348", general_code="14",
-            subsidiary_code="8348", account_name="x", debit=big, credit=big,
-        ))
+        session.add(
+            LedgerBalance(
+                year_id=year.id,
+                source_document_id=doc.id,
+                source_sheet="Source",
+                source_row=3,
+                account_full_code="148348",
+                general_code="14",
+                subsidiary_code="8348",
+                account_name="x",
+                debit=big,
+                credit=big,
+            )
+        )
         session.commit()
         balance = session.query(LedgerBalance).filter_by(year_id=year.id).one()
         assert balance.debit == big
@@ -134,10 +161,13 @@ class TestLedgerBalanceImport:
         # Re-importing the same version conflicts; a new version is allowed.
         doc = session.query(LedgerBalance).first().source_document_id
         records = list(parse_general_ledger(content))
-        with pytest.raises(Exception):
+        with pytest.raises(IntegrityError):
             import_ledger_balances(
-                session, year_id=year.id, source_document_id=doc,
-                records=records, import_version=1,
+                session,
+                year_id=year.id,
+                source_document_id=doc,
+                records=records,
+                import_version=1,
             )
         session.rollback()
 
@@ -148,11 +178,15 @@ class TestMigrationRoundTrip:
         env = {**os.environ, "ARAM_DATABASE_URL": f"sqlite:///{db}"}
         up = subprocess.run(
             [sys.executable, "-m", "alembic", "upgrade", "head"],
-            cwd=BACKEND_DIR, env=env, capture_output=True, text=True,
+            cwd=BACKEND_DIR,
+            env=env,
+            capture_output=True,
+            text=True,
         )
         assert up.returncode == 0, up.stderr
         # ledger_balances exists and mapped_total is BIGINT after upgrade.
         import sqlite3
+
         con = sqlite3.connect(db)
         tables = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         assert "ledger_balances" in tables
@@ -161,7 +195,10 @@ class TestMigrationRoundTrip:
         con.close()
         down = subprocess.run(
             [sys.executable, "-m", "alembic", "downgrade", "base"],
-            cwd=BACKEND_DIR, env=env, capture_output=True, text=True,
+            cwd=BACKEND_DIR,
+            env=env,
+            capture_output=True,
+            text=True,
         )
         assert down.returncode == 0, down.stderr
         con = sqlite3.connect(db)

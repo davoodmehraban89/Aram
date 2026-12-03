@@ -66,9 +66,7 @@ def parse_general_ledger(content: bytes) -> Iterator[LedgerRecord]:
     matching is Persian-normalized (D-05).
     """
     inspection = inspect_xlsx(content, document_type="general_ledger")
-    workbook = load_workbook(
-        BytesIO(content), read_only=True, data_only=True, keep_links=False
-    )
+    workbook = load_workbook(BytesIO(content), read_only=True, data_only=True, keep_links=False)
     try:
         worksheet = workbook[inspection.data_sheet]
         header_values = next(

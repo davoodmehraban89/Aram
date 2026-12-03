@@ -390,7 +390,7 @@ def export_session(session_id: str) -> StreamingResponse:
 
 @router.get("/sessions/{session_id}/workspace.xlsx")
 def export_workspace(session_id: str) -> StreamingResponse:
-    session = _get_session_or_404(session_id)
+    _get_session_or_404(session_id)
     _, working, _ = store.snapshot(session_id)
     data = export_working_workbook(working)
     safe_code = re.sub(r"[^A-Za-z0-9_-]", "", working.company.code) or "session"

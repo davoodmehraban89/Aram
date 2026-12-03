@@ -10,9 +10,21 @@ from aram_backend.ledger_parser import (
     parse_ledger,
 )
 
-HEADER = ["حساب", "kol", "ACCOUNT_NAME", "year", "نوع",
-          "T1_CODE", "T2_CODE", "T3_CODE", "T4_CODE",
-          "OPENING", "Debit", "Credit", "CLOSING"]
+HEADER = [
+    "حساب",
+    "kol",
+    "ACCOUNT_NAME",
+    "year",
+    "نوع",
+    "T1_CODE",
+    "T2_CODE",
+    "T3_CODE",
+    "T4_CODE",
+    "OPENING",
+    "Debit",
+    "Credit",
+    "CLOSING",
+]
 ROW = ["0101", "14", "نمونه حساب", "۱۴۰۴", "O", "", "", "", "", "۰", "۱۲۵۰", "۰", "۱۲۵۰"]
 
 

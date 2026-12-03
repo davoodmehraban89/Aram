@@ -11,11 +11,20 @@ from aram_backend.services.preflight import run_preflight
 
 def _rec(row, code, opening, debit, credit, closing, general="14"):
     return LedgerRecord(
-        row_number=row, account_code=code, general_code=general,
-        account_name="نمونه", source_year=1404, entry_type="O",
-        t1_code=None, t2_code=None, t3_code=None, t4_code=None,
-        opening=Decimal(opening), debit=Decimal(debit),
-        credit=Decimal(credit), closing=Decimal(closing),
+        row_number=row,
+        account_code=code,
+        general_code=general,
+        account_name="نمونه",
+        source_year=1404,
+        entry_type="O",
+        t1_code=None,
+        t2_code=None,
+        t3_code=None,
+        t4_code=None,
+        opening=Decimal(opening),
+        debit=Decimal(debit),
+        credit=Decimal(credit),
+        closing=Decimal(closing),
     )
 
 

@@ -4,9 +4,16 @@ from io import BytesIO
 
 from openpyxl import load_workbook
 
+from aram_backend.pilot_editing import (
+    InvalidAccountError,
+    InvalidCompanyError,
+    InvalidNoteError,
+    make_account,
+    make_company,
+    make_note,
+)
 from aram_backend.pilot_engine import build_report, export_working_workbook, parse_pilot_model
 from aram_backend.pilot_store import PilotSessionStore
-from aram_backend.pilot_editing import make_account, make_note, make_company, InvalidAccountError, InvalidNoteError
 from test_pilot_engine import build_balanced_workbook
 
 
@@ -50,7 +57,7 @@ def test_make_note_and_company_validation():
                   subnote_code="A", subnote_title="")
     company = make_company(code="C9", name="شرکت عمومی", fiscal_year=1405)
     assert company.fiscal_year == 1405
-    with pytest.raises(Exception):
+    with pytest.raises(InvalidCompanyError):
         make_company(code="C9", name="x", fiscal_year=-1)
 
 
@@ -71,6 +78,7 @@ def test_add_account_enters_exception_queue_then_maps():
 
 def test_add_duplicate_account_rejected():
     import pytest
+
     from aram_backend.pilot_editing import DuplicateAccountError
     store, session = _session()
     with pytest.raises(DuplicateAccountError):
@@ -116,12 +124,13 @@ def test_add_note_and_subnote_then_map_new_account_to_them():
                       note_number="06", subnote_code="01", actor="tester")
     report = build_report(session.working, session.mappings)
     assets = report["statements"]["BS"]["sections"][0]
-    sub = [l for l in assets["lines"] if l["note_number"] == "06" and l["subnote_code"] == "01"]
+    sub = [ln for ln in assets["lines"] if ln["note_number"] == "06" and ln["subnote_code"] == "01"]
     assert sub and sub[0]["accounts"][0]["code"] == "15"
 
 
 def test_delete_note_in_use_is_blocked():
     import pytest
+
     from aram_backend.pilot_editing import NoteInUseError
     store, session = _session()
     with pytest.raises(NoteInUseError):

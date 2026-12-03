@@ -21,12 +21,12 @@ from decimal import Decimal, InvalidOperation
 _TRANSLATION = {
     0x064A: 0x06CC,  # Arabic yeh  ي -> Persian yeh ی
     0x0643: 0x06A9,  # Arabic kaf  ك -> Persian kaf ک
-    0x0640: None,    # tatweel / kashida ـ  removed
-    0x00A0: None,    # no-break space removed
-    0x200B: None,    # zero-width space removed
-    0x200E: None,    # left-to-right mark removed
-    0x200F: None,    # right-to-left mark removed
-    0xFEFF: None,    # zero-width no-break space / BOM removed
+    0x0640: None,  # tatweel / kashida ـ  removed
+    0x00A0: None,  # no-break space removed
+    0x200B: None,  # zero-width space removed
+    0x200E: None,  # left-to-right mark removed
+    0x200F: None,  # right-to-left mark removed
+    0xFEFF: None,  # zero-width no-break space / BOM removed
 }
 for _i in range(10):
     _TRANSLATION[0x06F0 + _i] = 0x30 + _i  # Persian digits ۰-۹
@@ -78,9 +78,7 @@ def normalize_code(value: object, *, row: int, field: str) -> str:
     if isinstance(value, (float, Decimal)):
         number = decimal_from_cell(value, row=row, field=field)
         if number != number.to_integral_value():
-            raise NormalizationError(
-                f"row {row}: {field} must be an integer code, got {number}"
-            )
+            raise NormalizationError(f"row {row}: {field} must be an integer code, got {number}")
         return str(int(number))
     raise NormalizationError(f"row {row}: {field} is not a valid code")
 

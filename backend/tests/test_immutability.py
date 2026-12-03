@@ -12,11 +12,9 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
 from aram_backend.models import (
-    AuditEntry,
     Company,
     FiscalYear,
     FiscalYearStatus,
-    LedgerBalance,
     ReopenRequest,
 )
 from aram_backend.services.audit import append_entry, verify_chain
@@ -61,7 +59,9 @@ def _seed_balance(session, year):
         ),
         {"y": year.id},
     )
-    sd_id = session.execute(text("SELECT id FROM source_documents WHERE year_id=:y"), {"y": year.id}).scalar()
+    sd_id = session.execute(
+        text("SELECT id FROM source_documents WHERE year_id=:y"), {"y": year.id}
+    ).scalar()
     session.execute(
         text(
             "INSERT INTO ledger_balances (year_id, source_document_id, source_sheet, source_row, import_version, "
@@ -100,9 +100,12 @@ class TestRawSqlImmutability:
             )
         session.rollback()
         # Value unchanged.
-        assert session.execute(
-            text("SELECT debit FROM ledger_balances WHERE year_id=:y"), {"y": year.id}
-        ).scalar() == 100
+        assert (
+            session.execute(
+                text("SELECT debit FROM ledger_balances WHERE year_id=:y"), {"y": year.id}
+            ).scalar()
+            == 100
+        )
 
     def test_locked_year_blocks_raw_delete(self, session):
         year = _draft_year(session)
@@ -111,9 +114,12 @@ class TestRawSqlImmutability:
         with pytest.raises(IntegrityError, match="locked"):
             session.execute(text("DELETE FROM ledger_balances WHERE year_id = :y"), {"y": year.id})
         session.rollback()
-        assert session.execute(
-            text("SELECT COUNT(*) FROM ledger_balances WHERE year_id=:y"), {"y": year.id}
-        ).scalar() == 1
+        assert (
+            session.execute(
+                text("SELECT COUNT(*) FROM ledger_balances WHERE year_id=:y"), {"y": year.id}
+            ).scalar()
+            == 1
+        )
 
     def test_draft_year_allows_writes(self, session):
         company = Company(code="DFT", name="x")

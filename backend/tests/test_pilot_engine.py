@@ -3,8 +3,8 @@ from __future__ import annotations
 from decimal import Decimal
 from io import BytesIO
 
-from openpyxl import load_workbook
 import pytest
+from openpyxl import load_workbook
 
 from aram_backend.pilot_engine import (
     PilotModelError,

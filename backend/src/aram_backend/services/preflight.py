@@ -62,9 +62,7 @@ def _to_balance_rows(records: Iterable[LedgerRecord]) -> list[BalanceRow]:
 
 
 def _active_mappings(session: Session, year_id: int) -> dict[str, list[MappingTarget]]:
-    rules = session.scalars(
-        select(MappingRule).where(MappingRule.year_id == year_id)
-    ).all()
+    rules = session.scalars(select(MappingRule).where(MappingRule.year_id == year_id)).all()
     mappings: dict[str, list[MappingTarget]] = {}
     for rule in rules:
         mappings.setdefault(rule.account_code, []).append(

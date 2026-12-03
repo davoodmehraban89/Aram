@@ -6,7 +6,6 @@ from openpyxl import Workbook
 
 from aram_backend.ledger_parser import LedgerParseError, parse_general_ledger
 
-
 HEADERS = [
     "حساب",
     "ACCOUNT_NAME",

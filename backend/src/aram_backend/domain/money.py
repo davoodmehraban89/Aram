@@ -11,7 +11,7 @@ between rows and their total is allocated by the largest-remainder method
 
 from __future__ import annotations
 
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from sqlalchemy import BigInteger
@@ -20,7 +20,7 @@ from sqlalchemy.types import TypeDecorator
 
 #: Integer rial; evidence-based (ADR-012). 10**0 == 1.
 RIAL_SCALE = 0
-_FACTOR = 10**RIAL_SCALE
+_FACTOR: int = 10**RIAL_SCALE
 
 
 class Rial(TypeDecorator[Decimal]):
@@ -59,7 +59,7 @@ class Rial(TypeDecorator[Decimal]):
     def process_result_value(self, value: Any, dialect: Dialect) -> Decimal | None:
         if value is None:
             return None
-        return Decimal(int(value)) / _FACTOR
+        return Decimal(int(value)) / Decimal(_FACTOR)
 
 
 def round_half_up(value: Decimal, places: int = 0) -> Decimal:
@@ -68,9 +68,7 @@ def round_half_up(value: Decimal, places: int = 0) -> Decimal:
     return value.quantize(quantum, rounding=ROUND_HALF_UP)
 
 
-def allocate_remainder(
-    values: list[Decimal], total: Decimal, places: int = 0
-) -> list[Decimal]:
+def allocate_remainder(values: list[Decimal], total: Decimal, places: int = 0) -> list[Decimal]:
     """Round rows so they sum exactly to the rounded total (largest remainder).
 
     Deterministic and stable: rows are adjusted in order of their rounding
@@ -86,7 +84,7 @@ def allocate_remainder(
     if diff == 0:
         return rounded
     steps = int(diff / quantum)
-    errors = [v - r for v, r in zip(values, rounded)]
+    errors = [v - r for v, r in zip(values, rounded, strict=True)]
     order = sorted(range(len(values)), key=lambda i: (errors[i], -i), reverse=steps > 0)
     result = list(rounded)
     sign = 1 if steps > 0 else -1

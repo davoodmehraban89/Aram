@@ -61,9 +61,7 @@ def _aggregate(rows: list[BalanceRow]) -> dict[str, dict[str, Decimal]]:
 def check_c01(rows: list[BalanceRow]) -> ControlResult:
     """C-01: every row satisfies opening + debit - credit - closing = 0."""
     bad = tuple(
-        str(r.row_number)
-        for r in rows
-        if r.opening + r.debit - r.credit - r.closing != _ZERO
+        str(r.row_number) for r in rows if r.opening + r.debit - r.credit - r.closing != _ZERO
     )
     return ControlResult(
         code="C-01",
@@ -101,9 +99,7 @@ def _is_active(bucket: dict[str, Decimal]) -> bool:
     return any(bucket[k] != _ZERO for k in ("opening", "debit", "credit", "closing"))
 
 
-def check_c03(
-    rows: list[BalanceRow], mappings: dict[str, list[MappingTarget]]
-) -> ControlResult:
+def check_c03(rows: list[BalanceRow], mappings: dict[str, list[MappingTarget]]) -> ControlResult:
     """C-03: each active account has exactly one active mapping (or 100% split)."""
     bad: list[str] = []
     for code, bucket in sorted(_aggregate(rows).items()):
@@ -128,9 +124,7 @@ def check_c03(
     )
 
 
-def check_c04(
-    rows: list[BalanceRow], mappings: dict[str, list[MappingTarget]]
-) -> ControlResult:
+def check_c04(rows: list[BalanceRow], mappings: dict[str, list[MappingTarget]]) -> ControlResult:
     """C-04: unmapped active accounts enter the unknown queue and block approval."""
     queue = tuple(
         code
