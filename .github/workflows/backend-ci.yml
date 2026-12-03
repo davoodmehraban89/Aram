@@ -39,6 +39,8 @@ jobs:
         run: ruff format --check src/aram_backend/domain src/aram_backend/services migrations
       - name: Mypy (domain, strict)
         run: mypy src/aram_backend/domain
+      - name: Mypy (services)
+        run: mypy src/aram_backend/services
       - name: Tests + coverage gates
         run: |
           pytest --cov=aram_backend --cov-report=term-missing --cov-report=xml \

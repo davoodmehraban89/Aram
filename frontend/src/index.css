@@ -1,0 +1,26 @@
+:root {
+  font-family: Vazirmatn, system-ui, -apple-system, sans-serif;
+  direction: rtl;
+  color-scheme: light;
+}
+
+body {
+  margin: 0;
+  background: #f6f7f9;
+  color: #1c2430;
+}
+
+.app {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 2rem 1.25rem;
+}
+
+button {
+  font: inherit;
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  border: 1px solid #c3cad4;
+  background: #fff;
+  cursor: pointer;
+}
