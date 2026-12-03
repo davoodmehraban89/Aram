@@ -35,6 +35,10 @@ def main() -> None:
         shutil.copyfile(SRC / name, pkg / name)
     for name in UI_FILES:
         shutil.copyfile(WEB / name, OUT / name)
+    vendor = OUT / "vendor"
+    vendor.mkdir(parents=True, exist_ok=True)
+    for whl in sorted((WEB / "vendor").glob("*.whl")):
+        shutil.copyfile(whl, vendor / whl.name)
     # GitHub Pages: skip Jekyll so every file is served verbatim.
     (OUT / ".nojekyll").write_text("")
     print("Built browser edition into docs/:")

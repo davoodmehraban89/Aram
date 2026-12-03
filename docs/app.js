@@ -63,18 +63,48 @@ function downloadB64(b64, filename) {
 }
 
 /* ---------------- boot ---------------- */
+const PYODIDE_VERSION = "0.26.4";
+const PYODIDE_BASES = [
+  `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`,
+  `https://unpkg.com/pyodide@${PYODIDE_VERSION}/`,
+];
+const VENDOR_WHEELS = ["et_xmlfile-2.0.0-py3-none-any.whl", "openpyxl-3.1.5-py2.py3-none-any.whl"];
+
 function bootProgress(pct, msg) {
   $("#boot-progress").style.width = pct + "%";
   if (msg) $("#boot-status").textContent = msg;
 }
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = src;
+    s.onload = resolve;
+    s.onerror = () => reject(new Error("بارگذاری اسکریپت ناموفق: " + src));
+    document.head.appendChild(s);
+  });
+}
+async function loadPyodideRuntime() {
+  let lastErr = null;
+  for (const base of PYODIDE_BASES) {
+    try {
+      if (typeof globalThis.loadPyodide !== "function") await loadScript(base + "pyodide.js");
+      return await loadPyodide({ indexURL: base });
+    } catch (err) { lastErr = err; }
+  }
+  throw lastErr || new Error("بارگذاری پایتون ناموفق بود.");
+}
 async function boot() {
   try {
     bootProgress(10, "در حال بارگذاری پایتون در مرورگر…");
-    PY = await loadPyodide({ indexURL: "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/" });
+    PY = await loadPyodideRuntime();
     bootProgress(45, "در حال نصب کتابخانهٔ اکسل…");
-    await PY.loadPackage("micropip");
-    const micropip = PY.pyimport("micropip");
-    await micropip.install("openpyxl");
+    const site = PY.runPython("import site; site.getsitepackages()[0]");
+    for (const w of VENDOR_WHEELS) {
+      const resp = await fetch(`vendor/${w}`);
+      if (!resp.ok) throw new Error("بارگذاری کتابخانه ناموفق: " + w);
+      PY.FS.writeFile(`/tmp/${w}`, new Uint8Array(await resp.arrayBuffer()));
+      PY.runPython(`import zipfile; zipfile.ZipFile('/tmp/${w}').extractall('${site}')`);
+    }
     bootProgress(70, "در حال بارگذاری موتور آرام…");
     PY.FS.mkdirTree("/pkg/aram_backend");
     const files = ["__init__.py", "pilot_workbook.py", "pilot_engine.py", "pilot_editing.py", "pilot_demo.py", "pilot_store.py"];

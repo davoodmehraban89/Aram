@@ -24,10 +24,23 @@ served at `https://davoodmehraban89.github.io/Aram/`.
 
 ## Runtime
 
-On first load the page fetches Pyodide from jsDelivr and `openpyxl` from PyPI
-(via micropip), then loads the engine modules from `py/aram_backend/`. All data
-stays in the browser's memory; the durable artifacts are the downloaded
+On first load the page fetches the Pyodide runtime (jsDelivr, with an unpkg
+fallback), installs the **vendored** pure-Python wheels in `vendor/`
+(openpyxl + et_xmlfile, extracted straight into site-packages — no PyPI or
+micropip needed), then loads the engine modules from `py/aram_backend/`. All
+data stays in the browser's memory; the durable artifacts are the downloaded
 workbooks (`ذخیرهٔ کارگاه` is a lossless, re-uploadable v0.1 workbook).
+
+## Permanent links (no setup required)
+
+The bundle is served verbatim, with correct MIME types, at commit-pinned URLs:
+
+- `https://rawcdn.githack.com/davoodmehraban89/Aram/<commit>/docs/index.html`
+- `https://cdn.jsdelivr.net/gh/davoodmehraban89/Aram@<commit>/docs/index.html`
+
+If the owner enables GitHub Pages (Settings → Pages → Source: GitHub Actions),
+dispatch `.github/workflows/pilot-pages.yml` to also publish at
+`https://davoodmehraban89.github.io/Aram/`.
 
 ## Verification
 
