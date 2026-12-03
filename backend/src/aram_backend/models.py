@@ -42,6 +42,19 @@ class StatementType(enum.StrEnum):
     EQUITY = "EQ"
 
 
+class UserRole(enum.StrEnum):
+    """Local application roles (Phase 7, offline desktop; no runtime network).
+
+    admin: manage users, approve reopen requests, lock years, backup.
+    reviewer: approve years and reopen requests.
+    preparer: import, map, build statements, request reopen.
+    """
+
+    ADMIN = "admin"
+    REVIEWER = "reviewer"
+    PREPARER = "preparer"
+
+
 class TimestampMixin:
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(
@@ -113,6 +126,27 @@ class AuditEntry(Base):
     previous_hash: Mapped[str] = mapped_column(String(64))
     chain_hash: Mapped[str] = mapped_column(String(64))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class User(TimestampMixin, Base):
+    """Local application user with a role (Phase 7, booklet §7/§12).
+
+    Passwords are stored only as a PBKDF2-HMAC-SHA256 hash with a per-user random
+    salt (stdlib hashlib; no plaintext, no new dependency). Actions are attributed
+    to a username in the hash-chained audit log. This is an offline desktop app:
+    there is no runtime network or external identity provider.
+    """
+
+    __tablename__ = "users"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    display_name: Mapped[str] = mapped_column(String(128), default="")
+    role: Mapped[UserRole] = mapped_column(
+        Enum(UserRole, native_enum=False, length=16), default=UserRole.PREPARER
+    )
+    password_hash: Mapped[str] = mapped_column(String(128))
+    salt: Mapped[str] = mapped_column(String(64))
+    active: Mapped[bool] = mapped_column(default=True)
 
 
 class SourceFile(TimestampMixin, Base):
