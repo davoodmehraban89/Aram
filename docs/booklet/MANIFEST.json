@@ -1,11 +1,25 @@
 {
-  "reference": "BOOKLET_v1.0.md",
-  "original_filename": "کتابچهٔ اجرایی تکمیل Aram.pdf",
-  "original_format": "PDF",
-  "original_sha256": "7dd508274babd604f74d10b692464ce42f26a88c4a7116cfd861188abd4a2baf",
-  "original_size_bytes": 745088,
-  "page_count": 14,
-  "extraction_tool": "pymupdf",
-  "extraction_method": "per-line whitespace-token reversal (visual RTL -> logical reading order)",
-  "note": "Original binary not committed (§19); SHA-256 is the integrity anchor. Mission B0.1 referenced docx; the actual provided source is PDF."
+  "booklets": [
+    {
+      "version": "1.0",
+      "reference": "BOOKLET_v1.0.md",
+      "original_filename": "کتابچهٔ اجرایی تکمیل Aram.pdf",
+      "original_format": "PDF",
+      "original_sha256": "7dd508274babd604f74d10b692464ce42f26a88c4a7116cfd861188abd4a2baf",
+      "original_size_bytes": 745088,
+      "page_count": 14,
+      "extraction_tool": "pymupdf",
+      "extraction_method": "per-line whitespace-token reversal (visual RTL -> logical reading order)",
+      "note": "Original binary not committed (§19); SHA-256 is the integrity anchor. B0.1 referenced docx; the actual provided source is PDF. See ADR-025."
+    },
+    {
+      "version": "2.0",
+      "reference": "BOOKLET_v2.0.md",
+      "source": "Owner message 2026-12-03 (chat text; no original file)",
+      "original_format": "verbatim chat text",
+      "markdown_sha256": "9738f8049703ca63ea6eae471538cdadc6328e4f15efaaf87a250315e516e2fc",
+      "markdown_size_bytes": 23389,
+      "note": "Verbatim owner work order. Supersedes conflicting sections of booklet 1 and supplements the rest. Integrity anchor is the SHA-256 of this markdown. See ADR-027."
+    }
+  ]
 }

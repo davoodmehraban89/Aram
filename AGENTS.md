@@ -15,9 +15,13 @@ Never treat a local file, task summary, or agent report as proof that a branch, 
 
 ## Work rules
 
-- Use one dedicated branch and one focused PR per task.
+- Use one dedicated branch and one focused PR per task (one phase task per PR).
+- Keep each PR to at most ~1,500 changed lines, excluding tests and generated data; do not combine multiple phases in one PR (booklet 2 الف‌5).
+- Make every PR body match `git diff --stat` and the real head exactly (file count, lines, tests, SHA); a PR whose description does not match reality is not reviewable (booklet 2 الف‌4).
 - Modify only explicitly allowed paths.
 - Do not merge your own PR.
+- Keep the product general: no company name, account code, heading, or industry constant in source code; company/industry-specific content lives only in `packs/` and the database, enforced by an automated grep test (booklet 2 ب‌1).
+- No runtime network dependency; the tool runs fully offline (booklet 2 §16). Source-database connectors are read-only; never write to a source database; never store secrets in plaintext; never run a custom query without parse-validation (booklet 2 ب‌5/§16).
 - Do not incorporate work from closed PR #7 except when a task explicitly identifies the exact feature and files to recover.
 - Do not modify canonical XLSX/PDF, `data/`, databases, or financial source values unless the task is an approved data-change task with hashes and recovery steps.
 - Do not commit ZIP, EXE, build output, secrets, credentials, caches, or local databases unless explicitly required by an approved artifact task.

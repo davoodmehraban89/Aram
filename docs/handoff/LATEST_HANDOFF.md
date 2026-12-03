@@ -15,17 +15,17 @@
 - Earlier accepted control events: PR #1/#4/#6/#8/#10/#12/#13/#15/#18/#19/#20/#21. Closed-unmerged PR #7/#9/#16/#17 contribute no accepted code (reference only).
 - Authoritative work order: «کتابچهٔ اجرایی تکمیل Aram» v1.0 at `docs/booklet/BOOKLET_v1.0.md` (SHA-256 anchor in `docs/booklet/MANIFEST.json`, ADR-025).
 
-## Active mission — B0…B12 remediation
+## Active mission — booklet 2 course correction + C0…C10 roadmap
 
-One focused PR per category, strictly sequential (next only after prior acceptance). Executor only; independent reviewer separate; no "done" without evidence (§19). Ambiguities closed via §17 (default + proof + ADR), never by querying the owner. `data/` + `samples/` read-only with before/after tree-hash evidence per PR. No merge, no tag, no binaries/secrets committed.
+Booklet 2 v2.0 (`docs/booklet/BOOKLET_v2.0.md`, ADR-027) supersedes conflicting parts of booklet 1 and the B0…B12 framing; governing roadmap is **C0…C10** (see `PROJECT_STATUS.md`). One focused PR per phase task, ≤ ~1,500 changed lines excl. tests/generated data (الف‌5); PR body matches `git diff --stat` + real head (الف‌4). Executor only; independent reviewer separate; no "done" without evidence (§19). Ambiguities closed via booklet 2 §14 (OD-01..OD-14), never by querying the owner. `data/` + `samples/` read-only with before/after tree-hash evidence per PR. No merge, no tag, no runtime network, no company-specific code (§16).
 
-- **B0 (this PR, IN_PROGRESS):** booklet version-controlled + manifest (ADR-025); `PROJECT_STATUS.md` rewritten to GitHub reality; 14 root analytical docs → `docs/archive/`; AGENTS.md ↔ §0.5 conflict resolved, handoff cadence → per-category (ADR-026); `docs/discrepancies.json` skeleton.
-- **B1…B12:** NOT_IMPLEMENTED; see the category table in `PROJECT_STATUS.md` for scope. B12 history rewrite BLOCKED absent explicit owner directive.
+- **C0 (this PR, IN_PROGRESS — re-scoped from B0):** الف‌1 browser-edition removal (ADR-028); الف‌2 persistent core verified main path; الف‌3 phase 0/1 + golden 1404 verified merged; الف‌4/5 PR honesty/size + generality + offline rules in AGENTS.md; الف‌6 `docs/PR_TRIAGE.md`; الف‌7 exit criteria; booklet 1+2 references + manifests. B0 deliverables (archive, status rewrite, discrepancy skeleton, ADR-025/026) retained as C0-compatible.
+- **C1…C10:** NOT_IMPLEMENTED; see the phase table in `PROJECT_STATUS.md`. C10 = Shadow Run two companies + owner signature. History rewrite / large-file migration BLOCKED absent owner directive (C9).
 
-### B0 protected-data evidence
+### C0 protected-data evidence
 
-- `data/` tree `2ef8a512523f62f0cf84c5009f141be2f8a9cb5f`, `samples/` tree `00aba54b1dc30485ba9b164c8036a7b4bbe9020e` — unchanged before/after (B0 is docs/process only).
-- Working branch `arena/094f314c-aram` aligned to accepted base `46253c9` via merge (no force-push).
+- `data/` tree `2ef8a512523f62f0cf84c5009f141be2f8a9cb5f`, `samples/` tree `00aba54b1dc30485ba9b164c8036a7b4bbe9020e` — unchanged before/after (C0 removes browser edition + docs/process only).
+- Working branch `arena/094f314c-aram` aligned to accepted base `46253c9` via merge (no force-push). Browser edition recoverable from history @`46253c9`; `experiment/browser-edition` branch = owner action (Arena single-branch constraint, ADR-028).
 
 ## Durable role-based operating model
 
@@ -51,4 +51,4 @@ One focused PR per category, strictly sequential (next only after prior acceptan
 
 ## Single next action
 
-Independent GitHub review of the B0 PR (booklet reference + lightweight-process reconciliation). After B0 acceptance, start B1 (security fail-closed) from the new accepted head. Do not merge or tag; do not begin B1 before B0 acceptance.
+Independent GitHub review of the C0 PR (#97, re-scoped from B0: booklet 1+2 references + browser-edition removal + PR triage + process rules). After C0 acceptance, start C1 (real vertical slice: 1404 → LedgerBalance → C-01/C-02 → mapping → BS/IS → official reconciliation) from the new accepted head, recording evidence in `PROJECT_STATUS.md`. Do not merge or tag; do not begin C1 before C0 acceptance.
