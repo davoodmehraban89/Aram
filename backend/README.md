@@ -26,6 +26,29 @@ uvicorn aram_backend.main:app --host 0.0.0.0 --port 8000
   output (Info, Checks, BalanceSheet, IncomeStatement, Coverage, Exceptions,
   AuditTrail).
 
+### Generic, company-agnostic editing
+
+The workbench is not tied to any specific company. Within a session you can:
+
+- **Accounts** — `POST /accounts` add, `PUT /accounts/{code}` edit,
+  `POST /accounts/{code}/rename` change the code (the mapping is carried
+  forward automatically), `DELETE /accounts/{code}` remove. A manually added
+  account's closing balance is derived from `opening + debit - credit`, never
+  invented; duplicate codes and non-finite values are rejected.
+- **Notes & sub-notes** — `POST /notes` add a note or sub-note, `PUT /notes`
+  edit its title, `DELETE /notes` remove it. Deleting a note that is the
+  target of any mapping is blocked (HTTP 409) until those mappings move.
+- **Company** — `PUT /company` changes name/code/fiscal-year/unit/currency, so
+  the same workspace serves any entity.
+- **Save / resume** — `GET /sessions/{id}/workspace.xlsx` serializes the full
+  working state back to a valid Pilot v0.1 workbook. Re-uploading it rebuilds
+  the same accounts, notes, mappings and company (lossless round-trip), so work
+  survives across sessions without a database.
+
+Every edit is append-only audited (actor, action, before, after). The UI is
+mobile-first: bottom navigation, bottom-sheet forms, card layouts, and numeric
+keyboards, so the whole workflow is usable on a phone.
+
 Safety boundary: sessions are strictly in memory (bounded, thread-safe) and
 disappear on restart; the durable artifact is the exported Excel file. No
 canonical file, database row, or source value is read or modified. Closing

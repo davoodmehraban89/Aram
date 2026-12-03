@@ -10,6 +10,16 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from aram_backend.pilot_demo import build_demo_workbook
+from aram_backend.pilot_editing import (
+    DuplicateAccountError,
+    DuplicateNoteError,
+    EditingError,
+    InvalidCompanyError,
+    NoteInUseError,
+    UnknownNoteError,
+    make_company,
+    make_note,
+)
 from aram_backend.pilot_engine import (
     DEFERRED_STATEMENTS,
     RENDERED_STATEMENTS,
@@ -20,6 +30,7 @@ from aram_backend.pilot_engine import (
     accounts_table,
     build_report,
     export_report_workbook,
+    export_working_workbook,
     notes_table,
     parse_pilot_model,
 )
@@ -36,6 +47,8 @@ router = APIRouter(prefix="/api/v1/pilot", tags=["pilot-workbench"])
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
+Amount = str | int | float
+
 
 class MappingUpdate(BaseModel):
     statement: str = Field(min_length=1)
@@ -47,33 +60,91 @@ class MappingUpdate(BaseModel):
     actor: str = ""
 
 
+class AccountCreate(BaseModel):
+    full_code: str = Field(min_length=1)
+    name: str = Field(min_length=1)
+    general_code: str = Field(min_length=1)
+    general_name: str = Field(min_length=1)
+    opening: Amount = "0"
+    debit: Amount = "0"
+    credit: Amount = "0"
+    source_row: int | None = None
+    row_status: str = "Draft"
+    subsidiary_code: str = ""
+    subsidiary_name: str = ""
+    actor: str = ""
+
+
+class AccountUpdate(BaseModel):
+    name: str = Field(min_length=1)
+    general_code: str = Field(min_length=1)
+    general_name: str = Field(min_length=1)
+    opening: Amount = "0"
+    debit: Amount = "0"
+    credit: Amount = "0"
+    row_status: str = "Draft"
+    subsidiary_code: str = ""
+    subsidiary_name: str = ""
+    actor: str = ""
+
+
+class AccountRename(BaseModel):
+    new_code: str = Field(min_length=1)
+    actor: str = ""
+
+
+class NoteCreate(BaseModel):
+    statement: str = Field(min_length=1)
+    section: str = Field(min_length=1)
+    note_number: str = Field(min_length=1)
+    note_title: str = Field(min_length=1)
+    subnote_code: str = ""
+    subnote_title: str = ""
+    actor: str = ""
+
+
+class NoteUpdate(BaseModel):
+    statement: str = Field(min_length=1)
+    section: str = Field(min_length=1)
+    note_number: str = Field(min_length=1)
+    subnote_code: str = ""
+    note_title: str = Field(min_length=1)
+    subnote_title: str = ""
+    actor: str = ""
+
+
+class CompanyUpdate(BaseModel):
+    code: str = Field(min_length=1)
+    name: str = Field(min_length=1)
+    fiscal_year: int
+    currency: str = ""
+    unit: str = ""
+    prepared_by: str = ""
+    status: str = "Draft"
+    actor: str = ""
+
+
 def _issues_payload(exc: PilotModelError) -> list[dict]:
     return [
         {
-            "severity": issue.severity,
-            "code": issue.code,
-            "sheet": issue.sheet,
-            "row": issue.row,
-            "field": issue.field,
-            "message": issue.message,
+            "severity": issue.severity, "code": issue.code, "sheet": issue.sheet,
+            "row": issue.row, "field": issue.field, "message": issue.message,
         }
         for issue in exc.issues
     ]
 
 
 def _session_payload(session_id: str) -> dict:
-    session, mappings, trail = store.snapshot(session_id)
-    report = build_report(session.model, mappings)
+    session, working, trail = store.snapshot(session_id)
+    report = build_report(working, working.mappings)
     return {
         "session": {
-            "id": session.id,
-            "created_at": session.created_at,
-            "source": session.source,
-            "filename": session.filename,
+            "id": session.id, "created_at": session.created_at,
+            "source": session.source, "filename": session.filename,
         },
         "report": report,
-        "accounts": accounts_table(session.model, mappings),
-        "notes": notes_table(session.model),
+        "accounts": accounts_table(working, working.mappings),
+        "notes": notes_table(working),
         "audit_trail": trail,
     }
 
@@ -91,6 +162,25 @@ def _create_session(data: bytes, source: str, filename: str) -> dict:
         ) from exc
     session = store.create(model, source=source, filename=filename)
     return _session_payload(session.id)
+
+
+def _get_session_or_404(session_id: str):
+    try:
+        return store.get(session_id)
+    except UnknownSessionError as exc:
+        raise HTTPException(404, detail={"message": "جلسه یافت نشد؛ دوباره فایل را وارد کنید."}) from exc
+
+
+def _editing_http_error(exc: Exception) -> HTTPException:
+    if isinstance(exc, (UnknownAccountError, UnknownNoteError)):
+        return HTTPException(404, detail={"message": str(exc) or "مورد یافت نشد."})
+    if isinstance(exc, NoteInUseError):
+        return HTTPException(409, detail={"message": str(exc)})
+    if isinstance(exc, (DuplicateAccountError, DuplicateNoteError)):
+        return HTTPException(409, detail={"message": str(exc)})
+    if isinstance(exc, (EditingError, InvalidApprovalError, UnknownTargetError, InvalidCompanyError)):
+        return HTTPException(422, detail={"message": str(exc)})
+    raise exc
 
 
 @router.get("/meta")
@@ -126,51 +216,10 @@ def create_demo_session() -> dict:
     )
 
 
-def _get_session_or_404(session_id: str):
-    try:
-        return store.get(session_id)
-    except UnknownSessionError as exc:
-        raise HTTPException(404, detail={"message": "جلسه یافت نشد؛ دوباره فایل را وارد کنید."}) from exc
-
-
 @router.get("/sessions/{session_id}")
 def get_session(session_id: str) -> dict:
     _get_session_or_404(session_id)
     return _session_payload(session_id)
-
-
-@router.put("/sessions/{session_id}/mappings/{account_code}")
-def set_mapping(session_id: str, account_code: str, update: MappingUpdate) -> dict:
-    _get_session_or_404(session_id)
-    try:
-        session = store.set_mapping(
-            session_id,
-            account_code,
-            statement=update.statement.strip(),
-            section=update.section.strip(),
-            note_number=update.note_number.strip(),
-            subnote_code=update.subnote_code.strip(),
-            approval_status=update.approval_status,
-            reviewer=update.reviewer,
-            actor=update.actor,
-        )
-    except UnknownAccountError as exc:
-        raise HTTPException(404, detail={"message": "حساب در این جلسه وجود ندارد."}) from exc
-    except (UnknownTargetError, InvalidApprovalError) as exc:
-        raise HTTPException(422, detail={"message": str(exc)}) from exc
-    return _session_payload(session.id)
-
-
-@router.delete("/sessions/{session_id}/mappings/{account_code}")
-def clear_mapping(
-    session_id: str, account_code: str, actor: str = Query(default="")
-) -> dict:
-    _get_session_or_404(session_id)
-    try:
-        session = store.clear_mapping(session_id, account_code, actor=actor)
-    except UnknownAccountError as exc:
-        raise HTTPException(404, detail={"message": "حساب در این جلسه وجود ندارد."}) from exc
-    return _session_payload(session.id)
 
 
 @router.delete("/sessions/{session_id}")
@@ -180,18 +229,173 @@ def delete_session(session_id: str) -> dict:
     return {"deleted": session_id}
 
 
+# ------------------------------------------------------------------ mappings
+@router.put("/sessions/{session_id}/mappings/{account_code}")
+def set_mapping(session_id: str, account_code: str, update: MappingUpdate) -> dict:
+    _get_session_or_404(session_id)
+    try:
+        store.set_mapping(
+            session_id, account_code,
+            statement=update.statement.strip(), section=update.section.strip(),
+            note_number=update.note_number.strip(), subnote_code=update.subnote_code.strip(),
+            approval_status=update.approval_status, reviewer=update.reviewer, actor=update.actor,
+        )
+    except (UnknownAccountError, UnknownTargetError, InvalidApprovalError) as exc:
+        raise _editing_http_error(exc) from exc
+    return _session_payload(session_id)
+
+
+@router.delete("/sessions/{session_id}/mappings/{account_code}")
+def clear_mapping(session_id: str, account_code: str, actor: str = Query(default="")) -> dict:
+    _get_session_or_404(session_id)
+    try:
+        store.clear_mapping(session_id, account_code, actor=actor)
+    except UnknownAccountError as exc:
+        raise _editing_http_error(exc) from exc
+    return _session_payload(session_id)
+
+
+# ------------------------------------------------------------------ accounts
+@router.post("/sessions/{session_id}/accounts")
+def add_account(session_id: str, body: AccountCreate) -> dict:
+    _get_session_or_404(session_id)
+    try:
+        store.add_account(
+            session_id, full_code=body.full_code, name=body.name,
+            general_code=body.general_code, general_name=body.general_name,
+            opening=body.opening, debit=body.debit, credit=body.credit,
+            source_row=body.source_row, row_status=body.row_status,
+            subsidiary_code=body.subsidiary_code, subsidiary_name=body.subsidiary_name,
+            actor=body.actor,
+        )
+    except (EditingError, UnknownAccountError) as exc:
+        raise _editing_http_error(exc) from exc
+    return _session_payload(session_id)
+
+
+@router.put("/sessions/{session_id}/accounts/{account_code}")
+def update_account(session_id: str, account_code: str, body: AccountUpdate) -> dict:
+    _get_session_or_404(session_id)
+    try:
+        store.update_account(
+            session_id, account_code, name=body.name,
+            general_code=body.general_code, general_name=body.general_name,
+            opening=body.opening, debit=body.debit, credit=body.credit,
+            row_status=body.row_status, subsidiary_code=body.subsidiary_code,
+            subsidiary_name=body.subsidiary_name, actor=body.actor,
+        )
+    except (EditingError, UnknownAccountError) as exc:
+        raise _editing_http_error(exc) from exc
+    return _session_payload(session_id)
+
+
+@router.post("/sessions/{session_id}/accounts/{account_code}/rename")
+def rename_account(session_id: str, account_code: str, body: AccountRename) -> dict:
+    _get_session_or_404(session_id)
+    try:
+        store.rename_account(session_id, account_code, body.new_code, actor=body.actor)
+    except (EditingError, UnknownAccountError) as exc:
+        raise _editing_http_error(exc) from exc
+    return _session_payload(session_id)
+
+
+@router.delete("/sessions/{session_id}/accounts/{account_code}")
+def delete_account(session_id: str, account_code: str, actor: str = Query(default="")) -> dict:
+    _get_session_or_404(session_id)
+    try:
+        store.delete_account(session_id, account_code, actor=actor)
+    except UnknownAccountError as exc:
+        raise _editing_http_error(exc) from exc
+    return _session_payload(session_id)
+
+
+# --------------------------------------------------------------------- notes
+@router.post("/sessions/{session_id}/notes")
+def add_note(session_id: str, body: NoteCreate) -> dict:
+    _get_session_or_404(session_id)
+    try:
+        note = make_note(
+            statement=body.statement, section=body.section, note_number=body.note_number,
+            note_title=body.note_title, subnote_code=body.subnote_code,
+            subnote_title=body.subnote_title,
+        )
+        store.add_note(session_id, note, actor=body.actor)
+    except EditingError as exc:
+        raise _editing_http_error(exc) from exc
+    return _session_payload(session_id)
+
+
+@router.put("/sessions/{session_id}/notes")
+def update_note(session_id: str, body: NoteUpdate) -> dict:
+    _get_session_or_404(session_id)
+    try:
+        key = (body.statement.strip(), body.section.strip(),
+               body.note_number.strip(), body.subnote_code.strip())
+        note = make_note(
+            statement=body.statement, section=body.section, note_number=body.note_number,
+            note_title=body.note_title, subnote_code=body.subnote_code,
+            subnote_title=body.subnote_title,
+        )
+        store.update_note(session_id, key, note, actor=body.actor)
+    except EditingError as exc:
+        raise _editing_http_error(exc) from exc
+    return _session_payload(session_id)
+
+
+@router.delete("/sessions/{session_id}/notes")
+def delete_note(
+    session_id: str, statement: str = Query(...), section: str = Query(...),
+    note_number: str = Query(...), subnote_code: str = Query(default=""),
+    actor: str = Query(default=""),
+) -> dict:
+    _get_session_or_404(session_id)
+    key = (statement.strip(), section.strip(), note_number.strip(), subnote_code.strip())
+    try:
+        store.delete_note(session_id, key, actor=actor)
+    except EditingError as exc:
+        raise _editing_http_error(exc) from exc
+    return _session_payload(session_id)
+
+
+# ------------------------------------------------------------------- company
+@router.put("/sessions/{session_id}/company")
+def update_company(session_id: str, body: CompanyUpdate) -> dict:
+    _get_session_or_404(session_id)
+    try:
+        company = make_company(
+            code=body.code, name=body.name, fiscal_year=body.fiscal_year,
+            currency=body.currency, unit=body.unit, prepared_by=body.prepared_by,
+            status=body.status,
+        )
+        store.update_company(session_id, company, actor=body.actor)
+    except EditingError as exc:
+        raise _editing_http_error(exc) from exc
+    return _session_payload(session_id)
+
+
+# ------------------------------------------------------------------- exports
 @router.get("/sessions/{session_id}/export.xlsx")
 def export_session(session_id: str) -> StreamingResponse:
-    _get_session_or_404(session_id)
-    session, mappings, trail = store.snapshot(session_id)
-    report = build_report(session.model, mappings)
-    data = export_report_workbook(
-        session.model, mappings, report, trail, session.source
-    )
-    safe_code = re.sub(r"[^A-Za-z0-9_-]", "", session.model.company.code) or "session"
-    filename = f"aram-pilot-{safe_code}-{session.model.company.fiscal_year}.xlsx"
+    session = _get_session_or_404(session_id)
+    _, working, trail = store.snapshot(session_id)
+    report = build_report(working, working.mappings)
+    data = export_report_workbook(working, working.mappings, report, trail, session.source)
+    safe_code = re.sub(r"[^A-Za-z0-9_-]", "", working.company.code) or "session"
+    filename = f"aram-pilot-{safe_code}-{working.company.fiscal_year}.xlsx"
     return StreamingResponse(
-        BytesIO(data),
-        media_type=XLSX_MEDIA_TYPE,
+        BytesIO(data), media_type=XLSX_MEDIA_TYPE,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@router.get("/sessions/{session_id}/workspace.xlsx")
+def export_workspace(session_id: str) -> StreamingResponse:
+    session = _get_session_or_404(session_id)
+    _, working, _ = store.snapshot(session_id)
+    data = export_working_workbook(working)
+    safe_code = re.sub(r"[^A-Za-z0-9_-]", "", working.company.code) or "session"
+    filename = f"aram-workspace-{safe_code}-{working.company.fiscal_year}.xlsx"
+    return StreamingResponse(
+        BytesIO(data), media_type=XLSX_MEDIA_TYPE,
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )

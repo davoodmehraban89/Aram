@@ -31,7 +31,7 @@ from aram_backend.pilot_workbook import (
     preflight_pilot_workbook,
 )
 
-ENGINE_VERSION = "1.0.0"
+ENGINE_VERSION = "1.1.0"
 
 # Explicit sign policy: display = sign * closing (closing is debit-positive).
 SECTION_POLICY: dict[str, dict[str, int]] = {
@@ -88,6 +88,16 @@ class PilotAccount:
     closing: Decimal
     source_row: int
     row_status: str
+    subsidiary_code: str = ""
+    subsidiary_name: str = ""
+    detail1_code: str = ""
+    detail1_name: str = ""
+    detail2_code: str = ""
+    detail2_name: str = ""
+    detail3_code: str = ""
+    detail3_name: str = ""
+    detail4_code: str = ""
+    detail4_name: str = ""
 
 
 @dataclass(frozen=True)
@@ -129,6 +139,62 @@ class PilotModel:
     mappings: dict[str, MappingEntry]
     conflicts: dict[str, tuple[MappingEntry, ...]]
     source_sha256: str
+
+
+@dataclass
+class WorkingModel:
+    """Mutable, in-session edit state. Same shape as PilotModel so every
+    report/table/export function accepts it unchanged. Individual records
+    remain frozen dataclasses; edits replace records, never mutate them."""
+
+    company: PilotCompany
+    accounts: dict[str, PilotAccount]
+    notes: dict[tuple[str, str, str, str], NoteTarget]
+    mappings: dict[str, MappingEntry]
+    conflicts: dict[str, tuple[MappingEntry, ...]]
+    source_sha256: str
+
+    @classmethod
+    def from_model(cls, model: PilotModel) -> "WorkingModel":
+        return cls(
+            company=model.company,
+            accounts=dict(model.accounts),
+            notes=dict(model.notes),
+            mappings=dict(model.mappings),
+            conflicts=dict(model.conflicts),
+            source_sha256=model.source_sha256,
+        )
+
+    def copy(self) -> "WorkingModel":
+        return WorkingModel(
+            company=self.company,
+            accounts=dict(self.accounts),
+            notes=dict(self.notes),
+            mappings=dict(self.mappings),
+            conflicts=dict(self.conflicts),
+            source_sha256=self.source_sha256,
+        )
+
+
+_HIERARCHY_CODE_FIELDS = (
+    "general_code", "subsidiary_code", "detail1_code",
+    "detail2_code", "detail3_code", "detail4_code",
+)
+_LEVEL_NAMES = ("General", "Subsidiary", "Detail1", "Detail2", "Detail3", "Detail4")
+
+
+def hierarchy_codes(account: PilotAccount) -> tuple[str, ...]:
+    return tuple(getattr(account, field) for field in _HIERARCHY_CODE_FIELDS)
+
+
+def account_level_of(account: PilotAccount) -> str:
+    """Deepest populated hierarchy level; General is always present."""
+    codes = hierarchy_codes(account)
+    depth = 1
+    for index in range(1, len(codes)):
+        if codes[index]:
+            depth = index + 1
+    return _LEVEL_NAMES[depth - 1]
 
 
 def _rows(sheet: Any, headers: tuple[str, ...]) -> list[dict[str, Any]]:
@@ -191,6 +257,16 @@ def parse_pilot_model(workbook_bytes: bytes) -> PilotModel:
             closing=_decimal(row["closing"]),
             source_row=int(row["source_row"]),
             row_status=_text(row["row_status"]),
+            subsidiary_code=_text(row["subsidiary_code"]),
+            subsidiary_name=_text(row["subsidiary_name"]),
+            detail1_code=_text(row["detail1_code"]),
+            detail1_name=_text(row["detail1_name"]),
+            detail2_code=_text(row["detail2_code"]),
+            detail2_name=_text(row["detail2_name"]),
+            detail3_code=_text(row["detail3_code"]),
+            detail3_name=_text(row["detail3_name"]),
+            detail4_code=_text(row["detail4_code"]),
+            detail4_name=_text(row["detail4_name"]),
         )
         accounts[account.full_code] = account
     accounts = dict(sorted(accounts.items()))
@@ -587,6 +663,100 @@ def export_report_workbook(
     trail.column_dimensions["E"].width = 46
     trail.column_dimensions["F"].width = 46
 
+    stream = BytesIO()
+    workbook.save(stream)
+    return stream.getvalue()
+
+
+def export_working_workbook(model: WorkingModel) -> bytes:
+    """Serialize the full working state back to a valid Pilot v0.1 workbook.
+
+    This is the durable "save workspace" artifact: re-uploading it rebuilds
+    the same accounts, notes, mappings and company. Codes are written as text
+    and mapping hierarchy is derived from each account so preflight passes.
+    """
+    workbook = Workbook()
+    workbook.remove(workbook.active)
+    header_font = Font(bold=True, color="FFFFFF")
+    header_fill = PatternFill("solid", fgColor="1F4E78")
+    sheets: dict[str, Any] = {}
+    for name, headers in SHEET_HEADERS.items():
+        ws = workbook.create_sheet(name)
+        ws.append(headers)
+        for cell in ws[1]:
+            cell.font = header_font
+            cell.fill = header_fill
+        ws.freeze_panes = "A2"
+        ws.sheet_view.rightToLeft = True
+        sheets[name] = ws
+
+    def row(sheet: str, values: dict) -> None:
+        sheets[sheet].append(tuple(values.get(h) for h in SHEET_HEADERS[sheet]))
+
+    company = model.company
+    row("Company", {
+        "company_code": company.code, "company_name": company.name,
+        "fiscal_year": company.fiscal_year, "currency": company.currency,
+        "unit": company.unit, "prepared_by": company.prepared_by,
+        "status": company.status or "Draft",
+    })
+
+    for account in model.accounts.values():
+        codes = hierarchy_codes(account)
+        names = (
+            account.general_name, account.subsidiary_name, account.detail1_name,
+            account.detail2_name, account.detail3_name, account.detail4_name,
+        )
+        values = {
+            "company_code": company.code, "fiscal_year": company.fiscal_year,
+            "account_full_code": account.full_code, "account_name": account.name,
+            "opening": float(account.opening), "debit": float(account.debit),
+            "credit": float(account.credit), "closing": float(account.closing),
+            "source_row": account.source_row, "row_status": account.row_status or "Draft",
+            "closing_delta": 0,
+        }
+        for index, field_name in enumerate(_HIERARCHY_CODE_FIELDS):
+            values[field_name] = codes[index] or None
+            values[field_name.replace("_code", "_name")] = names[index] or None
+        row("Accounts", values)
+
+    for note in model.notes.values():
+        row("Notes", {
+            "company_code": company.code, "fiscal_year": company.fiscal_year,
+            "statement": note.statement, "statement_section": note.section,
+            "note_number": note.note_number, "note_title": note.note_title,
+            "subnote_code": note.subnote_code or None,
+            "subnote_title": note.subnote_title or None,
+        })
+
+    today = datetime.now(UTC).date().isoformat()
+    for mapping in model.mappings.values():
+        account = model.accounts.get(mapping.account_code)
+        if account is None:
+            continue
+        codes = hierarchy_codes(account)
+        approved = mapping.approval_status == "Approved"
+        reviewed = mapping.approval_status in {"Reviewed", "Approved"}
+        values = {
+            "mapping_id": mapping.mapping_id or f"WB-{mapping.account_code}",
+            "company_code": company.code, "fiscal_year": company.fiscal_year,
+            "account_full_code": mapping.account_code,
+            "account_level": account_level_of(account),
+            "target_statement": mapping.statement, "statement_section": mapping.section,
+            "note_number": mapping.note_number, "subnote_code": mapping.subnote_code or None,
+            "mapping_version": 1, "approval_status": mapping.approval_status or "Draft",
+            "reviewer": mapping.reviewer or (company.prepared_by or "workbench"),
+            "review_date": today if reviewed else None,
+            "source": mapping.source or "workbench",
+            "validation_status": "Valid" if approved else "Pending",
+        }
+        for index, field_name in enumerate(_HIERARCHY_CODE_FIELDS):
+            values[field_name] = codes[index] or None
+        row("Mapping", values)
+
+    sheets["Guide_FA"].append(
+        ("ذخیرهٔ کارگاه", "این فایل خروجی «ذخیرهٔ کارگاه» است؛ برای ادامهٔ کار دوباره آپلودش کنید.")
+    )
     stream = BytesIO()
     workbook.save(stream)
     return stream.getvalue()
