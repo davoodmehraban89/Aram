@@ -1,4 +1,5 @@
 from collections.abc import Generator
+from typing import Any
 
 from sqlalchemy import MetaData, create_engine, event
 from sqlalchemy.engine import Engine
@@ -39,7 +40,7 @@ def ensure_triggers(engine: Engine) -> None:
     install_on_engine(engine)
 
 
-def _enable_sqlite_foreign_keys(dbapi_connection, _connection_record) -> None:
+def _enable_sqlite_foreign_keys(dbapi_connection: Any, _connection_record: Any) -> None:
     cursor = dbapi_connection.cursor()
     cursor.execute("PRAGMA foreign_keys=ON")
     cursor.close()
@@ -47,6 +48,18 @@ def _enable_sqlite_foreign_keys(dbapi_connection, _connection_record) -> None:
 
 engine = build_engine()
 SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
+
+
+def reconfigure(database_url: str) -> None:
+    """Rebind the shared engine/session factory to a new database URL.
+
+    Used by the desktop entrypoint to point at the per-user local SQLite file
+    after import time. ``get_session`` reads ``SessionLocal`` at call time, so
+    reassigning it here takes effect for all subsequent requests.
+    """
+    global engine, SessionLocal
+    engine = build_engine(database_url)
+    SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
 
 
 def get_session() -> Generator[Session, None, None]:
