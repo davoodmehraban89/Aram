@@ -151,14 +151,12 @@ def build_statements(
         member_notes = [
             n for n in notes.values() if n.configuration_json.get("statement") == stype_code
         ]
-        member_notes.sort(
-            key=lambda n: (
-                order.index(n.configuration_json.get("section"))
-                if n.configuration_json.get("section") in order
-                else len(order),
-                n.note_number,
-            )
-        )
+
+        def _sort_key(n: NoteDefinition, order: list[str] = order) -> tuple[int, str]:
+            section = str(n.configuration_json.get("section") or "")
+            return (order.index(section) if section in order else len(order), n.note_number)
+
+        member_notes.sort(key=_sort_key)
 
         statement = FinancialStatement(
             year_id=year_id,
@@ -191,7 +189,7 @@ def build_statements(
     return BuildResult(statements=tuple(built), unmapped_accounts=tuple(sorted(set(unmapped))))
 
 
-def drill_down(session: Session, statement_line_id: int) -> dict:
+def drill_down(session: Session, statement_line_id: int) -> dict[str, object]:
     """Return the full lineage of a statement line to source file/sheet/row."""
     line = session.get(StatementLine, statement_line_id)
     if line is None:

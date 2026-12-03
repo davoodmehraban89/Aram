@@ -250,3 +250,42 @@ class TestPhase2Api:
         # Now approval succeeds.
         ok = c.post(f"/api/v1/years/{year_id}/approve", json={"actor": "r"}).json()
         assert ok["approved"] is True
+
+
+class TestMappingWorkflowNegative:
+    def test_carry_forward_nonexistent_target_raises(self, session):
+        source_year = _balanced_mapped(session)
+        with pytest.raises(CarryForwardError):
+            carry_forward_mappings(session, source_year.id, 999999)
+
+    def test_unknown_queue_excludes_inactive_accounts(self, session):
+        year, source = _setup(session)
+        _balance(session, year, source, "148348", 0, 3)  # all-zero -> inactive
+        session.flush()
+        assert unknown_accounts(session, year.id) == []
+
+    def test_unknown_queue_aggregates_raw_rows(self, session):
+        year, source = _setup(session)
+        _balance(session, year, source, "148348", 100, 3)
+        _balance(session, year, source, "148348", 200, 4)  # same account, second raw row
+        session.flush()
+        queue = unknown_accounts(session, year.id)
+        assert len(queue) == 1  # deduped by account
+        assert queue[0]["account_full_code"] == "148348"
+        assert queue[0]["closing"] == "300"  # aggregated in compute layer
+        assert queue[0]["row_count"] == 2
+
+    def test_mapping_import_empty_workbook_raises(self, session):
+        from io import BytesIO
+
+        from openpyxl import Workbook
+
+        from aram_backend.services.mapping_io import MappingImportError
+
+        year, _ = _setup(session)
+        wb = Workbook()
+        wb.active.title = "Mappings"  # header-less
+        buf = BytesIO()
+        wb.save(buf)
+        with pytest.raises(MappingImportError):
+            import_mappings_workbook(session, year.id, buf.getvalue())

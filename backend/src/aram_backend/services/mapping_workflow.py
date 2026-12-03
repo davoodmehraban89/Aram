@@ -28,7 +28,7 @@ class CarryForwardError(ValueError):
     """Raised when carry-forward is attempted on an invalid state."""
 
 
-def unknown_accounts(session: Session, year_id: int) -> list[dict]:
+def unknown_accounts(session: Session, year_id: int) -> list[dict[str, object]]:
     """Active accounts with no mapping, aggregated from raw rows (compute layer)."""
     mapped = {
         r.account_code
@@ -48,7 +48,7 @@ def unknown_accounts(session: Session, year_id: int) -> list[dict]:
                     "row_count": total.row_count,
                 }
             )
-    queue.sort(key=lambda item: item["account_full_code"])
+    queue.sort(key=lambda item: str(item["account_full_code"]))
     return queue
 
 
@@ -101,14 +101,14 @@ def carry_forward_mappings(
         target_note_id = note_map.get(rule.target_note_id)
         if target_note_id is None:
             continue
-        existing = session.scalar(
+        existing_rule = session.scalar(
             select(MappingRule).where(
                 MappingRule.year_id == to_year_id,
                 MappingRule.account_code == rule.account_code,
                 MappingRule.target_note_id == target_note_id,
             )
         )
-        if existing is not None:
+        if existing_rule is not None:
             continue
         session.add(
             MappingRule(

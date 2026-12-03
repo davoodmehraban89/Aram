@@ -42,23 +42,34 @@ class NoteComparison:
 
 
 def aggregate_source_by_note(source_path: str | Path, year: int) -> dict[str, Decimal]:
-    """Sum the source statement balance (column 25) by note number (column 0)."""
+    """Sum the source statement balance by note number, locating columns by header.
+
+    Column positions differ between ledger vintages (e.g. 1403 vs 1404), so the
+    note / year / statement-balance columns are resolved by header name, never by
+    a fixed index. This keeps the comparison generic across source layouts.
+    """
     wb = load_workbook(source_path, read_only=True, data_only=True, keep_links=False)
     try:
         ws = wb["Source"]
         rows = ws.iter_rows(values_only=True)
-        next(rows)
-        next(rows)
+        next(rows)  # title row
+        header = next(rows)
+        idx = {str(h).strip(): i for i, h in enumerate(header) if h is not None}
+        note_i = idx.get("یادداشت کل")
+        year_i = idx.get("year")
+        balance_i = idx.get("مانده صورت مالی")
+        if note_i is None or year_i is None or balance_i is None:
+            raise ValueError("source ledger missing note/year/statement-balance headers")
         sums: dict[str, Decimal] = defaultdict(lambda: Decimal(0))
         for vals in rows:
             if not any(v is not None for v in vals):
                 continue
-            if str(vals[6]) != str(year):
+            if str(vals[year_i]) != str(year):
                 continue
-            note = str(vals[0]).strip() if vals[0] is not None else ""
+            note = str(vals[note_i]).strip() if vals[note_i] is not None else ""
             if note in _UNMAPPED:
                 continue
-            balance = vals[25]
+            balance = vals[balance_i]
             if balance is None:
                 continue
             sums[note] += Decimal(str(balance))
@@ -87,14 +98,20 @@ def read_official_notes(official_path: str | Path, sheet: str, year: int) -> dic
                 if i < len(row) and row[i] is not None and _NOTE_RE.fullmatch(str(row[i]).strip()):
                     note = str(row[i]).strip()
                     break
-            if note is not None and amount_col < len(row) and isinstance(row[amount_col], (int, float)):
+            if (
+                note is not None
+                and amount_col < len(row)
+                and isinstance(row[amount_col], (int, float))
+            ):
                 notes[note] = int(row[amount_col])
         return notes
     finally:
         wb.close()
 
 
-def compare_year(source_path: str | Path, official_path: str | Path, year: int) -> list[NoteComparison]:
+def compare_year(
+    source_path: str | Path, official_path: str | Path, year: int
+) -> list[NoteComparison]:
     source = aggregate_source_by_note(source_path, year)
     comparisons: list[NoteComparison] = []
     for statement, sheet in STATEMENT_SHEETS.items():
@@ -117,19 +134,17 @@ def compare_year(source_path: str | Path, official_path: str | Path, year: int) 
     return comparisons
 
 
-def write_discrepancies(comparisons: list[NoteComparison], out_path: str | Path) -> dict:
+def write_discrepancies(comparisons: list[NoteComparison], out_path: str | Path) -> dict[str, int]:
     discrepancies = [asdict(c) for c in comparisons if not c.match]
     matched = sum(1 for c in comparisons if c.match)
-    payload = {
-        "summary": {
-            "total": len(comparisons),
-            "matched": matched,
-            "discrepancies": len(discrepancies),
-        },
-        "discrepancies": discrepancies,
+    summary: dict[str, int] = {
+        "total": len(comparisons),
+        "matched": matched,
+        "discrepancies": len(discrepancies),
     }
+    payload: dict[str, object] = {"summary": summary, "discrepancies": discrepancies}
     Path(out_path).write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-    return payload["summary"]
+    return summary
 
 
 __all__ = [

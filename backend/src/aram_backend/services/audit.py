@@ -19,7 +19,7 @@ from aram_backend.models import AuditEntry
 GENESIS_HASH = "0" * 64
 
 
-def _payload_hash(action: str, actor: str, year_id: int | None, payload: dict) -> str:
+def _payload_hash(action: str, actor: str, year_id: int | None, payload: dict[str, object]) -> str:
     canonical = json.dumps(
         {"action": action, "actor": actor, "year_id": year_id, "payload": payload},
         sort_keys=True,
@@ -39,7 +39,7 @@ def append_entry(
     action: str,
     actor: str = "",
     year_id: int | None = None,
-    payload: dict | None = None,
+    payload: dict[str, object] | None = None,
 ) -> AuditEntry:
     """Append a new audit entry, chaining from the current head."""
     payload = payload or {}

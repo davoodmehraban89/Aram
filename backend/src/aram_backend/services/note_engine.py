@@ -9,11 +9,20 @@ for drill-down.
 from __future__ import annotations
 
 from decimal import Decimal
+from typing import Any, cast
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from aram_backend.domain.formula import Call, FormulaError, eval_formula, parse_formula
+from aram_backend.domain.formula import (
+    Binary,
+    Call,
+    FormulaError,
+    Str,
+    Unary,
+    eval_formula,
+    parse_formula,
+)
 from aram_backend.models import LedgerBalance, NoteDefinition
 
 _ZERO = Decimal(0)
@@ -41,13 +50,13 @@ def _balances(session: Session, year_id: int) -> dict[str, LedgerBalance]:
 def _referenced_accounts(node: object) -> set[str]:
     found: set[str] = set()
     if isinstance(node, Call):
-        if node.name == "acct" and node.args and hasattr(node.args[0], "value"):
+        if node.name == "acct" and node.args and isinstance(node.args[0], Str):
             found.add(node.args[0].value)
         for arg in node.args:
             found |= _referenced_accounts(arg)
-    elif hasattr(node, "left"):
+    elif isinstance(node, Binary):
         found |= _referenced_accounts(node.left) | _referenced_accounts(node.right)
-    elif hasattr(node, "operand"):
+    elif isinstance(node, Unary):
         found |= _referenced_accounts(node.operand)
     return found
 
@@ -57,8 +66,8 @@ def evaluate_note(
     note_id: int,
     *,
     _stack: tuple[int, ...] = (),
-    _cache: dict[int, dict] | None = None,
-) -> dict:
+    _cache: dict[int, dict[str, object]] | None = None,
+) -> dict[str, object]:
     if _cache is not None and note_id in _cache:
         return _cache[note_id]
     if note_id in _stack:
@@ -71,7 +80,7 @@ def evaluate_note(
     rows = sorted(note.rows, key=lambda r: r.row_order)
     values: dict[int, Decimal] = {}
     stack = _stack + (note_id,)
-    cache = _cache if _cache is not None else {}
+    cache: dict[int, dict[str, object]] = _cache if _cache is not None else {}
 
     def _other_note_row(note_number: str, row_order: int) -> Decimal:
         other = session.scalar(
@@ -85,12 +94,12 @@ def evaluate_note(
         if other is None:
             raise FormulaError(f"note '{note_number}' not found")
         result = evaluate_note(session, other.id, _stack=stack, _cache=cache)
-        for row in result["rows"]:
+        for row in cast(list[dict[str, object]], result["rows"]):
             if row["row_order"] == row_order:
-                return Decimal(row["value"])
+                return Decimal(str(row["value"]))
         raise FormulaError(f"note '{note_number}' has no row {row_order}")
 
-    def resolver(name: str, args: tuple) -> Decimal:
+    def resolver(name: str, args: tuple[Any, ...]) -> Decimal:
         if name == "acct":
             if not args or not isinstance(args[0], str):
                 raise FormulaError("acct() requires an account code string")
@@ -100,7 +109,7 @@ def evaluate_note(
             balance = balances.get(args[0])
             if balance is None:
                 raise FormulaError(f"account '{args[0]}' not found in the latest import")
-            return getattr(balance, field)
+            return cast(Decimal, getattr(balance, field))
         if name == "row":
             if not args:
                 raise FormulaError("row() requires a row order")
@@ -155,13 +164,13 @@ def evaluate_note(
     return result
 
 
-def evaluate_year_notes(session: Session, year_id: int) -> list[dict]:
+def evaluate_year_notes(session: Session, year_id: int) -> list[dict[str, object]]:
     notes = session.scalars(
         select(NoteDefinition)
         .where(NoteDefinition.year_id == year_id)
         .order_by(NoteDefinition.note_number)
     ).all()
-    cache: dict[int, dict] = {}
+    cache: dict[int, dict[str, object]] = {}
     return [evaluate_note(session, note.id, _cache=cache) for note in notes]
 
 
