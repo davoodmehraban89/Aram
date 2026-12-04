@@ -229,7 +229,7 @@ class TestVerticalSliceApi:
         r = c.get(f"/api/v1/years/{year_id}/preflight")
         assert r.status_code == 200
         codes = {ctl["code"] for ctl in r.json()["controls"]}
-        assert codes == {"C-01", "C-02", "C-03", "C-04"}
+        assert codes == {f"C-{i:02d}" for i in range(1, 16)}
 
 
 # ------------------------------------------------- bounded real-data smoke

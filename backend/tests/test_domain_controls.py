@@ -81,5 +81,6 @@ class TestC04:
 
 class TestRunControls:
     def test_stable_order(self):
+        # R2: the full C-01..C-15 set, always in the same order.
         results = run_controls([], {})
-        assert [r.code for r in results] == ["C-01", "C-02", "C-03", "C-04"]
+        assert [r.code for r in results] == [f"C-{i:02d}" for i in range(1, 16)]

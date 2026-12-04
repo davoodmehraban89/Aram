@@ -7,6 +7,8 @@ import type {
   MappingImportResult,
   MappingResult,
   NoteResult,
+  NoteRole,
+  NoteSummary,
   PreflightResult,
   StatementsResult,
   UnknownAccountsResult,
@@ -88,8 +90,18 @@ export const api = {
   uploadLedger: (yearId: number, file: File) =>
     request<LedgerImportResult>(`/years/${yearId}/ledger`, multipart(file)),
 
-  createNote: (yearId: number, noteNumber: string, title: string, statement: string, section: string) =>
-    request<NoteResult>(`/years/${yearId}/notes`, json({ note_number: noteNumber, title, statement, section })),
+  createNote: (
+    yearId: number,
+    noteNumber: string,
+    title: string,
+    statement: string,
+    section: string,
+    role?: NoteRole,
+  ) =>
+    request<NoteResult>(
+      `/years/${yearId}/notes`,
+      json({ note_number: noteNumber, title, statement, section, ...(role ? { role } : {}) }),
+    ),
 
   createMapping: (yearId: number, accountCode: string, targetNoteId: number) =>
     request<MappingResult>(`/years/${yearId}/mappings`, json({ account_code: accountCode, target_note_id: targetNoteId })),
@@ -116,16 +128,18 @@ export const api = {
     download(`/years/${yearId}/statements/export?format=${format}`, `statements-${yearId}.${format}`),
 
   listNotes: (yearId: number) =>
-    request<{ notes: { note_id: number; note_number: string; title: string; statement: string; section: string }[] }>(
-      `/years/${yearId}/notes`,
-    ),
+    request<{ notes: (NoteSummary & { role: NoteRole | null })[] }>(`/years/${yearId}/notes`),
 
   listMappings: (yearId: number) =>
     request<{ mappings: { mapping_id: number; account_code: string; target_note_id: number; mapping_type: string }[] }>(
       `/years/${yearId}/mappings`,
     ),
 
-  updateNote: (yearId: number, noteId: number, patch: { title?: string; note_number?: string; statement?: string; section?: string }) =>
+  updateNote: (
+    yearId: number,
+    noteId: number,
+    patch: { title?: string; note_number?: string; statement?: string; section?: string; role?: NoteRole },
+  ) =>
     request<{ note_id: number; note_number: string; title: string }>(`/years/${yearId}/notes/${noteId}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
