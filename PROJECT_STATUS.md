@@ -117,7 +117,7 @@ Backend **354 passed** (was 319); frontend **15 vitest tests / 5 files**; ruff, 
 - ImportRun/CalculationRun/LineageEdge/Adjustment/UnknownAccountQueue/carried_from_year_id/calculation_run_id refs absent; pilot exception queue not persisted in `domain/` (C1/C4).
 - `note_engine.acct()` is closing-only; statement_balance-only rows evaluate 0 in notes (C1/C3).
 - No connector framework / Source Adapter / snapshot reconciliation / packs yet; generality grep test pending (C4/C5/C6).
-- CI: `npm ci --no-audit`, coverage gate not 80/90, services mypy non-strict (C9).
+- CI: prod-dependency `npm audit --omit=dev --audit-level=moderate` gate + initial frontend coverage gate (thresholds lines/statements 30, branches 70, functions 40 vs measured 33.97/72.97/42.85) + repo-wide pre-commit/secret-gate/Dependabot added by the 2026-12-04 tooling PR (frontend coverage + audit in Frontend CI; `Repo Hygiene` workflow runs pre-commit + detect-secrets baseline gate on every PR). Dev-only advisories in the vitest/vite chain (tinypool ×2 critical, vite high, esbuild/@vitest/mocker/vite-node moderate — none shipped; prod audit clean) await a dedicated vitest+vite major-upgrade task. **The 80/90 frontend coverage target and services-mypy strictness remain open (C9).**
 - Backup unencrypted; no DPAPI vault / plugin allowlist / SBOM yet (C8/C9).
 - Browser edition removed (C0); single reference UI = React workbench. Backend `static/pilot` files remain in the tree but are no longer served or mounted (R1); the pilot router keeps the `current_user` dependency and is exercised only by a test-only app.
 - Windows EXE not built; clean-machine install log + Shadow Run two-company + owner signature pending (C9/C10).
