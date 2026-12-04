@@ -1,8 +1,9 @@
-# ADR-031 — Five-role agent orchestration and its auto-discovery entry point
+# ADR-032 — Five-role agent orchestration and its auto-discovery entry point
 
 - Status: Accepted (owner directive, Arena chat, 2026-12-04)
 - Date: 2026-12-04
 - Related: `AGENTS.md` (agent instructions), ADR-026 (handoff cadence), ADR-028 (Arena single-branch constraint precedent), booklet 2 الف‌4/الف‌5, `docs/ACCEPTANCE_POLICY.md`
+- Renumbering note: introduced as ADR-031; the concurrent R2 PR (#100, merged 2026-12-04T10:40:42Z) holds `ADR-031-r2-full-control-set.md`, so this ADR is **ADR-032** per the add-new-ADR discipline (never rewrite an accepted ADR).
 
 ## Context
 
@@ -59,7 +60,7 @@ Two placement problems had to be solved:
    stays far under the cap excluding tests/generated data. **Split recipe if the
    owner prefers separation:** (a) create a `tooling-only` branch from
    `source-data-cleanup`, cherry-pick the four tooling commits
-   (`38b1e65`, `9f915fe`, `3b16aa1`, `73889c7`), PR + independent review +
+   (`38b1e65`, `9f915fe`, `3b16aa1`, `73889c7`; verify live via `gh pr view 99` — the branch has since merged the advanced base `a8ba20c`), PR + independent review +
    merge; (b) the remaining diff on the session branch is governance-only →
    second focused PR. Or the owner approves the combined merge (one-time waiver,
    PR #96/#97 precedent).
