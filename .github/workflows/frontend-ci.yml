@@ -57,8 +57,36 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
+      # R1 (booklet 2.1): the e2e must prove a *real* session, so the backend runs
+      # too, on a throwaway database outside the repository.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install backend
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[test]"
+      - name: Start backend
+        working-directory: backend
+        run: |
+          mkdir -p "$RUNNER_TEMP/aram-e2e"
+          ARAM_DATABASE_URL="sqlite:///$RUNNER_TEMP/aram-e2e/e2e.db" \
+          ARAM_SOURCE_STORE_ROOT="$RUNNER_TEMP/aram-e2e/store" \
+          nohup python -m uvicorn aram_backend.main:app --host 127.0.0.1 --port 8000 \
+            > "$RUNNER_TEMP/aram-e2e/backend.log" 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:8000/api/v1/health > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          echo "backend did not start"; cat "$RUNNER_TEMP/aram-e2e/backend.log"; exit 1
       - name: Run e2e
+        env:
+          ARAM_E2E_BACKEND: "1"
         run: npm run test:e2e
+      - name: Backend log
+        if: always()
+        run: cat "$RUNNER_TEMP/aram-e2e/backend.log" || true
       - name: Upload report
         if: always()
         uses: actions/upload-artifact@v4

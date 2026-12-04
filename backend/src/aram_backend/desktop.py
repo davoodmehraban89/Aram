@@ -20,7 +20,10 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from aram_backend import __version__
+from aram_backend.admin_api import launch_router
+from aram_backend.admin_api import public_router as auth_router
 from aram_backend.admin_api import router as admin_router
+from aram_backend.auth import LaunchGuard
 from aram_backend.config import get_settings
 from aram_backend.database import Base, build_engine, ensure_triggers
 from aram_backend.models import FiscalYearStatus, StatementType  # noqa: F401 (register mappers)
@@ -65,7 +68,23 @@ def initialize_database(data_dir: Path) -> None:
 
 
 def create_desktop_app() -> FastAPI:
-    app = FastAPI(title="Aram Desktop", version=__version__)
+    """Desktop app guarded by a one-time local launch token (R1, booklet 2.1).
+
+    The launcher arms a random 256-bit token and hands it to the browser it opens
+    in the URL *fragment* (never sent over HTTP, never logged). The page exchanges
+    it once at /auth/launch for a grant kept in sessionStorage; every later call
+    carries that grant in X-Aram-Launch. Another process on the same machine has
+    neither the token nor the grant, so it cannot drive the API — not even the
+    first-admin bootstrap.
+    """
+    app = FastAPI(
+        title="Aram Desktop", version=__version__, docs_url=None, redoc_url=None, openapi_url=None
+    )
+    guard = LaunchGuard()
+    app.state.launch_guard = guard
+    app.state.launch_token = guard.arm()
+    app.include_router(launch_router)
+    app.include_router(auth_router)
     app.include_router(statement_router)
     app.include_router(admin_router)
 
@@ -77,6 +96,27 @@ def create_desktop_app() -> FastAPI:
     if frontend is not None:
         app.mount("/", StaticFiles(directory=str(frontend), html=True), name="workbench")
     return app
+
+
+def _open_browser_when_ready(port: int, launch_token: str, timeout: float = 30.0) -> None:
+    """Open the workbench once the loopback port answers, token in the fragment."""
+    import socket
+    import threading
+    import time
+    import webbrowser
+
+    def _wait_and_open() -> None:
+        deadline = time.monotonic() + timeout
+        url = f"http://127.0.0.1:{port}/#launch={launch_token}"
+        while time.monotonic() < deadline:
+            try:
+                with socket.create_connection(("127.0.0.1", port), timeout=0.5):
+                    webbrowser.open(url)
+                    return
+            except OSError:
+                time.sleep(0.2)
+
+    threading.Thread(target=_wait_and_open, daemon=True).start()
 
 
 def main() -> None:
@@ -94,8 +134,10 @@ def main() -> None:
     reconfigure(db_url)
 
     app = create_desktop_app()
+    port = int(os.environ.get("ARAM_PORT", "8765"))
+    _open_browser_when_ready(port, app.state.launch_token)
     # Loopback only: the desktop app never exposes a network interface.
-    uvicorn.run(app, host="127.0.0.1", port=int(os.environ.get("ARAM_PORT", "8765")), log_level="info")
+    uvicorn.run(app, host="127.0.0.1", port=port, log_level="info")
 
 
 if __name__ == "__main__":

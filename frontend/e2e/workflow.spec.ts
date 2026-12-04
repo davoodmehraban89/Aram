@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { loginAsAdmin } from './helpers'
 
 // The full workflow runs against the live FastAPI backend proxied at /api.
 // It is skipped when the backend is not reachable so the frontend-only CI job
@@ -9,7 +10,8 @@ test.describe('full workbench workflow', () => {
   test.skip(!backendEnabled, 'requires the backend (ARAM_E2E_BACKEND=1)')
 
   test('company -> ledger -> mapping -> statement -> drill-down -> approval', async ({ page }) => {
-    await page.goto('/')
+    // 0. Real session first (R1): nothing below is reachable without it.
+    await loginAsAdmin(page)
 
     // 1. Company + fiscal year
     await page.getByLabel('کد شرکت').fill('E2E')

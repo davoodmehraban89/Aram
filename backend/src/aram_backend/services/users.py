@@ -1,9 +1,13 @@
-"""Local user management and role authorization (Phase 7, booklet §7/§12).
+"""Local identity: password hashing, login lockout, and server-side sessions.
 
-Offline desktop identity: usernames + roles, passwords hashed with
-PBKDF2-HMAC-SHA256 and a per-user random salt (stdlib only, no new dependency,
-no plaintext storage, no runtime network). Sensitive actions are gated by role
-and attributed to a username in the hash-chained audit log.
+R1 (booklet 2.1): identity is established **only** here. A login issues a random
+256-bit bearer token; the database stores its SHA-256 hash, never the token. No
+endpoint may accept a client-supplied ``actor`` string as proof of identity.
+
+Hashing: PBKDF2-HMAC-SHA256 with a per-user 128-bit salt. Argon2 is not available
+in the offline install (no new runtime dependency is permitted), so the work
+factor is 600,000 iterations — see ADR-030. Legacy 200,000-round hashes are still
+verifiable and are transparently rehashed on the first successful login.
 """
 
 from __future__ import annotations
@@ -11,29 +15,64 @@ from __future__ import annotations
 import hashlib
 import hmac
 import secrets
+from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from aram_backend.models import User, UserRole
+from aram_backend.models import AuthSession, User, UserRole
 from aram_backend.services.audit import append_entry
 
-_PBKDF2_ROUNDS = 200_000
+# --- conservative parameters fixed by ADR-030 (booklet 2.1, R1) --------------
+PBKDF2_ROUNDS = 600_000
+LEGACY_PBKDF2_ROUNDS = 200_000
+SESSION_TTL = timedelta(hours=8)
+MAX_FAILED_LOGINS = 5
+LOCKOUT_DURATION = timedelta(minutes=15)
+MIN_PASSWORD_LENGTH = 8
+TOKEN_BYTES = 32  # 256 bits
+
+_GENERIC_LOGIN_ERROR = "نام کاربری یا گذرواژه نادرست است."
+# Fixed salt used to burn the same work factor when the username is unknown, so
+# response time does not reveal whether an account exists.
+_TIMING_SALT = "0" * 32
 
 
 class UserError(ValueError):
-    """Raised when a user operation cannot be performed safely."""
+    """Raised for invalid user input or failed authentication."""
 
 
 class AuthorizationError(PermissionError):
-    """Raised when an actor lacks the role required for an action."""
+    """Raised when an authenticated user lacks the required role."""
 
 
-def _hash_password(password: str, salt: str) -> str:
-    digest = hashlib.pbkdf2_hmac(
-        "sha256", password.encode("utf-8"), bytes.fromhex(salt), _PBKDF2_ROUNDS
-    )
-    return digest.hex()
+class AuthenticationError(PermissionError):
+    """Raised when a bearer token is missing, unknown, expired, or revoked."""
+
+
+def _aware(value: datetime) -> datetime:
+    """SQLite returns naive datetimes; treat stored times as UTC."""
+    return value if value.tzinfo is not None else value.replace(tzinfo=UTC)
+
+
+def hash_password(password: str, salt: str, rounds: int = PBKDF2_ROUNDS) -> str:
+    """PBKDF2-HMAC-SHA256. ``salt`` is hex, decoded exactly as in Phase 7 so that
+    pre-R1 hashes stay verifiable and are upgraded on first login."""
+    return hashlib.pbkdf2_hmac(
+        "sha256", password.encode("utf-8"), bytes.fromhex(salt), rounds
+    ).hex()
+
+
+def token_hash(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def _find(session: Session, username: str) -> User | None:
+    return session.scalar(select(User).where(User.username == username))
+
+
+def list_users(session: Session) -> list[User]:
+    return list(session.scalars(select(User).order_by(User.username)).all())
 
 
 def create_user(
@@ -45,21 +84,23 @@ def create_user(
     display_name: str = "",
     actor: str = "",
 ) -> User:
+    """Create a user. ``actor`` is the *authenticated* username, for the audit log
+    only — it is never accepted from a request body."""
     username = username.strip()
-    if not username:
-        raise UserError("username is required")
-    if len(password) < 8:
-        raise UserError("password must be at least 8 characters")
-    existing = session.scalar(select(User).where(User.username == username))
-    if existing is not None:
-        raise UserError(f"username '{username}' already exists")
+    if not username or len(username) > 64:
+        raise UserError("نام کاربری باید بین ۱ و ۴ نویسه باشد.")
+    if len(password) < MIN_PASSWORD_LENGTH:
+        raise UserError(f"گذرواژه باید دست‌کم {MIN_PASSWORD_LENGTH} نویسه باشد.")
+    if _find(session, username) is not None:
+        raise UserError("این نام کاربری پیش‌تر ثبت شده است.")
     salt = secrets.token_hex(16)
     user = User(
         username=username,
         display_name=display_name or username,
         role=role,
+        password_hash=hash_password(password, salt),
         salt=salt,
-        password_hash=_hash_password(password, salt),
+        password_rounds=PBKDF2_ROUNDS,
     )
     session.add(user)
     session.flush()
@@ -73,23 +114,119 @@ def create_user(
 
 
 def authenticate(session: Session, *, username: str, password: str) -> User:
-    user = session.scalar(select(User).where(User.username == username.strip()))
-    if user is None or not user.active:
-        raise UserError("invalid credentials")
-    candidate = _hash_password(password, user.salt)
+    """Verify credentials, enforcing lockout; return the user or raise UserError."""
+    now = datetime.now(UTC)
+    user = _find(session, username.strip())
+    if user is None:
+        hash_password(password, _TIMING_SALT)
+        raise UserError(_GENERIC_LOGIN_ERROR)
+    if user.locked_until is not None:
+        if _aware(user.locked_until) > now:
+            raise UserError("حساب به‌دلیل تلاش‌های ناموفق موقتاً قفل است؛ بعداً دوباره تلاش کنید.")
+        user.locked_until = None
+        user.failed_login_count = 0
+    if not user.active:
+        raise UserError("حساب کاربری غیرفعال است.")
+
+    rounds = user.password_rounds or LEGACY_PBKDF2_ROUNDS
+    candidate = hash_password(password, user.salt, rounds)
     if not hmac.compare_digest(candidate, user.password_hash):
-        raise UserError("invalid credentials")
+        user.failed_login_count += 1
+        if user.failed_login_count >= MAX_FAILED_LOGINS:
+            user.locked_until = now + LOCKOUT_DURATION
+            append_entry(
+                session,
+                action="auth.locked",
+                actor=user.username,
+                payload={"failed_attempts": user.failed_login_count},
+            )
+        session.commit()
+        raise UserError(_GENERIC_LOGIN_ERROR)
+
+    user.failed_login_count = 0
+    user.locked_until = None
+    if rounds < PBKDF2_ROUNDS:
+        # Transparent upgrade of a legacy hash while we still hold the plaintext.
+        user.salt = secrets.token_hex(16)
+        user.password_hash = hash_password(password, user.salt)
+        user.password_rounds = PBKDF2_ROUNDS
+        append_entry(
+            session,
+            action="auth.rehash",
+            actor=user.username,
+            payload={"rounds": PBKDF2_ROUNDS},
+        )
+    session.commit()
     return user
 
 
-def list_users(session: Session) -> list[User]:
-    return list(session.scalars(select(User).order_by(User.username)).all())
+def issue_session(session: Session, user: User) -> str:
+    """Create a server-side session and return the plaintext token exactly once."""
+    token = secrets.token_urlsafe(TOKEN_BYTES)
+    session.add(
+        AuthSession(
+            user_id=user.id,
+            token_hash=token_hash(token),
+            expires_at=datetime.now(UTC) + SESSION_TTL,
+        )
+    )
+    append_entry(session, action="auth.login", actor=user.username, payload={})
+    session.commit()
+    return token
+
+
+def resolve_session(session: Session, token: str | None) -> User:
+    """Map a bearer token to its active user, or raise AuthenticationError."""
+    if not token:
+        raise AuthenticationError("ورود لازم است.")
+    row = session.scalar(select(AuthSession).where(AuthSession.token_hash == token_hash(token)))
+    if row is None or row.revoked or _aware(row.expires_at) <= datetime.now(UTC):
+        raise AuthenticationError("نشست نامعتبر یا منقضی است؛ دوباره وارد شوید.")
+    user = session.get(User, row.user_id)
+    if user is None or not user.active:
+        raise AuthenticationError("نشست نامعتبر یا منقضی است؛ دوباره وارد شوید.")
+    return user
+
+
+def revoke_session(session: Session, token: str | None) -> bool:
+    """Log out: revoke the presented session. Returns True when one was revoked."""
+    if not token:
+        return False
+    row = session.scalar(select(AuthSession).where(AuthSession.token_hash == token_hash(token)))
+    if row is None or row.revoked:
+        return False
+    row.revoked = True
+    user = session.get(User, row.user_id)
+    append_entry(session, action="auth.logout", actor=user.username if user else "", payload={})
+    session.commit()
+    return True
+
+
+def revoke_user_sessions(session: Session, user_id: int) -> None:
+    """Kill every session of a user (used when an account is deactivated)."""
+    session.execute(update(AuthSession).where(AuthSession.user_id == user_id).values(revoked=True))
+    session.flush()
+
+
+def ensure_role(user: User, allowed: set[UserRole]) -> None:
+    """Role gate for an already-authenticated user (identity comes from the session)."""
+    if user.role not in allowed:
+        raise AuthorizationError("نقش شما اجازهٔ این اقدام را ندارد.")
+
+
+def require_role(session: Session, *, username: str, allowed: set[UserRole]) -> User:
+    """Service-level role gate by username (used by domain services, not by HTTP)."""
+    user = _find(session, username)
+    if user is None or not user.active:
+        raise AuthorizationError("کاربر شناخته نشد یا غیرفعال است.")
+    ensure_role(user, allowed)
+    return user
 
 
 def set_role(session: Session, *, username: str, role: UserRole, actor: str = "") -> User:
-    user = session.scalar(select(User).where(User.username == username))
+    user = _find(session, username)
     if user is None:
-        raise UserError(f"user '{username}' not found")
+        raise UserError("کاربر یافت نشد.")
     user.role = role
     session.flush()
     append_entry(
@@ -102,11 +239,13 @@ def set_role(session: Session, *, username: str, role: UserRole, actor: str = ""
 
 
 def set_active(session: Session, *, username: str, active: bool, actor: str = "") -> User:
-    user = session.scalar(select(User).where(User.username == username))
+    user = _find(session, username)
     if user is None:
-        raise UserError(f"user '{username}' not found")
+        raise UserError("کاربر یافت نشد.")
     user.active = active
     session.flush()
+    if not active:
+        revoke_user_sessions(session, user.id)
     append_entry(
         session,
         action="user.set_active",
@@ -116,27 +255,25 @@ def set_active(session: Session, *, username: str, active: bool, actor: str = ""
     return user
 
 
-def require_role(session: Session, *, username: str, allowed: set[UserRole]) -> User:
-    """Return the active user iff their role is in ``allowed``; else raise.
-
-    An empty/unknown username is rejected. This is the single authorization gate
-    for sensitive actions (approve, reopen, lock, user management, backup).
-    """
-    user = session.scalar(select(User).where(User.username == username.strip()))
-    if user is None or not user.active:
-        raise AuthorizationError("actor is not an active user")
-    if user.role not in allowed:
-        raise AuthorizationError(f"role '{user.role.value}' is not permitted for this action")
-    return user
-
-
 __all__ = [
-    "UserError",
+    "AuthenticationError",
     "AuthorizationError",
-    "create_user",
+    "LOCKOUT_DURATION",
+    "MAX_FAILED_LOGINS",
+    "PBKDF2_ROUNDS",
+    "SESSION_TTL",
+    "UserError",
     "authenticate",
+    "create_user",
+    "ensure_role",
+    "hash_password",
+    "issue_session",
     "list_users",
-    "set_role",
-    "set_active",
     "require_role",
+    "resolve_session",
+    "revoke_session",
+    "revoke_user_sessions",
+    "set_active",
+    "set_role",
+    "token_hash",
 ]

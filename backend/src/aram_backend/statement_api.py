@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from aram_backend.auth import current_user, require_launch
 from aram_backend.config import get_settings
 from aram_backend.database import get_session
 from aram_backend.domain.controls import BalanceRow, run_controls
@@ -27,6 +28,7 @@ from aram_backend.models import (
     NoteDefinition,
     NoteRow,
     StatementLine,
+    User,
     UserRole,
 )
 from aram_backend.services.approval import ApprovalError, approve_year
@@ -55,9 +57,14 @@ from aram_backend.services.statement_export import (
     export_statements_json_bytes,
     export_statements_workbook,
 )
-from aram_backend.services.users import AuthorizationError, list_users, require_role
+from aram_backend.services.users import AuthorizationError, ensure_role
 
-router = APIRouter(prefix="/api/v1", tags=["statements"])
+# R1 (booklet 2.1): every statement route requires a server-side session; reads
+# included. The only unauthenticated routes in the app are /health, /auth/login,
+# /auth/launch and the one-time first-admin bootstrap.
+router = APIRouter(
+    prefix="/api/v1", tags=["statements"], dependencies=[Depends(require_launch), Depends(current_user)]
+)
 
 
 class CompanyIn(BaseModel):
@@ -424,23 +431,21 @@ def carry_forward(
     return {"notes_created": result.notes_created, "mappings_created": result.mappings_created}
 
 
-class ApproveIn(BaseModel):
-    actor: str = Field(default="", max_length=128)
-
-
 @router.post("/years/{year_id}/approve")
-def approve(year_id: int, body: ApproveIn, session: Session = Depends(get_session)) -> dict:
-    _year_or_404(session, year_id)
-    # Phase 7 role gate: once local users exist, only a reviewer/admin may approve
-    # (consistent with /lock and /reopen). With no users yet (bootstrap/dev) the
-    # action is allowed; the C-01..C-04 ERROR gate below always applies regardless.
-    if list_users(session):
-        try:
-            require_role(session, username=body.actor, allowed={UserRole.ADMIN, UserRole.REVIEWER})
-        except AuthorizationError as exc:
-            raise HTTPException(status_code=403, detail=str(exc)) from exc
+def approve(
+    year_id: int, session: Session = Depends(get_session), user: User = Depends(current_user)
+) -> dict:
+    # R1 (booklet 2.1): approval always requires an authenticated reviewer/admin.
+    # The former "no users yet -> allowed" shortcut is removed: with zero users
+    # there is no identity, so approval is impossible (401 from current_user).
+    # The role gate runs before the existence check so it can never be skipped.
     try:
-        result = approve_year(session, year_id, actor=body.actor)
+        ensure_role(user, {UserRole.ADMIN, UserRole.REVIEWER})
+    except AuthorizationError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    _year_or_404(session, year_id)
+    try:
+        result = approve_year(session, year_id, actor=user.username)
     except ApprovalError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     if not result.approved:

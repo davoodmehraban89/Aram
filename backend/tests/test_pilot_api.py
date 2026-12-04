@@ -8,7 +8,8 @@ import aram_backend.pilot_api as pilot_api
 from test_pilot_engine import build_balanced_workbook
 
 
-def test_meta_exposes_explicit_sign_policy(client):
+def test_meta_exposes_explicit_sign_policy(pilot_client):
+    client = pilot_client
     response = client.get("/api/v1/pilot/meta")
     assert response.status_code == 200
     body = response.json()
@@ -18,18 +19,23 @@ def test_meta_exposes_explicit_sign_policy(client):
     assert body["section_policy"]["IS"] == {"Revenue": -1, "Expenses": 1}
 
 
-def test_root_serves_workbench_directly_and_ui_is_served(client):
-    response = client.get("/", follow_redirects=False)
-    assert response.status_code == 200
-    assert "میز کار پایلوت" in response.text
-    page = client.get("/pilot/")
-    assert page.status_code == 200
-    assert "میز کار پایلوت" in page.text
-    assert client.get("/pilot/app.js").status_code == 200
-    assert client.get("/pilot/styles.css").status_code == 200
+def test_legacy_pilot_ui_is_no_longer_served(client):
+    """R1 (booklet 2.1): "/" must not serve the legacy in-memory workbench, and
+    neither the pilot pages nor its routes are part of the shipped app."""
+    root = client.get("/")
+    assert root.status_code == 404
+    assert "میز کار پایلوت" not in root.text
+    assert client.get("/pilot/").status_code == 404
+    assert client.get("/pilot/app.js").status_code == 404
+    assert client.get("/api/v1/pilot/meta").status_code == 404
+    assert client.post("/api/v1/pilot/demo").status_code == 404
+    paths = {getattr(route, "path", "") for route in client.app.routes}
+    assert not any(path.startswith("/api/v1/pilot") for path in paths)
+    assert not any(path.startswith("/pilot") for path in paths)
 
 
-def test_demo_full_workflow_from_exceptions_to_approved_export(client):
+def test_demo_full_workflow_from_exceptions_to_approved_export(pilot_client):
+    client = pilot_client
     created = client.post("/api/v1/pilot/demo")
     assert created.status_code == 200
     body = created.json()
@@ -91,7 +97,8 @@ def test_demo_full_workflow_from_exceptions_to_approved_export(client):
     assert client.get(f"/api/v1/pilot/sessions/{sid}").status_code == 404
 
 
-def test_upload_valid_workbook_creates_session(client):
+def test_upload_valid_workbook_creates_session(pilot_client):
+    client = pilot_client
     response = client.post(
         "/api/v1/pilot/sessions",
         files={"file": ("pilot.xlsx", build_balanced_workbook(),
@@ -104,7 +111,8 @@ def test_upload_valid_workbook_creates_session(client):
     assert len(body["accounts"]) == 5
 
 
-def test_upload_invalid_workbook_returns_exact_preflight_issues(client):
+def test_upload_invalid_workbook_returns_exact_preflight_issues(pilot_client):
+    client = pilot_client
     response = client.post(
         "/api/v1/pilot/sessions", files={"file": ("bad.xlsx", b"not an xlsx")}
     )
@@ -113,7 +121,8 @@ def test_upload_invalid_workbook_returns_exact_preflight_issues(client):
     assert detail["issues"][0]["code"] == "INVALID_WORKBOOK"
 
 
-def test_upload_rejects_wrong_extension_and_empty_file(client):
+def test_upload_rejects_wrong_extension_and_empty_file(pilot_client):
+    client = pilot_client
     response = client.post(
         "/api/v1/pilot/sessions", files={"file": ("data.csv", b"x,y\n1,2")}
     )
@@ -124,7 +133,8 @@ def test_upload_rejects_wrong_extension_and_empty_file(client):
     assert response.status_code == 422
 
 
-def test_upload_size_limit_is_enforced(client, monkeypatch):
+def test_upload_size_limit_is_enforced(pilot_client, monkeypatch):
+    client = pilot_client
     monkeypatch.setattr(pilot_api, "MAX_UPLOAD_BYTES", 8)
     response = client.post(
         "/api/v1/pilot/sessions", files={"file": ("big.xlsx", b"0123456789")}
@@ -132,7 +142,8 @@ def test_upload_size_limit_is_enforced(client, monkeypatch):
     assert response.status_code == 413
 
 
-def test_mapping_validation_is_fail_closed(client):
+def test_mapping_validation_is_fail_closed(pilot_client):
+    client = pilot_client
     sid = client.post("/api/v1/pilot/demo").json()["session"]["id"]
     base = f"/api/v1/pilot/sessions/{sid}/mappings"
     # Unknown account.
@@ -155,7 +166,8 @@ def test_mapping_validation_is_fail_closed(client):
     }).status_code == 422
 
 
-def test_clear_mapping_reopens_the_exception_queue(client):
+def test_clear_mapping_reopens_the_exception_queue(pilot_client):
+    client = pilot_client
     sid = client.post("/api/v1/pilot/demo").json()["session"]["id"]
     response = client.delete(f"/api/v1/pilot/sessions/{sid}/mappings/1001?actor=tester")
     assert response.status_code == 200
@@ -165,7 +177,8 @@ def test_clear_mapping_reopens_the_exception_queue(client):
     assert body["audit_trail"][-1]["action"] == "clear_mapping"
 
 
-def test_unknown_session_is_404_everywhere(client):
+def test_unknown_session_is_404_everywhere(pilot_client):
+    client = pilot_client
     assert client.get("/api/v1/pilot/sessions/nope").status_code == 404
     assert client.get("/api/v1/pilot/sessions/nope/export.xlsx").status_code == 404
     assert client.delete("/api/v1/pilot/sessions/nope").status_code == 404
@@ -174,6 +187,14 @@ def test_unknown_session_is_404_everywhere(client):
     }).status_code == 404
 
 
-def test_existing_api_surface_is_unchanged(client):
-    assert client.get("/api/v1/health").json()["status"] == "ok"
-    assert len(client.get("/api/v1/schema/entities").json()["entities"]) == 9
+def test_health_stays_public_and_schema_needs_a_session(anon_client):
+    """R1: /health is the only unauthenticated read; the schema catalog is not."""
+    assert anon_client.get("/api/v1/health").json()["status"] == "ok"
+    assert anon_client.get("/api/v1/schema/entities").status_code == 401
+
+
+def test_pilot_router_is_authenticated_wherever_mounted(pilot_client):
+    """The legacy router carries the same dependency, so it can never be anonymous."""
+    pilot_client.headers.pop("Authorization", None)
+    assert pilot_client.get("/api/v1/pilot/meta").status_code == 401
+    assert pilot_client.post("/api/v1/pilot/demo").status_code == 401

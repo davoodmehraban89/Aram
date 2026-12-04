@@ -1,19 +1,30 @@
-"""HTTP API for Phase 7 administration: users, audit, reopen/lock, backup.
+"""HTTP API for administration: session auth, users, audit, reopen/lock, backup.
 
-Sensitive actions are gated by local role (``require_role``) and attributed to a
-username in the hash-chained audit log. Offline desktop: no runtime network.
+R1 (booklet 2.1): no endpoint accepts an ``actor`` field. Identity comes only from
+the server-side session resolved by ``current_user``; the audit log is attributed
+to that authenticated username. ``public_router`` holds the three routes that must
+work before a session exists (login, desktop launch exchange, first-admin
+bootstrap); everything else is behind the single authentication dependency.
 """
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from aram_backend.auth import (
+    LAUNCH_HEADER,
+    bearer_token,
+    current_user,
+    launch_guard,
+    optional_user,
+    require_launch,
+)
 from aram_backend.config import get_settings
 from aram_backend.database import get_session
-from aram_backend.models import AuditEntry, UserRole
+from aram_backend.models import AuditEntry, User, UserRole
 from aram_backend.services.audit import verify_chain
 from aram_backend.services.backup import BackupError, create_backup, verify_backup
 from aram_backend.services.reopen import (
@@ -25,27 +36,91 @@ from aram_backend.services.reopen import (
     request_reopen,
 )
 from aram_backend.services.users import (
+    AuthenticationError,
     AuthorizationError,
     UserError,
     authenticate,
     create_user,
+    ensure_role,
+    issue_session,
     list_users,
-    require_role,
+    revoke_session,
     set_active,
     set_role,
 )
 
-router = APIRouter(prefix="/api/v1", tags=["admin"])
+# /auth/launch must itself be reachable *before* a grant exists, so it sits on a
+# router without the launch dependency; it is protected by the one-time token.
+launch_router = APIRouter(prefix="/api/v1", tags=["auth"])
+public_router = APIRouter(prefix="/api/v1", tags=["auth"], dependencies=[Depends(require_launch)])
+router = APIRouter(
+    prefix="/api/v1",
+    tags=["admin"],
+    dependencies=[Depends(require_launch), Depends(current_user)],
+)
 
 _ADMIN = {UserRole.ADMIN}
 _REVIEW = {UserRole.ADMIN, UserRole.REVIEWER}
 
 
-def _guard(session: Session, actor: str, allowed: set[UserRole]) -> None:
+def _require(user: User, allowed: set[UserRole]) -> None:
     try:
-        require_role(session, username=actor, allowed=allowed)
+        ensure_role(user, allowed)
     except AuthorizationError as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+
+def _identity(user: User) -> dict:
+    return {
+        "username": user.username,
+        "display_name": user.display_name,
+        "role": user.role.value,
+    }
+
+
+# ------------------------------------------------------------------ auth (public)
+class LoginIn(BaseModel):
+    username: str = Field(min_length=1, max_length=64)
+    password: str = Field(min_length=1, max_length=256)
+
+
+@public_router.post("/auth/login")
+def login(body: LoginIn, session: Session = Depends(get_session)) -> dict:
+    try:
+        user = authenticate(session, username=body.username, password=body.password)
+    except UserError as exc:
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
+    token = issue_session(session, user)
+    return {"token": token, "token_type": "Bearer", **_identity(user)}
+
+
+@router.post("/auth/logout")
+def logout(request: Request, session: Session = Depends(get_session)) -> dict:
+    """Revoke the presented session. Idempotent; never reveals token validity."""
+    revoke_session(session, bearer_token(request))
+    return {"logged_out": True}
+
+
+class LaunchIn(BaseModel):
+    token: str = Field(min_length=1, max_length=256)
+
+
+@launch_router.post("/auth/launch")
+def launch_exchange(body: LaunchIn, request: Request) -> dict:
+    """Exchange the desktop launcher's one-time token for a launch grant."""
+    guard = launch_guard(request)
+    if guard is None:
+        raise HTTPException(status_code=404, detail="راه‌انداز محلی در این حالت فعال نیست.")
+    try:
+        grant = guard.exchange(body.token)
+    except AuthenticationError as exc:
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
+    return {"grant": grant, "header": LAUNCH_HEADER}
+
+
+@router.get("/auth/me")
+def me(user: User = Depends(current_user)) -> dict:
+    return _identity(user)
 
 
 # --------------------------------------------------------------------- users
@@ -54,36 +129,56 @@ class UserIn(BaseModel):
     password: str = Field(min_length=8, max_length=256)
     role: UserRole = UserRole.PREPARER
     display_name: str = Field(default="", max_length=128)
-    actor: str = Field(default="", max_length=64)
 
 
-@router.post("/users")
-def create_user_endpoint(body: UserIn, session: Session = Depends(get_session)) -> dict:
-    # Bootstrap: the very first user is created without an existing admin and is
-    # forced to the admin role (offline desktop install). Afterwards, only an
-    # admin may create users.
-    bootstrap = not list_users(session)
-    if not bootstrap:
-        _guard(session, body.actor, _ADMIN)
-    role = UserRole.ADMIN if bootstrap else body.role
+def bootstrap_guard(request: Request, session: Session = Depends(get_session)) -> None:
+    """Once any user exists, /users demands a session *before* body validation."""
+    if list_users(session):
+        current_user(request, session)
+
+
+@public_router.post("/users", dependencies=[Depends(bootstrap_guard)])
+def create_user_endpoint(
+    body: UserIn,
+    session: Session = Depends(get_session),
+    user: User | None = Depends(optional_user),
+) -> dict:
+    """First-admin bootstrap **only while the database has zero users**.
+
+    Once any user exists this route requires an authenticated ADMIN, exactly like
+    the rest of the admin surface. The bootstrap can therefore happen once.
+    """
+    if list_users(session):
+        if user is None:
+            raise HTTPException(
+                status_code=401,
+                detail="ورود لازم است.",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        _require(user, _ADMIN)
+        role, actor = body.role, user.username
+    else:
+        role, actor = UserRole.ADMIN, "bootstrap"
     try:
-        user = create_user(
+        created = create_user(
             session,
             username=body.username,
             password=body.password,
             role=role,
             display_name=body.display_name,
-            actor=body.actor,
+            actor=actor,
         )
     except UserError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     session.commit()
-    return {"username": user.username, "role": user.role.value}
+    return {"username": created.username, "role": created.role.value}
 
 
 @router.get("/users")
-def list_users_endpoint(actor: str = "", session: Session = Depends(get_session)) -> dict:
-    _guard(session, actor, _ADMIN)
+def list_users_endpoint(
+    session: Session = Depends(get_session), user: User = Depends(current_user)
+) -> dict:
+    _require(user, _ADMIN)
     return {
         "users": [
             {
@@ -97,52 +192,44 @@ def list_users_endpoint(actor: str = "", session: Session = Depends(get_session)
     }
 
 
-class LoginIn(BaseModel):
-    username: str = Field(min_length=1, max_length=64)
-    password: str = Field(min_length=1, max_length=256)
-
-
-@router.post("/auth/login")
-def login(body: LoginIn, session: Session = Depends(get_session)) -> dict:
-    try:
-        user = authenticate(session, username=body.username, password=body.password)
-    except UserError as exc:
-        raise HTTPException(status_code=401, detail=str(exc)) from exc
-    return {"username": user.username, "display_name": user.display_name, "role": user.role.value}
-
-
 class RoleIn(BaseModel):
     role: UserRole
-    actor: str = Field(default="", max_length=64)
 
 
 @router.post("/users/{username}/role")
-def set_role_endpoint(username: str, body: RoleIn, session: Session = Depends(get_session)) -> dict:
-    _guard(session, body.actor, _ADMIN)
+def set_role_endpoint(
+    username: str,
+    body: RoleIn,
+    session: Session = Depends(get_session),
+    user: User = Depends(current_user),
+) -> dict:
+    _require(user, _ADMIN)
     try:
-        user = set_role(session, username=username, role=body.role, actor=body.actor)
+        target = set_role(session, username=username, role=body.role, actor=user.username)
     except UserError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     session.commit()
-    return {"username": user.username, "role": user.role.value}
+    return {"username": target.username, "role": target.role.value}
 
 
 class ActiveIn(BaseModel):
     active: bool
-    actor: str = Field(default="", max_length=64)
 
 
 @router.post("/users/{username}/active")
 def set_active_endpoint(
-    username: str, body: ActiveIn, session: Session = Depends(get_session)
+    username: str,
+    body: ActiveIn,
+    session: Session = Depends(get_session),
+    user: User = Depends(current_user),
 ) -> dict:
-    _guard(session, body.actor, _ADMIN)
+    _require(user, _ADMIN)
     try:
-        user = set_active(session, username=username, active=body.active, actor=body.actor)
+        target = set_active(session, username=username, active=body.active, actor=user.username)
     except UserError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     session.commit()
-    return {"username": user.username, "active": user.active}
+    return {"username": target.username, "active": target.active}
 
 
 # --------------------------------------------------------------------- audit
@@ -176,31 +263,31 @@ def verify_audit(session: Session = Depends(get_session)) -> dict:
 # --------------------------------------------------------------- reopen/lock
 class ReopenRequestIn(BaseModel):
     reason: str = Field(min_length=1, max_length=2000)
-    actor: str = Field(default="", max_length=64)
 
 
 @router.post("/years/{year_id}/reopen/request")
 def reopen_request(
-    year_id: int, body: ReopenRequestIn, session: Session = Depends(get_session)
+    year_id: int,
+    body: ReopenRequestIn,
+    session: Session = Depends(get_session),
+    user: User = Depends(current_user),
 ) -> dict:
-    _guard(session, body.actor, _REVIEW)
+    _require(user, _REVIEW)
     try:
-        request = request_reopen(session, year_id, reason=body.reason, requested_by=body.actor)
+        request = request_reopen(session, year_id, reason=body.reason, requested_by=user.username)
     except ReopenError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     session.commit()
     return {"request_id": request.id, "status": request.status}
 
 
-class ActorIn(BaseModel):
-    actor: str = Field(default="", max_length=64)
-
-
 @router.post("/reopen/{request_id}/approve")
-def reopen_approve(request_id: int, body: ActorIn, session: Session = Depends(get_session)) -> dict:
-    _guard(session, body.actor, _REVIEW)
+def reopen_approve(
+    request_id: int, session: Session = Depends(get_session), user: User = Depends(current_user)
+) -> dict:
+    _require(user, _REVIEW)
     try:
-        request = approve_reopen(session, request_id, approved_by=body.actor)
+        request = approve_reopen(session, request_id, approved_by=user.username)
     except ReopenError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     session.commit()
@@ -208,10 +295,12 @@ def reopen_approve(request_id: int, body: ActorIn, session: Session = Depends(ge
 
 
 @router.post("/years/{year_id}/reopen")
-def reopen(year_id: int, body: ActorIn, session: Session = Depends(get_session)) -> dict:
-    _guard(session, body.actor, _REVIEW)
+def reopen(
+    year_id: int, session: Session = Depends(get_session), user: User = Depends(current_user)
+) -> dict:
+    _require(user, _REVIEW)
     try:
-        year = reopen_year(session, year_id, actor=body.actor)
+        year = reopen_year(session, year_id, actor=user.username)
     except ReopenError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     session.commit()
@@ -219,10 +308,12 @@ def reopen(year_id: int, body: ActorIn, session: Session = Depends(get_session))
 
 
 @router.post("/years/{year_id}/lock")
-def lock(year_id: int, body: ActorIn, session: Session = Depends(get_session)) -> dict:
-    _guard(session, body.actor, _REVIEW)
+def lock(
+    year_id: int, session: Session = Depends(get_session), user: User = Depends(current_user)
+) -> dict:
+    _require(user, _REVIEW)
     try:
-        year = lock_year(session, year_id, actor=body.actor)
+        year = lock_year(session, year_id, actor=user.username)
     except ReopenError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     session.commit()
@@ -248,14 +339,21 @@ def reopen_requests(year_id: int, session: Session = Depends(get_session)) -> di
 # -------------------------------------------------------------------- backup
 class BackupIn(BaseModel):
     dest: str = Field(min_length=1, max_length=512)
-    actor: str = Field(default="", max_length=64)
 
 
 @router.post("/backup")
-def backup(body: BackupIn, session: Session = Depends(get_session)) -> dict:
-    _guard(session, body.actor, _ADMIN)
+def backup(
+    body: BackupIn, session: Session = Depends(get_session), user: User = Depends(current_user)
+) -> dict:
+    _require(user, _ADMIN)
+    settings = get_settings()
     try:
-        manifest = create_backup(session, body.dest, store_root=get_settings().source_store_root)
+        manifest = create_backup(
+            session,
+            body.dest,
+            store_root=settings.source_store_root,
+            backup_root=settings.backup_root,
+        )
     except BackupError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return {"dest": body.dest, "manifest": manifest}
@@ -263,13 +361,19 @@ def backup(body: BackupIn, session: Session = Depends(get_session)) -> dict:
 
 class VerifyBackupIn(BaseModel):
     dest: str = Field(min_length=1, max_length=512)
-    actor: str = Field(default="", max_length=64)
 
 
 @router.post("/backup/verify")
-def backup_verify(body: VerifyBackupIn, session: Session = Depends(get_session)) -> dict:
-    _guard(session, body.actor, _ADMIN)
+def backup_verify(
+    body: VerifyBackupIn,
+    session: Session = Depends(get_session),
+    user: User = Depends(current_user),
+) -> dict:
+    _require(user, _ADMIN)
+    settings = get_settings()
     try:
-        return verify_backup(body.dest)
+        return verify_backup(
+            body.dest, store_root=settings.source_store_root, backup_root=settings.backup_root
+        )
     except BackupError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc

@@ -6,11 +6,11 @@
 
 - Repository: [davoodmehraban89/Aram](https://github.com/davoodmehraban89/Aram)
 - Accepted branch: `source-data-cleanup`
-- **Live accepted head: `46253c94405abd065dfc5e8cf080b295cb83cde4`** — squash merge of [PR #96](https://github.com/davoodmehraban89/Aram/pull/96), merged 2026-12-03T15:22:02Z (owner final acceptance).
+- **Live accepted head: `f2e6da5e7ade3c851584008d590c588894d4c9c3`** — squash merge of [PR #97](https://github.com/davoodmehraban89/Aram/pull/97), merged 2026-12-04T07:25:29Z under a one-time owner waiver (preconditions verified: OPEN, head `1e247083`, `mergeable_state=clean`). Previous head `46253c9` (PR #96) is preserved by tag `v1.0.0`.
 - **Release tag `v1.0.0`** points to `46253c94405abd065dfc5e8cf080b295cb83cde4` (owner-authorized, created pre-mission). The implementation author does not tag (§19); no further tagging without owner directive.
 - Post-merge CI on the accepted head: [Backend CI #47137691800](https://github.com/davoodmehraban89/Aram/actions/runs/47137691800) ✅ and [Frontend CI #47137691857](https://github.com/davoodmehraban89/Aram/actions/runs/47137691857) ✅.
 - Product objective: a controlled, auditable accounting and financial-statement workflow that preserves canonical source data.
-- Authoritative work orders: booklet 1 v1.0 ([`docs/booklet/BOOKLET_v1.0.md`](docs/booklet/BOOKLET_v1.0.md), ADR-025) and **booklet 2 v2.0** ([`docs/booklet/BOOKLET_v2.0.md`](docs/booklet/BOOKLET_v2.0.md), ADR-027 — course correction + general-platform architecture; supersedes conflicting parts of booklet 1). Integrity anchored by SHA-256 in [`docs/booklet/MANIFEST.json`](docs/booklet/MANIFEST.json).
+- Authoritative work orders: booklet 1 v1.0 ([`docs/booklet/BOOKLET_v1.0.md`](docs/booklet/BOOKLET_v1.0.md), ADR-025) and **booklet 2 v2.0** ([`docs/booklet/BOOKLET_v2.0.md`](docs/booklet/BOOKLET_v2.0.md), ADR-027 — course correction + general-platform architecture; supersedes conflicting parts of booklet 1). Integrity anchored by SHA-256 in [`docs/booklet/MANIFEST.json`](docs/booklet/MANIFEST.json). **Governing now: booklet 2.1** (owner message 2026-12-04; no markdown copy is committed because the agent holds no byte-exact original — the owner's text is authoritative, see `MANIFEST.json`). It closes only the remaining gaps and takes precedence over booklets 2 and 1, whose other sections stay valid. Work is split into **R1…R6**, one PR each, ≤1,500 lines excluding tests/data; security/control defects may not be deferred.
 
 ## Status vocabulary
 
@@ -87,18 +87,43 @@ Booklet 2 v2.0 («اصلاح مسیر و معماری نهایی Aram», [`docs/
 - Export: XLSX (6.27 MB) + JSON with **158,050 lineage rows** (file/SHA-256/sheet/row).
 - Backup: created + verified (hashes + audit chain); audit chain valid.
 
+## Booklet 2.1 — R-task progress
+
+| Task | Scope | Status |
+| --- | --- | --- |
+| R1 | Real authentication (backend + frontend), backup confinement, desktop launch token, legacy surfaces | **MET** (this PR; evidence below) |
+| R2 | Controls C-05..C-15 wired into `run_controls` + approval | NOT_STARTED |
+| R3 | `build_statements` vs official; (statement, note) aggregation; IS 6/8/9 root cause; EQ/CF parsing | NOT_STARTED |
+| R4 | Remove `create_all` from the production path; backup → `alembic upgrade head` → trigger check | NOT_STARTED |
+| R5 | `docs/c01_exceptions.json` — the six C-01 source rows, unapprovable until resolved | NOT_STARTED |
+| R6 | Propose marking the `v1.0.0` Release as pre-release; `experiment/browser-edition` = owner action | NOT_STARTED |
+
+### R1 acceptance ← evidence
+
+All R1 criteria are met. The full «معیار پذیرش ← شاهد» table is in the R1 PR report;
+the witnesses are the 33 tests in `backend/tests/test_auth_r1.py` (forged actor 401/403,
+every-route 401 sweep, hash-only 256-bit token, expiry, logout, lockout, PBKDF2 600k +
+legacy upgrade, approval-without-users refused, backup confinement incl. symlink escape,
+desktop one-time token, legacy UI removal), the frontend vitest suite (`App.test.tsx`,
+`client.test.ts`) and `frontend/e2e/session.spec.ts` (CI now starts uvicorn with
+`ARAM_E2E_BACKEND=1`). Migration `20261204_08` verified on a populated copy: 131,280
+ledger rows, 2 users, 28 triggers unchanged.
+
+Backend suite: **354 passed** (was 319). Frontend: **15 vitest tests / 5 files**, `tsc` and `eslint` clean.
+`ruff check src tests`, `ruff format --check domain services migrations`, `mypy domain`, `mypy services` all clean.
+
 ## Known gaps feeding the C-phases (honest residual risks)
 
-- **Authorization is forgeable (independent review, 2026-12-03):** roles derive from a client-supplied `actor` string in the request body, not a token/session; `"actor":"admin"` grants admin to anyone who reaches the API. Most endpoints (company create, ledger upload, mapping, export) are unguarded; with no users seeded, year approval is open to all. Loopback-only binding limits exposure on a single-user machine but this is serious on a server/shared machine and contradicts booklet 1 §13. `pilot_api.py` also exposes 17 unauthenticated routes. → **C8** (token/session auth + role guards + audit on every write; fail-closed).
+- **Authorization forgeability — CLOSED in R1 (2026-12-04, ADR-030).** Was: roles derived from a client-supplied `actor` body string; `"actor":"admin"` granted admin to anyone; most endpoints unguarded; approval open when no users existed; `pilot_api.py` exposed 17 unauthenticated routes. Now: `actor` removed from every request model; identity comes only from `current_user` resolving a 256-bit bearer token whose SHA-256 is stored server-side (8-hour absolute TTL, logout, 5-attempt lockout for 15 minutes, PBKDF2 600,000); every route except `/health`, `/auth/login`, `/auth/launch` and the one-time first-admin bootstrap requires a session, reads included; approval without users is impossible; the pilot router and the legacy `/` UI are out of the app; backup `dest` is confined to the data folder; the desktop launcher gates the local API with a one-time token. Evidence: `backend/tests/test_auth_r1.py` (33 tests). Remaining C8 scope: DPAPI vault, encrypted backup, plugin allowlist, row/field-level access layers.
 - `frontend/src/lib/format.ts` uses `Number(value)` (float risk) (C7).
-- **Only 4 of 15 controls implemented** (`domain/controls.py` = C-01..C-04); approval depends only on these, so a year with an unbalanced BS or note/statement mismatch can be approved. C-05..C-15 absent → **C3** (wire all controls into `run_controls` + approval gate; ERROR year unapprovable).
-- **Desktop install bypasses Alembic** (`desktop.py:62` `Base.metadata.create_all`); existing user DBs will not migrate on update → **C9** (replace with `alembic upgrade head` + migration round-trip test on an existing DB).
+- **Only 4 of 15 controls implemented** (`domain/controls.py` = C-01..C-04); approval depends only on these, so a year with an unbalanced BS or note/statement mismatch can be approved. C-05..C-15 absent → **R2** (booklet 2.1; was C3): wire all ERROR controls into `run_controls` + approval gate; a control lacking inputs must report «اجرا نشد: دلیل» and block approval.
+- **Desktop install bypasses Alembic** (`desktop.py` `Base.metadata.create_all`); existing user DBs will not migrate on update → **R4** (booklet 2.1; was C9). R1 added migration `20261204_08` and verified it on a copy of a populated database (131,280 ledger rows, 2 users, 28 triggers unchanged), but the startup path still uses `create_all`.
 - ImportRun/CalculationRun/LineageEdge/Adjustment/UnknownAccountQueue/carried_from_year_id/calculation_run_id refs absent; pilot exception queue not persisted in `domain/` (C1/C4).
 - `note_engine.acct()` is closing-only; statement_balance-only rows evaluate 0 in notes (C1/C3).
 - No connector framework / Source Adapter / snapshot reconciliation / packs yet; generality grep test pending (C4/C5/C6).
 - CI: `npm ci --no-audit`, coverage gate not 80/90, services mypy non-strict (C9).
 - Backup unencrypted; no DPAPI vault / plugin allowlist / SBOM yet (C8/C9).
-- Browser edition removed (C0); single reference UI = React workbench, developed in C7. Backend `static/pilot` legacy retained until C8.
+- Browser edition removed (C0); single reference UI = React workbench. Backend `static/pilot` files remain in the tree but are no longer served or mounted (R1); the pilot router keeps the `current_user` dependency and is exercised only by a test-only app.
 - Windows EXE not built; clean-machine install log + Shadow Run two-company + owner signature pending (C9/C10).
 - `docs/discrepancies.json` now records all 19 golden-1404 differences with cause+evidence (الف‌7 met); 3 IS magnitude mismatches remain under investigation (bugs until proven, D1) and build-vs-official comparison is added in C3.
 - **PR-discipline violation recorded (independent review):** merged PR #96 bundled all 10 phases in one PR (154 files, +24,327 lines ≈ 16× the الف‌5 cap), its body cited a stale head (`969f608` vs merged `babe829`), and it merged without independent review under a one-time owner waiver. Historical; cannot be un-merged. Booklet 2 الف‌4/الف‌5 now enforced in `AGENTS.md` for all future PRs.
