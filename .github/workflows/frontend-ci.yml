@@ -31,12 +31,19 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Install
         run: npm ci --no-audit --no-fund
+      - name: Dependency audit (prod deps, gate)
+        # Gate: production dependencies must be free of moderate+ advisories.
+        # The dev/test chain currently carries known advisories (vitest 2.x →
+        # tinypool/vite-node/@vitest/mocker, vite, esbuild — all dev-only,
+        # none shipped); clearing them needs a vitest/vite major upgrade, a
+        # separate focused task per AGENTS.md (recorded in PROJECT_LOG.md).
+        run: npm audit --omit=dev --audit-level=moderate
       - name: ESLint
         run: npm run lint
       - name: TypeScript
         run: npm run typecheck
-      - name: Unit tests (vitest)
-        run: npm test
+      - name: Unit tests + coverage gate (vitest)
+        run: npm run test:coverage
       - name: Build
         run: npm run build
 
