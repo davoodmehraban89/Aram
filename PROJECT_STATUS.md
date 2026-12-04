@@ -95,10 +95,10 @@ Booklet 2 v2.0 («اصلاح مسیر و معماری نهایی Aram», [`docs/
 | --- | --- | --- |
 | R1 | Real authentication (backend + frontend), backup confinement, desktop launch token, legacy surfaces | **MET** — PR #98 squash-merged 2026-12-04T09:38:06Z → `07a8ae0e` |
 | R2 | Controls C-05..C-15 wired into `run_controls` + approval | **MET** — PR #100 squash-merged 2026-12-04T10:40:42Z → `a8ba20c1` |
-| R3 | `build_statements` vs official; (statement, note) aggregation; IS 6/8/9 root cause; EQ/CF parsing | **PARTIAL** (this PR) — BS 16/16 met; IS 6/6 **not met**, blocked by source data (evidence below) |
-| R4 | Remove `create_all` from the production path; backup → `alembic upgrade head` → trigger check | **MET** (this PR) — Alembic-only init + restore flow; ADR-035; 20 tests |
-| R5 | `docs/c01_exceptions.json` — the six C-01 source rows, unapprovable until resolved | **MET** (this PR) — registry of 6 rows / 3 offsetting pairs, status UNAPPROVABLE; 6 integrity tests |
-| R6 | Propose marking the `v1.0.0` Release as pre-release; `experiment/browser-edition` = owner action | **MET** (this PR) — proposal + C10 checklist in `docs/release/RELEASE_CHECKLIST_v1.0.0.md`; marking/tagging/branch remain owner actions |
+| R3 | `build_statements` vs official; (statement, note) aggregation; IS 6/8/9 root cause; EQ/CF parsing | **PARTIAL** — PR #101 squash-merged 2026-12-04T11:50:09Z → `0578ea5c`; BS 16/16 MET, IS 6/6 source-data-blocked → owner escalation (retroactive T1 PASS) |
+| R4 | Remove `create_all` from the production path; backup → `alembic upgrade head` → trigger check | **MET** — PR #117 squash-merged 2026-12-04T15:26:12Z → `bf257241`; Alembic-only init + restore flow; ADR-035; 20 tests |
+| R5 | `docs/c01_exceptions.json` — the six C-01 source rows, unapprovable until resolved | **MET** — PR #118 squash-merged 2026-12-04T15:43:20Z → `f8c88773`; registry of 6 rows / 3 offsetting pairs, UNAPPROVABLE; 6 integrity tests |
+| R6 | Propose marking the `v1.0.0` Release as pre-release; `experiment/browser-edition` = owner action | **MET** — PR #119 squash-merged 2026-12-04T15:50:49Z → `88fdefb7`; proposal + C10 checklist in `docs/release/RELEASE_CHECKLIST_v1.0.0.md`; marking/tagging/branch remain owner actions |
 
 ### R1 acceptance ← evidence
 
