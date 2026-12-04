@@ -25,9 +25,10 @@ from aram_backend.admin_api import public_router as auth_router
 from aram_backend.admin_api import router as admin_router
 from aram_backend.auth import LaunchGuard
 from aram_backend.config import get_settings
-from aram_backend.database import Base, build_engine, ensure_triggers
+from aram_backend.database import build_engine, ensure_triggers
 from aram_backend.models import FiscalYearStatus, StatementType  # noqa: F401 (register mappers)
 from aram_backend.schemas import HealthResponse
+from aram_backend.services.schema import require_triggers, upgrade_to_head
 from aram_backend.statement_api import router as statement_router
 
 
@@ -57,14 +58,24 @@ def _bundled_frontend() -> Path | None:
 
 
 def initialize_database(data_dir: Path) -> None:
-    """Create the schema + triggers idempotently for a fresh local install."""
+    """Bring the local database to the current schema via Alembic (R4).
+
+    Replaces the old ``Base.metadata.create_all`` production path: an existing
+    install is *migrated* on update (``alembic upgrade head``) rather than left
+    on a stale schema. Fresh, versioned, and legacy ``create_all`` databases all
+    converge to head (ADR-035). The D-07 trigger set is re-installed and then
+    verified before the app serves — a missing trigger is a hard failure.
+    """
     data_dir.mkdir(parents=True, exist_ok=True)
     (data_dir / "source_store").mkdir(exist_ok=True)
-    db_path = data_dir / "aram.db"
-    engine = build_engine(f"sqlite:///{db_path}")
-    Base.metadata.create_all(engine)
-    ensure_triggers(engine)
-    engine.dispose()
+    db_url = f"sqlite:///{data_dir / 'aram.db'}"
+    upgrade_to_head(db_url)
+    engine = build_engine(db_url)
+    try:
+        ensure_triggers(engine)
+        require_triggers(engine)
+    finally:
+        engine.dispose()
 
 
 def create_desktop_app() -> FastAPI:

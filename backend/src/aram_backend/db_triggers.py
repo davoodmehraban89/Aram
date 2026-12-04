@@ -245,4 +245,43 @@ def install_on_engine(engine: Engine) -> None:
         install_triggers(conn)
 
 
-__all__ = ["install_triggers", "install_on_engine"]
+def expected_trigger_names() -> frozenset[str]:
+    """The full D-07 trigger set, identical on SQLite and PostgreSQL (R4).
+
+    Used by the post-migration trigger check: a restored or upgraded database
+    must carry every one of these before it is served (booklet 2.1 R4).
+    """
+    names = {
+        f"aram_lock_{table}_{op}"
+        for table in _YEAR_TABLES
+        for op in ("insert", "update", "delete")
+    }
+    names |= {
+        "aram_audit_update",
+        "aram_audit_delete",
+        "aram_fiscal_year_transition",
+        "aram_fiscal_year_no_delete",
+    }
+    return frozenset(names)
+
+
+def installed_trigger_names(engine: Engine) -> frozenset[str]:
+    """Trigger names actually present in the database, per dialect (R4)."""
+    with engine.connect() as conn:
+        if conn.dialect.name == "sqlite":
+            rows = conn.execute(
+                text("SELECT name FROM sqlite_master WHERE type='trigger'")
+            ).all()
+        else:
+            rows = conn.execute(
+                text("SELECT tgname FROM pg_trigger WHERE NOT tgisinternal")
+            ).all()
+    return frozenset(row[0] for row in rows)
+
+
+__all__ = [
+    "install_triggers",
+    "install_on_engine",
+    "expected_trigger_names",
+    "installed_trigger_names",
+]

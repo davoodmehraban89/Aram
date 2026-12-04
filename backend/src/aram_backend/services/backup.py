@@ -184,4 +184,70 @@ def verify_backup(
     }
 
 
-__all__ = ["BackupError", "allowed_backup_root", "confine_dest", "create_backup", "verify_backup"]
+def restore_backup(
+    backup_dir: str | Path,
+    *,
+    data_dir: str | Path,
+    store_root: str | Path | None = None,
+    backup_root: str | Path | None = None,
+) -> dict[str, Any]:
+    """Restore a verified backup, then migrate it to head and check triggers (R4).
+
+    Flow (booklet 2.1 R4): ``verify_backup`` (hashes + audit chain) → copy the
+    snapshot into ``data_dir`` → ``alembic upgrade head`` → re-install and verify
+    the D-07 trigger set. A restored install is never served on a stale schema.
+
+    Fail-safe: refuses to clobber an existing database or a non-empty store, and
+    confines the backup read to the allowed data folder when ``store_root`` is
+    given. The caller stops the app before restoring over a live data directory.
+    """
+    # Import here to avoid a cycle: schema -> database -> config, and backup is
+    # imported by admin_api at module load.
+    from aram_backend.database import build_engine, ensure_triggers
+    from aram_backend.services.schema import require_triggers, upgrade_to_head
+
+    if store_root is not None or backup_root:
+        backup_dir = confine_dest(backup_dir, store_root=store_root or "", backup_root=backup_root)
+    else:
+        backup_dir = Path(backup_dir)
+    report = verify_backup(backup_dir)
+
+    data_dir = Path(data_dir)
+    db_dest = data_dir / "aram.db"
+    store_dest = data_dir / "source_store"
+    if db_dest.exists():
+        raise BackupError(f"restore target '{db_dest}' already exists; refusing to overwrite")
+    if store_dest.exists() and any(store_dest.iterdir()):
+        raise BackupError(f"restore store '{store_dest}' is not empty")
+    data_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(backup_dir / "aram.db", db_dest)
+    store_src = backup_dir / "source_store"
+    if store_src.exists():
+        shutil.copytree(store_src, store_dest, dirs_exist_ok=True)
+    else:
+        store_dest.mkdir(parents=True, exist_ok=True)
+
+    db_url = f"sqlite:///{db_dest}"
+    revision = upgrade_to_head(db_url)
+    engine = build_engine(db_url)
+    try:
+        ensure_triggers(engine)
+        require_triggers(engine)
+    finally:
+        engine.dispose()
+    return {
+        **report,
+        "restored_to": str(db_dest),
+        "schema_revision": revision,
+        "triggers_ok": True,
+    }
+
+
+__all__ = [
+    "BackupError",
+    "allowed_backup_root",
+    "confine_dest",
+    "create_backup",
+    "verify_backup",
+    "restore_backup",
+]

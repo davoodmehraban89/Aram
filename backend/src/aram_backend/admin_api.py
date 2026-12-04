@@ -26,7 +26,14 @@ from aram_backend.config import get_settings
 from aram_backend.database import get_session
 from aram_backend.models import AuditEntry, User, UserRole
 from aram_backend.services.audit import verify_chain
-from aram_backend.services.backup import BackupError, create_backup, verify_backup
+from aram_backend.services.backup import (
+    BackupError,
+    allowed_backup_root,
+    confine_dest,
+    create_backup,
+    restore_backup,
+    verify_backup,
+)
 from aram_backend.services.reopen import (
     ReopenError,
     approve_reopen,
@@ -374,6 +381,44 @@ def backup_verify(
     try:
         return verify_backup(
             body.dest, store_root=settings.source_store_root, backup_root=settings.backup_root
+        )
+    except BackupError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+class RestoreBackupIn(BaseModel):
+    dest: str = Field(min_length=1, max_length=512)
+    target: str = Field(default="restored", min_length=1, max_length=128)
+
+
+@router.post("/backup/restore")
+def backup_restore(
+    body: RestoreBackupIn,
+    session: Session = Depends(get_session),
+    user: User = Depends(current_user),
+) -> dict:
+    """Restore a verified backup, then migrate to head + check triggers (R4).
+
+    The snapshot is restored into a fresh ``target`` subdirectory of the allowed
+    data root (never over the live database); the operator then points the app at
+    it. ``target`` is confined to the data folder. Admin only.
+    """
+    _require(user, _ADMIN)
+    settings = get_settings()
+    root = allowed_backup_root(settings.source_store_root, settings.backup_root)
+    try:
+        data_dir = confine_dest(body.target, store_root=settings.source_store_root,
+                                backup_root=settings.backup_root)
+    except BackupError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if data_dir == root:
+        raise HTTPException(status_code=422, detail="restore target must be a subdirectory")
+    try:
+        return restore_backup(
+            body.dest,
+            data_dir=data_dir,
+            store_root=settings.source_store_root,
+            backup_root=settings.backup_root,
         )
     except BackupError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
