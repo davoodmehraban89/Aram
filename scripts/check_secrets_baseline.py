@@ -11,8 +11,14 @@ produces churn. Line-number drift is deliberately ignored.
 False positives in *new* code are escaped inline with the native detect-secrets
 marker:  # pragma: allowlist secret   (or: # pragma: allowlist nextline secret)
 
+The baseline file excludes itself from the scan (`--exclude-files`): its
+`hashed_secret` values and `"hashed_secret":` keys are, by construction,
+secret-shaped, so scanning it would report 22 self-referential findings the
+moment the file becomes tracked. The baseline is a reviewed collection of
+findings, not new leakage.
+
 After an intentional, reviewed change to what is allowed, regenerate:
-    detect-secrets scan > .secrets.baseline
+    detect-secrets scan --exclude-files '^\\.secrets\\.baseline$' > .secrets.baseline
 and review the diff before committing (never blanket-regenerate to silence
 a real secret).
 
@@ -33,6 +39,9 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 BASELINE = ROOT / ".secrets.baseline"
+# The baseline must not be scanned as a normal file: its hashed_secret values
+# and keys are secret-shaped by construction (see module docstring).
+BASELINE_EXCLUDE = r"^\.secrets\.baseline$"
 
 
 def _triples(results: dict[str, Any]) -> set[tuple[str, str, str]]:
@@ -47,7 +56,8 @@ def main() -> int:
     if not BASELINE.exists():
         print(
             "ERROR: .secrets.baseline is missing.\n"
-            "Generate it with: detect-secrets scan > .secrets.baseline\n"
+            "Generate it with: detect-secrets scan "
+            "--exclude-files '^\\.secrets\\.baseline$' > .secrets.baseline\n"
             "and commit the reviewed baseline.",
             file=sys.stderr,
         )
@@ -60,7 +70,7 @@ def main() -> int:
 
     try:
         scan = subprocess.run(
-            ["detect-secrets", "scan"],
+            ["detect-secrets", "scan", "--exclude-files", BASELINE_EXCLUDE],
             cwd=ROOT,
             capture_output=True,
             text=True,
