@@ -60,6 +60,7 @@ def load_rows(session: Session, year_id: int) -> list[BalanceRow]:
             debit=b.debit,
             credit=b.credit,
             closing=b.closing,
+            statement_balance=b.statement_balance,
         )
         for b in balances
     ]
@@ -138,9 +139,11 @@ def _signed_account_totals(
             sign = Decimal(policy.get(section, 1))
             key = f"{statement}:{note.note_number}"
             bucket = totals.setdefault(key, {"opening": _ZERO, "changes": _ZERO, "closing": _ZERO})
+            # Same rule as build_statements: a reclassified row's presentation
+            # figure is authoritative and already signed (ADR-013/018).
             bucket["opening"] += row.opening * sign
             bucket["changes"] += (row.debit - row.credit) * sign
-            bucket["closing"] += row.closing * sign
+            bucket["closing"] += row.display(sign)
             sections[key] = section
     return totals, sections
 

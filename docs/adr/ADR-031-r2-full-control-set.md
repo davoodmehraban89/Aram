@@ -52,7 +52,20 @@ hash to prove what was committed to. This reverses the earlier
 "blocked approval writes no audit" expectation; the old test was updated, not
 deleted.
 
-## Decision 5 — the API must be able to reach an approvable year
+## Decision 5 — controls and the engine must read the same figure
+
+`build_statements` treats a reclassified row's `statement_balance` as authoritative
+and already presentation-signed, falling back to `sign × closing` otherwise
+(ADR-013/018). The first R2 context builder used raw `closing`, which would have
+made C-06/C-07 compare two different rules and invent differences on exactly those
+rows. `BalanceRow` now carries `statement_balance` and a single `display(sign)`
+method implementing that rule, and the context uses it. C-01/C-02 still audit the
+raw debit/credit columns, because that is what they are for.
+
+Witness: `TestReclassifiedRowsAgreeWithTheEngine` — the engine's line total, the
+context's note total and its line total are all 777 on a row whose CLOSING is 0.
+
+## Decision 6 — the API must be able to reach an approvable year
 
 Requiring C-05 without a way to load a prior year would make approval impossible
 forever. `POST /companies/{company_id}/years` adds a fiscal year to an existing

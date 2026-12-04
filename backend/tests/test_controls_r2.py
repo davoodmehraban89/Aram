@@ -30,7 +30,7 @@ from aram_backend.domain.controls import (
 )
 from aram_backend.services.approval import approve_year
 from aram_backend.services.control_context import build_control_context
-from test_approval_gate import _balanced
+from test_approval_gate import _balanced, _carry
 from test_statement_build import _setup
 
 D = Decimal
@@ -346,3 +346,49 @@ class TestCompleteYearThroughApi:
             },
         )
         assert bad.status_code == 422
+
+
+class TestReclassifiedRowsAgreeWithTheEngine:
+    """C-06/C-07 must use the same figure `build_statements` uses.
+
+    A reclassified source row carries only `statement_balance` (already
+    presentation-signed) and leaves CLOSING empty. Using raw closing in the
+    control context would compare two different rules and invent a difference.
+    """
+
+    def test_display_prefers_the_pre_signed_statement_balance(self):
+        row = BalanceRow(1, "148348", D(0), D(0), D(0), D(0), statement_balance=D(-250))
+        assert row.display(D(1)) == D(-250)
+        assert row.display(D(-1)) == D(-250)
+
+    def test_display_signs_ordinary_closing(self):
+        row = BalanceRow(1, "241001", D(0), D(0), D(60), D(-60))
+        assert row.display(D(-1)) == D(60)
+
+    def test_context_and_engine_agree_on_a_reclassified_row(self, session):
+        from sqlalchemy import select
+
+        from aram_backend.models import LedgerBalance, StatementLine
+        from aram_backend.services.statement_build import build_statements
+        from test_statement_build import _map, _note, _setup
+
+        year, source = _setup(session)
+        _carry(session, year, source, "148348", D(0), D(0), 3)
+        row = session.scalar(
+            select(LedgerBalance).where(
+                LedgerBalance.year_id == year.id, LedgerBalance.account_full_code == "148348"
+            )
+        )
+        row.statement_balance = D(777)
+        note = _note(session, year, "6", "نقد", "BS", "Assets")
+        _map(session, year, "148348", note)
+        session.flush()
+        build_statements(session, year.id)
+        session.flush()
+
+        line = session.scalar(select(StatementLine).where(StatementLine.target_note_id == note.id))
+        ctx = build_control_context(session, year.id)
+        assert line.mapped_total == D(777)
+        assert ctx.note_totals["BS:6"] == D(777)
+        assert ctx.line_totals["BS:6"] == D(777)
+        assert check_c07(ctx.note_totals, ctx.line_totals).passed

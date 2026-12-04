@@ -21,7 +21,13 @@ _ZERO = Decimal(0)
 
 @dataclass(frozen=True)
 class BalanceRow:
-    """One ledger balance row (all amounts exact Decimal rial)."""
+    """One ledger balance row (all amounts exact Decimal rial).
+
+    ``statement_balance`` is the reclassified presentation figure some source rows
+    carry instead of CLOSING. It is already presentation-signed, so controls that
+    feed statement comparisons must use it exactly as ``build_statements`` does
+    (ADR-013/018); C-01/C-02 still audit the raw debit/credit columns.
+    """
 
     row_number: int
     account_code: str
@@ -29,6 +35,13 @@ class BalanceRow:
     debit: Decimal
     credit: Decimal
     closing: Decimal
+    statement_balance: Decimal | None = None
+
+    def display(self, sign: Decimal) -> Decimal:
+        """The figure a statement line would show for this row under ``sign``."""
+        if self.statement_balance is not None:
+            return self.statement_balance
+        return self.closing * sign
 
 
 @dataclass(frozen=True)
