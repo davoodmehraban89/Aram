@@ -41,19 +41,19 @@ export default defineConfig({
       ],
       reporter: ['text', 'html'],
       // Regression-prevention gate (mirrors the Backend CI coverage gate).
-      // Re-based for the vitest 2→5 / @vitest/coverage-v8 2→5 upgrade: the v8
-      // provider in vitest 5 counts branch/function points natively (including
-      // branches inside uncovered functions), so the SAME code measures
-      // statements 34.03 / branches 28.35 / functions 27.00 / lines 34.18
-      // (vs the vitest-2 remapped 33.97 / 72.97 / 42.85 / 33.97). This is a
-      // measurement-method change, not a coverage regression. Thresholds sit
-      // just under the new measured baseline; raising them toward the C9 80/90
-      // target is the separate F1 test-growing task — never auto-updated.
+      // F1 test-growing pass (2026-12-04): added unit suites for every previously
+      // uncovered component (AdminPanel, LedgerUpload, LoginPanel, MappingPanel,
+      // NotesManager, StatementView, ApprovalPanel approve flow, CompanySetup
+      // errors) plus full api-client/session coverage. Measured baseline under
+      // the vitest-5 v8 method is now statements 97.88 / branches 87.62 /
+      // functions 95.62 / lines 98.58 (81 tests). Thresholds are raised to sit
+      // just under that baseline so any regression fails CI; they are never
+      // auto-updated. (The vitest-2→5 re-base history is recorded in ADR-036.)
       thresholds: {
-        lines: 30,
-        statements: 30,
-        branches: 25,
-        functions: 25,
+        lines: 95,
+        statements: 95,
+        branches: 85,
+        functions: 90,
         autoUpdate: false,
       },
     },
