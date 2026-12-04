@@ -98,7 +98,7 @@ Booklet 2 v2.0 («اصلاح مسیر و معماری نهایی Aram», [`docs/
 | R3 | `build_statements` vs official; (statement, note) aggregation; IS 6/8/9 root cause; EQ/CF parsing | **PARTIAL** (this PR) — BS 16/16 met; IS 6/6 **not met**, blocked by source data (evidence below) |
 | R4 | Remove `create_all` from the production path; backup → `alembic upgrade head` → trigger check | **MET** (this PR) — Alembic-only init + restore flow; ADR-035; 20 tests |
 | R5 | `docs/c01_exceptions.json` — the six C-01 source rows, unapprovable until resolved | **MET** (this PR) — registry of 6 rows / 3 offsetting pairs, status UNAPPROVABLE; 6 integrity tests |
-| R6 | Propose marking the `v1.0.0` Release as pre-release; `experiment/browser-edition` = owner action | NOT_STARTED |
+| R6 | Propose marking the `v1.0.0` Release as pre-release; `experiment/browser-edition` = owner action | **MET** (this PR) — proposal + C10 checklist in `docs/release/RELEASE_CHECKLIST_v1.0.0.md`; marking/tagging/branch remain owner actions |
 
 ### R1 acceptance ← evidence
 
@@ -195,7 +195,7 @@ non-statement rows (BS 6/16 → 16/16), and per-row note assignment was lost (mi
 
 ## Release procedure (owner)
 
-The implementation author does **not** merge or tag (§19 / booklet 2 §16). Tag `v1.0.0` already exists on `46253c9` (owner-authorized pre-mission). After C0…C9 acceptance, prepare the release checklist here (owner tags, retained artifact, clean-machine offline install log, SBOM/signing); final acceptance is **C10**: Shadow Run on a real period of two companies + owner signature (booklet 2 §15). Do not tag. Git-history rewrite / large-file external migration stays BLOCKED absent an explicit owner directive (C9).
+The implementation author does **not** merge or tag (§19 / booklet 2 §16). Tag `v1.0.0` already exists on `46253c9` (owner-authorized pre-mission). After C0…C9 acceptance, prepare the release checklist here (owner tags, retained artifact, clean-machine offline install log, SBOM/signing); final acceptance is **C10**: Shadow Run on a real period of two companies + owner signature (booklet 2 §15). Do not tag. **R6 prepared the proposal + checklist: [`docs/release/RELEASE_CHECKLIST_v1.0.0.md`](docs/release/RELEASE_CHECKLIST_v1.0.0.md)** — verified live that `v1.0.0` is an annotated tag → `46253c9` with **no Release object**, and `experiment/browser-edition` is absent; marking pre-release, publishing, and the preservation branch are owner actions. Git-history rewrite / large-file external migration stays BLOCKED absent an explicit owner directive (C9).
 
 ## Control documents
 
