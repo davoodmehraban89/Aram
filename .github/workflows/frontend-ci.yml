@@ -70,9 +70,12 @@ jobs:
       - name: Start backend
         working-directory: backend
         run: |
-          mkdir -p "$RUNNER_TEMP/aram-e2e"
-          ARAM_DATABASE_URL="sqlite:///$RUNNER_TEMP/aram-e2e/e2e.db" \
-          ARAM_SOURCE_STORE_ROOT="$RUNNER_TEMP/aram-e2e/store" \
+          mkdir -p "$RUNNER_TEMP/aram-e2e/store"
+          export ARAM_DATABASE_URL="sqlite:///$RUNNER_TEMP/aram-e2e/e2e.db"
+          export ARAM_SOURCE_STORE_ROOT="$RUNNER_TEMP/aram-e2e/store"
+          # The dev app does not create the schema (R4 owns startup migrations),
+          # so the throwaway e2e database is migrated explicitly first.
+          python -m alembic upgrade head
           nohup python -m uvicorn aram_backend.main:app --host 127.0.0.1 --port 8000 \
             > "$RUNNER_TEMP/aram-e2e/backend.log" 2>&1 &
           for i in $(seq 1 60); do
