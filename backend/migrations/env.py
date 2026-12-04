@@ -10,7 +10,11 @@ from aram_backend import models  # noqa: F401
 config = context.config
 if config.config_file_name:
     fileConfig(config.config_file_name)
-config.set_main_option("sqlalchemy.url", get_settings().database_url)
+# R4: a programmatic caller (desktop init, backup restore) passes the exact
+# target URL via config.attributes; otherwise fall back to the ambient settings
+# (the CI path, where ARAM_DATABASE_URL is set). No behavior change for CI.
+_url = config.attributes.get("database_url") or get_settings().database_url
+config.set_main_option("sqlalchemy.url", _url)
 target_metadata = Base.metadata
 
 
