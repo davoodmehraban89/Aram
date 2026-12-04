@@ -1,16 +1,20 @@
 #!/usr/bin/env python3
-"""Phase 9 user-acceptance test against the real 1404 ledger (booklet §15/§18).
+"""C10 Shadow Run / user-acceptance test against the real 1404 ledger (booklet §15/§18).
 
 Exercises the full persistent pipeline end-to-end on canonical source data and
-records reviewable evidence:
+records reviewable evidence. This is the single-company C10 Shadow Run: the
+repository holds only one company's ledgers, so the two-company C10 gate and the
+owner signature remain open (see docs/forensics/ and RELEASE_CHECKLIST_v1.0.0.md).
 
-  1. Initialize a fresh local SQLite DB (schema + D-07 triggers).
+  1. Initialize a fresh local SQLite DB via the R4 production path
+     (alembic upgrade head + D-07 trigger check, ADR-035 — not create_all).
   2. Register + tolerant-import source_1404.xlsx (raw rows preserved).
   3. Auto-map accounts to their embedded note numbers (source column یادداشت کل).
   4. Build BS/IS/CF/EQ from the persisted ledger + mappings.
   5. Reconcile the built balance sheet against the official workbook (golden).
   6. Run the approval controls (the gate blocks while accounts are unmapped).
   7. Export XLSX + JSON; create + verify a backup; verify the audit chain.
+  8. Restore the backup (R4: verify -> copy -> migrate -> trigger check).
 
 Writes a JSON report (path printed) and a human summary. Read-only on source data;
 the report is evidence, not a committed financial artifact. No network.
@@ -32,7 +36,7 @@ sys.path.insert(0, str(ROOT / "backend" / "src"))
 
 from openpyxl import load_workbook  # noqa: E402
 
-from aram_backend.database import Base, build_engine, ensure_triggers  # noqa: E402
+from aram_backend.database import build_engine, ensure_triggers  # noqa: E402
 from aram_backend.domain.hierarchy import canonical_full_code, ledger_to_pilot  # noqa: E402
 from aram_backend.domain.normalization import normalize_fa  # noqa: E402
 from aram_backend.ingestion import register_source_document  # noqa: E402
@@ -45,8 +49,9 @@ from aram_backend.models import (  # noqa: E402
 )
 from aram_backend.services.approval import approve_year  # noqa: E402
 from aram_backend.services.audit import verify_chain  # noqa: E402
-from aram_backend.services.backup import create_backup, verify_backup  # noqa: E402
+from aram_backend.services.backup import create_backup, restore_backup, verify_backup  # noqa: E402
 from aram_backend.services.golden import compare_year  # noqa: E402
+from aram_backend.services.schema import require_triggers, upgrade_to_head  # noqa: E402
 from aram_backend.services.ledger_import import import_ledger_balances  # noqa: E402
 from aram_backend.services.source_store import SourceStore  # noqa: E402
 from aram_backend.services.statement_build import build_statements  # noqa: E402
@@ -117,9 +122,14 @@ def main() -> None:
     source_path = ROOT / "data" / "source_ledgers" / f"source_{year}.xlsx"
     official_path = ROOT / "data" / "official_statements" / f"financial_{year}.xlsx"
 
-    engine = build_engine(f"sqlite:///{out / 'uat.db'}")
-    Base.metadata.create_all(engine)
+    # R4 / ADR-035 production schema path: alembic upgrade head + trigger check.
+    # The UAT now exercises the same path the desktop app uses (not create_all),
+    # so it is a faithful C10 Shadow Run of the production initialization.
+    db_url = f"sqlite:///{out / 'uat.db'}"
+    upgrade_to_head(db_url)
+    engine = build_engine(db_url)
     ensure_triggers(engine)
+    require_triggers(engine)
     factory = sessionmaker(bind=engine, expire_on_commit=False)
     store = SourceStore(str(out / "source_store"))
 
@@ -207,6 +217,16 @@ def main() -> None:
         verified = verify_backup(backup_dir)
         report["backup"] = {"chain_valid": manifest["audit_chain_valid"], "verified": verified["valid"]}
         report["audit_chain_valid"] = verify_chain(session)
+
+        # R4 restore: verify -> copy -> alembic upgrade head -> trigger check.
+        # Completes the C10 pipeline (import -> map -> build -> controls ->
+        # approval gate -> export -> backup -> verify -> restore).
+        restored = restore_backup(backup_dir, data_dir=out / "restored", store_root=out / "source_store")
+        report["restore"] = {
+            "schema_revision": restored["schema_revision"],
+            "triggers_ok": restored["triggers_ok"],
+            "valid": restored["valid"],
+        }
 
     engine.dispose()
     (out / "uat_report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
