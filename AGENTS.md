@@ -19,7 +19,13 @@ Never treat a local file, task summary, or agent report as proof that a branch, 
 - Keep each PR to at most ~1,500 changed lines, excluding tests and generated data; do not combine multiple phases in one PR (booklet 2 الف‌5).
 - Make every PR body match `git diff --stat` and the real head exactly (file count, lines, tests, SHA); a PR whose description does not match reality is not reviewable (booklet 2 الف‌4).
 - Modify only explicitly allowed paths.
-- Do not merge your own PR.
+- Integration is **delegated to the executing agent** by the owner's standing
+  directive (ADR-034): merge your own focused PR **only after** the T1 gate
+  returns PASS and required CI is green on the real head SHA. Squash, explicit PR
+  number, into `source-data-cleanup`. **Tagging and releases remain owner
+  actions.** Because the same agent integrates, separation of duties is
+  procedural and absolute: the verification phase re-derives every piece of
+  evidence independently and never trusts the implementation phase's claims.
 - Keep the product general: no company name, account code, heading, or industry constant in source code; company/industry-specific content lives only in `packs/` and the database, enforced by an automated grep test (booklet 2 ب‌1).
 - No runtime network dependency; the tool runs fully offline (booklet 2 §16). Source-database connectors are read-only; never write to a source database; never store secrets in plaintext; never run a custom query without parse-validation (booklet 2 ب‌5/§16).
 - Do not incorporate work from closed PR #7 except when a task explicitly identifies the exact feature and files to recover.
@@ -47,6 +53,8 @@ reproduce all evidence (fresh checkout, re-run commands, CI on the real head
 SHA) and never trust the implementation phase's claims. The orchestration
 documents add operating procedure only — they never override this file,
 `PROJECT_STATUS.md`, `docs/ACCEPTANCE_POLICY.md`, or the governing booklets.
+Where the orchestration prompt still says merge is an owner-only action,
+**ADR-034 supersedes that clause**; everything else in ADR-033 stands.
 
 ## Verification
 
@@ -78,4 +86,6 @@ An agent's written success report is not acceptance evidence.
 
 Return the verified base SHA, remote branch, full head SHA, PR number and URL, exact changed files, test commands/results, GitHub Actions URLs/results, artifact/release evidence or `NONE`, protected-data confirmation, and remaining risks.
 
-End with: `Ready for independent GitHub review; not merged.`
+End with the **real integration state**: the merged PR number, squash SHA and
+merge timestamp, or the open PR URL if it is not merged. Do not use a fixed
+"not merged" sentence — report what actually happened (ADR-034).

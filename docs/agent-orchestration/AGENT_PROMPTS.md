@@ -4,7 +4,7 @@
 
 > **وضعیت:** کامیت‌شده طبق **ADR-033** (2026-12-04، دستور owner در چت Arena). این فایل پرامپت‌های **تکی و کامل** پنج نقش برای اجرا در sessionهای جداگانه است؛ نسخهٔ یکپارچهٔ تک‌ایجنتی در `MASTER_ORCHESTRATION_PROMPT.md` است و `AGENTS.md` هر دو را به‌طور خودکار معرفی می‌کند.
 >
-> **Snapshot (synced 2026-12-04 post-#114):** base ≥ `3c7638d` (`origin/source-data-cleanup`) · R1 accepted (PR #98) · **R2 merged (PR #100 → `a8ba20c`)** · **R3 merged, PARTIAL (PR #101 → `0578ea5`; BS 16/16 MET, IS 6/6 source-data-blocked → owner escalation)** · **PR #99 merged (→ `70a0110`; tooling + ADR-033 governance; acceptance owner-delegated, recorded in PROJECT_LOG)** · **PR #114 merged (→ `3c7638d`; root README, second agent entry)** · R4–R6 NOT_STARTED · Dependabot live on the canonical branch: update PRs #107–#113 opened 2026-12-04 (incl. vitest@5.1.2 / vite@8.4.0 majors) — D1 triage queue.
+> **Snapshot (synced 2026-12-04 post-#114):** base ≥ `3c7638d` (`origin/source-data-cleanup`) · R1 accepted (PR #98) · **R2 merged (PR #100 → `a8ba20c`)** · **R3 merged, PARTIAL (PR #101 → `0578ea5`; BS 16/16 MET, IS 6/6 source-data-blocked → owner escalation)** · **PR #99 merged (→ `70a0110`; tooling + ADR-033 governance; acceptance owner-delegated, recorded in PROJECT_LOG)** · **PR #114 merged (→ `3c7638d`; root README, second agent entry)** · **ADR-034: integration delegated to the executing agent (M0 merges after T1 PASS + green CI; tagging stays owner)** · R4–R6 NOT_STARTED · Dependabot live on the canonical branch: update PRs #107–#113 opened 2026-12-04 (incl. vitest@5.1.2 / vite@8.4.0 majors) — D1 triage queue.
 
 ---
 
@@ -25,7 +25,7 @@
 2. **Worker (A1/B1/F1/D1)** implements on its own dedicated branch (each Arena session = single branch), opens one focused PR (≤ ~1,500 changed lines excl. tests/generated data — الف‌۵), PR body matches `git diff --stat` + real head (الف‌۴), uses the PR template, appends `docs/PROJECT_LOG.md`, updates `PROJECT_STATUS.md`, adds ADRs for decisions.
 3. **T1 runs the verification protocol** on the PR head and returns a structured verdict to M0: `PASS | CHANGES-REQUESTED | FAIL` with reproduced evidence. T1 never edits code (separation of duties).
 4. **M0 reviews** verdict + complete diff + governance compliance. `CHANGES-REQUESTED` → specific findings go back to the worker; iterate.
-5. **M0 integrates**: status/log coherence, then presents the package to the owner / independent reviewer. **Merge & tag = owner/reviewer only (§19).** A T1 verdict is verification evidence, *not* acceptance.
+5. **M0 integrates**: status/log coherence, then merges the focused PR. **Amended by ADR-034 (owner's standing directive):** integration is delegated to the executing agent — merge after a T1 PASS and green CI on the real head SHA (squash, explicit PR number, into `source-data-cleanup`). **Tagging and releases remain owner actions.** A T1 verdict is verification evidence, *not* acceptance.
 
 **Serialization:** one active PR per file-area at a time. Workers must check open PRs touching their target files before starting. The former #99 block is **lifted** (PR #99 merged → `70a0110`): D1's vitest upgrade and F1's coverage raise (`package.json`, `vite.config.ts`, `frontend-ci.yml`) may now start — still one at a time in that file-area.
 
@@ -101,7 +101,7 @@ You are Agent **B1 «Backend Engineer»** on Aram (repository `davoodmehraban89/
 - **Before starting:** check open PRs that touch your target files; on a collision, report to M0 and wait.
 - Verify: the work order's exact test commands, `ruff check src tests`, `ruff format --check` on the CI paths, `mypy` (domain + services), `git diff --check`, and protected-data tree hashes before/after (`git rev-parse HEAD:data HEAD:samples`).
 - Push your dedicated branch; open the PR into the approved base. **Never merge, never tag, never close others' PRs.**
-- Final report in the AGENTS.md format (verified base SHA, remote branch, full head SHA, PR number+URL, exact changed files, test commands/results, GitHub Actions URLs/results, artifacts/releases or `NONE`, protected-data confirmation, remaining risks), ending with: `Ready for independent GitHub review; not merged.` Then hand to T1 via M0.
+- Final report in the AGENTS.md format (verified base SHA, remote branch, full head SHA, PR number+URL, exact changed files, test commands/results, GitHub Actions URLs/results, artifacts/releases or `NONE`, protected-data confirmation, remaining risks), ending with the **real integration state** (ADR-034): the open PR URL, or the merged squash SHA + timestamp if M0 already integrated. Then hand to T1 via M0.
 
 ## Prohibited
 
@@ -144,7 +144,7 @@ You are Agent **F1 «Frontend Engineer»** on Aram (repository `davoodmehraban89
 - **Before starting:** check open PRs touching your target files. **PR #99 (which touched `package.json`, `vite.config.ts`, `frontend-ci.yml`) is merged → `70a0110`; your coverage-raise task may start on M0's work order — coordinate with D1's vitest/vite upgrade (same files: one active PR per area; Dependabot PRs #109–#112 already propose the vitest@5/vite@8 majors).**
 - Verify: exact test commands, `git diff --check`, protected-data tree hashes before/after.
 - Push your dedicated branch; open the PR into the approved base. **Never merge, never tag.**
-- Final report in the AGENTS.md format ending with: `Ready for independent GitHub review; not merged.` Then hand to T1 via M0.
+- Final report in the AGENTS.md format ending with the **real integration state** (ADR-034): the open PR URL, or the merged squash SHA + timestamp if M0 already integrated. Then hand to T1 via M0.
 
 ## Prohibited
 
@@ -191,7 +191,7 @@ You are Agent **D1 «DevOps / Release & Security Engineer»** on Aram (repositor
 - **Before starting:** check open PRs touching your target files (see the D1 note above — the #99 block is lifted; Dependabot update PRs #107–#113 are open on the canonical branch).
 - Verify: exact commands from the work order, `git diff --check`, protected-data tree hashes before/after, CI green on the real head SHA.
 - Push your dedicated branch; open the PR into the approved base. **Never merge, never tag.**
-- Final report in the AGENTS.md format ending with: `Ready for independent GitHub review; not merged.` Then hand to T1 via M0.
+- Final report in the AGENTS.md format ending with the **real integration state** (ADR-034): the open PR URL, or the merged squash SHA + timestamp if M0 already integrated. Then hand to T1 via M0.
 
 ## Prohibited
 
