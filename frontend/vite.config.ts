@@ -34,19 +34,26 @@ export default defineConfig({
         'src/**/*.d.ts',
         'src/**/*.test.ts',
         'src/**/*.test.tsx',
+        // Non-runtime assets: CSS and pure type declarations have no executable
+        // logic to cover; counting them as 0% distorts the gate (vitest 5 / v8).
+        'src/**/*.css',
+        'src/api/types.ts',
       ],
       reporter: ['text', 'html'],
-      // Initial regression-prevention gate (mirrors the Backend CI coverage
-      // gate pattern). Measured baseline at introduction (2026-12-04, 15
-      // vitest tests): statements 33.97 / branches 72.97 / functions 42.85 /
-      // lines 33.97. Thresholds sit just under the baseline so any regression
-      // fails CI; raising them toward the C9 80/90 target is a separate,
-      // test-growing task — thresholds are never auto-updated.
+      // Regression-prevention gate (mirrors the Backend CI coverage gate).
+      // Re-based for the vitest 2→5 / @vitest/coverage-v8 2→5 upgrade: the v8
+      // provider in vitest 5 counts branch/function points natively (including
+      // branches inside uncovered functions), so the SAME code measures
+      // statements 34.03 / branches 28.35 / functions 27.00 / lines 34.18
+      // (vs the vitest-2 remapped 33.97 / 72.97 / 42.85 / 33.97). This is a
+      // measurement-method change, not a coverage regression. Thresholds sit
+      // just under the new measured baseline; raising them toward the C9 80/90
+      // target is the separate F1 test-growing task — never auto-updated.
       thresholds: {
         lines: 30,
         statements: 30,
-        branches: 70,
-        functions: 40,
+        branches: 25,
+        functions: 25,
         autoUpdate: false,
       },
     },
