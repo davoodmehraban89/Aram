@@ -66,6 +66,8 @@ export interface ControlResult {
   severity: string
   passed: boolean
   message_fa: string
+  /** R2: false means the control could not run; its message says why. */
+  ran?: boolean
 }
 
 export interface PreflightResult {
@@ -90,6 +92,17 @@ export interface UnknownAccount {
 export interface UnknownAccountsResult {
   count: number
   accounts: UnknownAccount[]
+}
+
+/** R2: explicit control role — C-08 needs retained_earnings, C-10 needs cash. */
+export type NoteRole = 'retained_earnings' | 'cash'
+
+export interface NoteSummary {
+  note_id: number
+  note_number: string
+  title: string
+  statement: string
+  section: string
 }
 
 export interface NoteResult {

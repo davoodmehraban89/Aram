@@ -124,7 +124,10 @@ class TestApproval:
         assert year.status == FiscalYearStatus.DRAFT
 
     def test_approval_succeeds_on_clean_ledger(self, session):
-        year = _balanced_mapped(session)
+        # R2: a "clean ledger" now means every ERROR control can run and pass.
+        from test_approval_gate import _balanced
+
+        year, _ = _balanced(session)
         result = approve_year(session, year.id, actor="reviewer")
         session.commit()
         assert result.approved
@@ -134,7 +137,9 @@ class TestApproval:
         assert verify_chain(session)
 
     def test_approval_rejected_on_non_draft(self, session):
-        year = _balanced_mapped(session)
+        from test_approval_gate import _balanced
+
+        year, _ = _balanced(session)
         approve_year(session, year.id)
         session.commit()
         with pytest.raises(ApprovalError):
@@ -247,9 +252,22 @@ class TestPhase2Api:
         assert exp.status_code == 200
         assert len(exp.content) > 0
 
-        # Now approval succeeds.
-        ok = c.post(f"/api/v1/years/{year_id}/approve", json={"actor": "r"}).json()
-        assert ok["approved"] is True
+        # Mapping alone no longer approves a year (R2): C-05..C-12 still block
+        # because this year has no prior year, no designated notes, no statements.
+        blocked_now = c.post(f"/api/v1/years/{year_id}/approve", json={}).json()
+        assert blocked_now["approved"] is False
+        assert {"C-05", "C-06", "C-10"} <= {b["code"] for b in blocked_now["blocking"]}
+        # C-03/C-04 are cleared by the imported mappings, which is what this test owns.
+        pre = c.get(f"/api/v1/years/{year_id}/preflight").json()
+        by_code = {ctl["code"]: ctl for ctl in pre["controls"]}
+        assert by_code["C-03"]["passed"] and by_code["C-04"]["passed"]
+
+    def test_complete_year_approves_via_api(self, api_client):
+        from helpers_complete_year import complete_year_via_api
+
+        year_id, _ = complete_year_via_api(api_client, code="P2C")
+        ok = api_client.post(f"/api/v1/years/{year_id}/approve", json={}).json()
+        assert ok["approved"] is True, ok
 
 
 class TestMappingWorkflowNegative:

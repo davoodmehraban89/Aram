@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError } from '../api/client'
+import type { NoteRole } from '../api/types'
 import { faNumber } from '../lib/format'
 
 interface Props {
@@ -13,6 +14,13 @@ interface NoteRow {
   title: string
   statement: string
   section: string
+  role: NoteRole | null
+}
+
+const ROLE_LABELS: Record<string, string> = {
+  '': '—',
+  cash: 'نقد (کنترل C-10)',
+  retained_earnings: 'سود انباشته (کنترل C-08)',
 }
 
 interface MappingRow {
@@ -26,6 +34,7 @@ export default function NotesManager({ yearId, refreshKey }: Props) {
   const [notes, setNotes] = useState<NoteRow[]>([])
   const [mappings, setMappings] = useState<MappingRow[]>([])
   const [edits, setEdits] = useState<Record<number, string>>({})
+  const [roles, setRoles] = useState<Record<number, string>>({})
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
 
@@ -70,6 +79,7 @@ export default function NotesManager({ yearId, refreshKey }: Props) {
             <th>شماره</th>
             <th>عنوان</th>
             <th>صورت/بخش</th>
+            <th>نقش کنترلی</th>
             <th>عملیات</th>
           </tr>
         </thead>
@@ -87,12 +97,31 @@ export default function NotesManager({ yearId, refreshKey }: Props) {
                 {n.statement}/{n.section}
               </td>
               <td>
+                <select
+                  aria-label={`نقش کنترلی یادداشت ${n.note_number}`}
+                  value={roles[n.note_id] ?? n.role ?? ''}
+                  onChange={(e) => setRoles((s) => ({ ...s, [n.note_id]: e.target.value }))}
+                >
+                  {Object.entries(ROLE_LABELS).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </td>
+              <td>
                 <button
                   type="button"
                   onClick={() =>
                     act(
-                      () => api.updateNote(yearId, n.note_id, { title: edits[n.note_id] ?? n.title }),
-                      'عنوان یادداشت به‌روز شد.',
+                      () => {
+                        const role = roles[n.note_id] ?? n.role ?? ''
+                        return api.updateNote(yearId, n.note_id, {
+                          title: edits[n.note_id] ?? n.title,
+                          ...(role ? { role: role as NoteRole } : {}),
+                        })
+                      },
+                      'یادداشت به‌روز شد.',
                     )
                   }
                 >
@@ -109,7 +138,7 @@ export default function NotesManager({ yearId, refreshKey }: Props) {
           ))}
           {notes.length === 0 && (
             <tr>
-              <td colSpan={4} className="muted">
+              <td colSpan={5} className="muted">
                 یادداشتی وجود ندارد.
               </td>
             </tr>

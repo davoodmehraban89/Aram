@@ -51,7 +51,9 @@ export default function ApprovalPanel({ yearId }: Props) {
       {preflight && (
         <div>
           <p className={preflight.can_approve ? 'ok' : 'error'}>
-            {preflight.can_approve ? 'همهٔ کنترل‌های حیاتی قبول شدند.' : 'کنترل‌های حیاتی رد شدند — تصویب مسدود است.'}
+            {preflight.can_approve
+              ? 'همهٔ کنترل‌های حیاتی اجرا و قبول شدند.'
+              : 'کنترل‌های حیاتی رد یا اجرا نشدند — تصویب مسدود است.'}
           </p>
           <table>
             <thead>
@@ -67,7 +69,9 @@ export default function ApprovalPanel({ yearId }: Props) {
                 <tr key={c.code}>
                   <td className="mono">{c.code}</td>
                   <td>{c.severity}</td>
-                  <td className={c.passed ? 'ok' : 'error'}>{c.passed ? 'قبول' : 'رد'}</td>
+                  <td className={c.passed ? 'ok' : 'error'}>
+                    {c.passed ? 'قبول' : c.ran === false ? 'اجرا نشد' : 'رد'}
+                  </td>
                   <td>{c.message_fa}</td>
                 </tr>
               ))}

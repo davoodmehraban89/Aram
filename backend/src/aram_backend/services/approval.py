@@ -1,7 +1,7 @@
 """Approval gate (Phase 2, P-09, D5): ERROR controls block Draft -> Approved.
 
-Approval runs the FULL C-01..C-04 control set over the latest ledger import AND
-the active mappings. Mappings are always passed to the controls — C-03 (no double
+Approval runs the FULL C-01..C-15 control set over the latest ledger import, the
+active mappings and the stored control context (R2, booklet 2.1). Mappings are always passed to the controls — C-03 (no double
 mapping / valid 100% split) and C-04 (unknown queue) depend on them. Any blocking
 ERROR refuses the transition; a clean pass transitions the year and writes a
 hash-chained audit entry. There is no path that approves while a control fails.
@@ -11,13 +11,18 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from aram_backend.domain.controls import BalanceRow, ControlResult, MappingTarget, run_controls
-from aram_backend.models import FiscalYear, FiscalYearStatus, MappingRule
+from aram_backend.domain.controls import (
+    BalanceRow,
+    ControlContext,
+    ControlResult,
+    MappingTarget,
+    run_controls,
+)
+from aram_backend.models import FiscalYear, FiscalYearStatus
 from aram_backend.services.audit import append_entry
-from aram_backend.services.ledger_aggregate import latest_raw_rows
+from aram_backend.services.control_context import build_control_context, load_mappings, load_rows
 
 
 class ApprovalError(ValueError):
@@ -31,34 +36,14 @@ class ApprovalResult:
     controls: tuple[ControlResult, ...]
 
 
-def _load_rows(session: Session, year_id: int) -> list[BalanceRow]:
-    return [
-        BalanceRow(
-            row_number=b.source_row,
-            account_code=b.account_full_code,
-            opening=b.opening,
-            debit=b.debit,
-            credit=b.credit,
-            closing=b.closing,
-        )
-        for b in latest_raw_rows(session, year_id)
-    ]
-
-
-def _load_mappings(session: Session, year_id: int) -> dict[str, list[MappingTarget]]:
-    mappings: dict[str, list[MappingTarget]] = {}
-    for rule in session.scalars(select(MappingRule).where(MappingRule.year_id == year_id)).all():
-        mappings.setdefault(rule.account_code, []).append(
-            MappingTarget(target=str(rule.target_note_id))
-        )
-    return mappings
-
-
 def evaluate_controls(
-    rows: list[BalanceRow], mappings: dict[str, list[MappingTarget]]
+    rows: list[BalanceRow],
+    mappings: dict[str, list[MappingTarget]],
+    context: ControlContext | None = None,
 ) -> list[ControlResult]:
-    """Run every control with the mappings explicitly supplied (C-03/C-04 need them)."""
-    return run_controls(rows, mappings)
+    """Run every control. Without a context the C-05..C-15 set reports «اجرا نشد»
+    and blocks, so an incomplete control set can never approve a year."""
+    return run_controls(rows, mappings, context)
 
 
 def approve_year(session: Session, year_id: int, *, actor: str = "") -> ApprovalResult:
@@ -68,12 +53,25 @@ def approve_year(session: Session, year_id: int, *, actor: str = "") -> Approval
     if year.status != FiscalYearStatus.DRAFT:
         raise ApprovalError(f"only a Draft year can be approved (current: {year.status.value})")
 
-    rows = _load_rows(session, year_id)
-    mappings = _load_mappings(session, year_id)
-    controls = evaluate_controls(rows, mappings)
+    rows = load_rows(session, year_id)
+    mappings = load_mappings(session, year_id)
+    controls = evaluate_controls(rows, mappings, build_control_context(session, year_id))
     blocking = tuple(r for r in controls if r.severity == "ERROR" and not r.passed)
     if blocking:
-        # Hard gate: even a single ERROR blocks approval (P-09, D5).
+        # Hard gate: even a single ERROR blocks approval (P-09, D5). The refused
+        # decision is audited too (R2): who tried, and which controls stopped it.
+        append_entry(
+            session,
+            action="approve",
+            actor=actor,
+            year_id=year_id,
+            payload={
+                "approved": False,
+                "blocking": [r.code for r in blocking],
+                "unrun": [r.code for r in blocking if not r.ran],
+            },
+        )
+        session.flush()
         return ApprovalResult(approved=False, blocking=blocking, controls=tuple(controls))
 
     year.status = FiscalYearStatus.APPROVED
@@ -82,7 +80,7 @@ def approve_year(session: Session, year_id: int, *, actor: str = "") -> Approval
         action="approve",
         actor=actor,
         year_id=year_id,
-        payload={"controls": [r.code for r in controls]},
+        payload={"approved": True, "controls": [r.code for r in controls]},
     )
     session.flush()
     return ApprovalResult(approved=True, blocking=(), controls=tuple(controls))

@@ -120,23 +120,15 @@ class TestNoteRowEditing:
 
 class TestLockedYearEditing:
     def test_edit_locked_year_refused_409(self, api_client):
-        # Bootstrap admin, import a balanced ledger, map, approve, lock.
-        api_client.post("/api/v1/users", json={"username": "root", "password": "supersecret"})
-        y = _year(api_client)
-        api_client.post(
-            f"/api/v1/years/{y}/ledger", files={"file": ("ledger.csv", _BALANCED_CSV, "text/csv")}
-        )
-        n_a = _note(api_client, y, "6", "نقد", "BS", "Assets")
-        n_l = _note(api_client, y, "10", "پرداختنی", "BS", "Liabilities")
-        api_client.post(
-            f"/api/v1/years/{y}/mappings", json={"account_code": "148348", "target_note_id": n_a}
-        )
-        api_client.post(
-            f"/api/v1/years/{y}/mappings", json={"account_code": "241001", "target_note_id": n_l}
-        )
-        ap = api_client.post(f"/api/v1/years/{y}/approve", json={"actor": "root"})
+        # R2: approval needs all 15 controls to run, so build a complete year
+        # (prior year + carry-forward + designated notes) through the API.
+        from helpers_complete_year import complete_year_via_api
+
+        y, notes = complete_year_via_api(api_client, code="EDL")
+        n_a = notes["cash"]
+        ap = api_client.post(f"/api/v1/years/{y}/approve", json={})
         assert ap.status_code == 200 and ap.json()["approved"] is True, ap.text
-        lk = api_client.post(f"/api/v1/years/{y}/lock", json={"actor": "root"})
+        lk = api_client.post(f"/api/v1/years/{y}/lock", json={})
         assert lk.status_code == 200, lk.text
         # Editing a note on the locked year is refused by the D-07 guard.
         r = api_client.put(f"/api/v1/years/{y}/notes/{n_a}", json={"title": "تغییر"})

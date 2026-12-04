@@ -11,23 +11,87 @@ from decimal import Decimal
 import pytest
 
 from aram_backend.domain.controls import BalanceRow, MappingTarget
+from aram_backend.ingestion import register_source_document
 from aram_backend.models import FiscalYearStatus
 from aram_backend.services.approval import ApprovalError, approve_year, evaluate_controls
 from aram_backend.services.audit import verify_chain
 from test_statement_build import _balance, _map, _note, _setup
 
 
+def _carry(session, year, source, code, opening, closing, row):
+    """A ledger row with an explicit opening balance (C-05 needs carry-forward)."""
+    from aram_backend.models import LedgerBalance
+
+    movement = closing - opening
+    session.add(
+        LedgerBalance(
+            year_id=year.id,
+            source_document_id=source.id,
+            source_sheet="Source",
+            source_row=row,
+            import_version=1,
+            account_full_code=code,
+            general_code=code[:2],
+            subsidiary_code=code[2:],
+            account_name=f"حساب {code}",
+            opening=opening,
+            debit=max(movement, Decimal(0)),
+            credit=max(-movement, Decimal(0)),
+            closing=closing,
+        )
+    )
+
+
 def _balanced(session):
+    """A **complete** year: all 15 controls can genuinely run and pass.
+
+    Balances are carried forward from the prior year with no movement, so the
+    trial balance, the balance-sheet equation, the equity identity, the IS result
+    and the cash-flow identity all hold exactly. Account natures and the general
+    parent codes are registered so C-11/C-15 have real inputs too.
+    """
+    from aram_backend.models import AccountVersion, FiscalYear
+    from aram_backend.services.statement_build import build_statements
+
     year, source = _setup(session)
-    _balance(session, year, source, "148348", 100, 3)
-    _balance(session, year, source, "241001", -60, 4)
-    _balance(session, year, source, "341001", -40, 5)
+    prior = FiscalYear(company_id=year.company_id, year=year.year - 1)
+    session.add(prior)
+    session.flush()
+    prior_source = register_source_document(
+        session,
+        year_id=prior.id,
+        filename="source_1403.xlsx",
+        document_type="general_ledger",
+        content=b"prior-year-bytes",
+    )
+    session.flush()
+
+    # (code, closing) — carried forward unchanged, so every movement is zero.
+    carried = (("148348", 100), ("241001", -60), ("341001", -40))
+    for i, (code, amount) in enumerate(carried, start=3):
+        _carry(session, prior, prior_source, code, Decimal(0), Decimal(amount), i)
+        _carry(session, year, source, code, Decimal(amount), Decimal(amount), i)
+    # Zero-movement accounts give IS and CF real (empty) inputs to check.
+    _carry(session, year, source, "541001", Decimal(0), Decimal(0), 6)
+    _carry(session, year, source, "641001", Decimal(0), Decimal(0), 7)
+
     n_a = _note(session, year, "6", "نقد", "BS", "Assets")
+    n_a.configuration_json = {**n_a.configuration_json, "role": "cash"}
     n_l = _note(session, year, "10", "پرداختنی", "BS", "Liabilities")
     n_e = _note(session, year, "12", "سرمایه", "BS", "Equity")
+    n_e.configuration_json = {**n_e.configuration_json, "role": "retained_earnings"}
+    n_rev = _note(session, year, "20", "درآمد", "IS", "Revenue")
+    n_cf = _note(session, year, "23", "جریان نقد عملیاتی", "CF", "Operating")
     _map(session, year, "148348", n_a)
     _map(session, year, "241001", n_l)
     _map(session, year, "341001", n_e)
+    _map(session, year, "541001", n_rev)
+    _map(session, year, "641001", n_cf)
+
+    for code in ("14", "24", "34", "54", "64", "148348", "241001", "341001", "541001", "641001"):
+        session.add(AccountVersion(year_id=year.id, account_code=code, account_name=f"حساب {code}"))
+    session.flush()
+    build_statements(session, year.id)
     session.flush()
     return year, n_a
 
@@ -79,15 +143,38 @@ class TestApprovalNegative:
         assert not result.approved
         assert any(r.code == "C-04" for r in result.blocking)
 
-    def test_blocked_approval_writes_no_audit_and_stays_draft(self, session):
+    def test_blocked_approval_is_audited_as_refused_and_stays_draft(self, session):
+        # R2 decision (ADR-031): a refused approval is itself an auditable event.
+        # The old expectation "no audit on block" hid who tried and what stopped
+        # them; the year must still stay Draft and nothing may be approved.
         year, source = _setup(session)
         _balance(session, year, source, "148348", 100, 3)
         session.flush()
-        approve_year(session, year.id)
+        result = approve_year(session, year.id, actor="reviewer")
         session.commit()
         from aram_backend.models import AuditEntry
 
-        assert session.query(AuditEntry).count() == 0
+        assert not result.approved
+        entries = session.query(AuditEntry).all()
+        assert len(entries) == 1
+        assert entries[0].action == "approve"
+        assert entries[0].actor == "reviewer"
+        # The log stores only a hash, so verify the refused payload by recomputing
+        # it: the entry must commit to approved=False plus the blocking codes.
+        from aram_backend.services.audit import _payload_hash, verify_chain
+
+        expected = _payload_hash(
+            "approve",
+            "reviewer",
+            year.id,
+            {
+                "approved": False,
+                "blocking": [r.code for r in result.blocking],
+                "unrun": [r.code for r in result.blocking if not r.ran],
+            },
+        )
+        assert entries[0].payload_hash == expected
+        assert verify_chain(session)
         assert year.status == FiscalYearStatus.DRAFT
 
     def test_non_draft_rejected(self, session):
