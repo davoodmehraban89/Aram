@@ -23,6 +23,7 @@ from aram_backend.services.users import (
     require_role,
     set_active,
 )
+from conftest import login, make_user
 from test_approval_gate import _balanced
 
 
@@ -161,77 +162,77 @@ class TestBackup:
 
 # ----------------------------------------------------------------- admin API
 class TestAdminApi:
-    def test_bootstrap_first_user_is_admin(self, api_client):
-        r = api_client.post(
+    """R1 (booklet 2.1): the api_client fixture is already logged in as the
+    bootstrap admin ``root``; identity never comes from a request body."""
+
+    def test_bootstrap_happens_once_and_forces_admin(self, anon_client):
+        r = anon_client.post(
             "/api/v1/users",
             json={"username": "root", "password": "supersecret", "role": "preparer"},
         )
         assert r.status_code == 200, r.text
         assert r.json()["role"] == "admin"  # bootstrap forces admin
+        # A second attempt is no longer a bootstrap: it needs an ADMIN session.
+        again = anon_client.post(
+            "/api/v1/users", json={"username": "second", "password": "supersecret"}
+        )
+        assert again.status_code == 401
 
-    def test_login_and_role_gate(self, api_client):
-        api_client.post("/api/v1/users", json={"username": "root", "password": "supersecret"})
-        # login
+    def test_login_issues_a_token_and_role_gate_uses_the_session(self, api_client):
         r = api_client.post(
             "/api/v1/auth/login", json={"username": "root", "password": "supersecret"}
         )
         assert r.status_code == 200
         assert r.json()["role"] == "admin"
+        assert len(r.json()["token"]) >= 40  # 256-bit random token
         # bad login
-        r = api_client.post("/api/v1/auth/login", json={"username": "root", "password": "nope"})
+        r = api_client.post(
+            "/api/v1/auth/login", json={"username": "root", "password": "nope"}
+        )
         assert r.status_code == 401
-        # admin can create a preparer
+        # admin can create a preparer (no actor field anywhere)
         r = api_client.post(
             "/api/v1/users",
-            json={
-                "username": "prep",
-                "password": "supersecret",
-                "role": "preparer",
-                "actor": "root",
-            },
+            json={"username": "prep", "password": "supersecret", "role": "preparer"},
         )
         assert r.status_code == 200
-        # preparer cannot create users
+        # the preparer's own session cannot create users, even claiming actor=root
+        prep_token = login(api_client, "prep", "supersecret")
         r = api_client.post(
             "/api/v1/users",
-            json={"username": "x", "password": "supersecret", "actor": "prep"},
+            json={"username": "x", "password": "supersecret", "actor": "root"},
+            headers={"Authorization": f"Bearer {prep_token}"},
         )
         assert r.status_code == 403
 
-    def test_approve_role_gated_once_users_exist(self, api_client):
-        # Bootstrap admin + a preparer.
-        api_client.post("/api/v1/users", json={"username": "root", "password": "supersecret"})
-        api_client.post(
-            "/api/v1/users",
-            json={
-                "username": "prep",
-                "password": "supersecret",
-                "role": "preparer",
-                "actor": "root",
-            },
-        )
+    def test_approve_role_gated_by_session(self, api_client):
+        make_user(api_client, "prep", "preparer")
         year_id = api_client.post(
             "/api/v1/companies", json={"code": "RG", "name": "شرکت", "year": 1404}
         ).json()["year_id"]
         # Preparer is refused by the role gate (403) before controls even run.
-        r = api_client.post(f"/api/v1/years/{year_id}/approve", json={"actor": "prep"})
+        prep_token = login(api_client, "prep", "supersecret")
+        r = api_client.post(
+            f"/api/v1/years/{year_id}/approve",
+            json={"actor": "root"},
+            headers={"Authorization": f"Bearer {prep_token}"},
+        )
         assert r.status_code == 403, r.text
         # Admin passes the role gate (controls may still block, but never 403).
-        r = api_client.post(f"/api/v1/years/{year_id}/approve", json={"actor": "root"})
+        login(api_client, "root", "supersecret")
+        r = api_client.post(f"/api/v1/years/{year_id}/approve")
         assert r.status_code == 200, r.text
 
-    def test_approve_open_when_no_users(self, api_client):
-        # Bootstrap/dev: with no users, the role gate is inactive (control gate still applies).
-        year_id = api_client.post(
-            "/api/v1/companies", json={"code": "NU", "name": "شرکت", "year": 1404}
-        ).json()["year_id"]
-        r = api_client.post(f"/api/v1/years/{year_id}/approve", json={"actor": "anyone"})
-        assert r.status_code == 200, r.text
+    def test_approve_is_impossible_without_users(self, anon_client):
+        """The old "no users -> approval allowed" shortcut is gone (R1)."""
+        r = anon_client.post("/api/v1/years/1/approve", json={"actor": "anyone"})
+        assert r.status_code == 401
 
     def test_audit_endpoint_chain_valid(self, api_client):
-        api_client.post("/api/v1/users", json={"username": "root", "password": "supersecret"})
         r = api_client.get("/api/v1/audit/verify")
         assert r.status_code == 200
         assert r.json()["chain_valid"] is True
         r = api_client.get("/api/v1/audit")
-        assert r.json()["entries"]  # user.create recorded
+        actions = {e["action"] for e in r.json()["entries"]}
+        assert "user.create" in actions
+        assert "auth.login" in actions

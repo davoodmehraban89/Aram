@@ -5,10 +5,11 @@ from __future__ import annotations
 import re
 from io import BytesIO
 
-from fastapi import APIRouter, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
+from aram_backend.auth import current_user, require_launch
 from aram_backend.pilot_demo import build_demo_workbook
 from aram_backend.pilot_editing import (
     DuplicateAccountError,
@@ -42,7 +43,14 @@ from aram_backend.pilot_store import (
     store,
 )
 
-router = APIRouter(prefix="/api/v1/pilot", tags=["pilot-workbench"])
+# R1 (booklet 2.1): the legacy pilot workbench is NOT mounted in the app any more
+# (see main.py). Should it ever be mounted again, it carries the same single
+# authentication dependency as every other surface — it can never be anonymous.
+router = APIRouter(
+    prefix="/api/v1/pilot",
+    tags=["pilot-workbench"],
+    dependencies=[Depends(require_launch), Depends(current_user)],
+)
 
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"

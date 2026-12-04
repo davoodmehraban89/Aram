@@ -46,9 +46,45 @@ def _database_path(session: Session) -> Path:
     return Path(database)
 
 
-def create_backup(session: Session, dest: str | Path, *, store_root: str | Path) -> dict[str, Any]:
+def allowed_backup_root(store_root: str | Path, backup_root: str | Path | None = None) -> Path:
+    """The only folder tree a backup may be written to (R1, booklet 2.1).
+
+    Defaults to the parent of the content-addressed source store, i.e. the local
+    data directory. ``ARAM_BACKUP_ROOT`` narrows it further.
+    """
+    if backup_root:
+        return Path(backup_root).expanduser().resolve()
+    return Path(store_root).expanduser().resolve().parent
+
+
+def confine_dest(
+    dest: str | Path, *, store_root: str | Path, backup_root: str | Path | None = None
+) -> Path:
+    """Resolve ``dest`` and refuse anything outside the allowed data folder.
+
+    Relative paths are taken inside the allowed root; ``..`` traversal, absolute
+    paths elsewhere, and symlinks pointing out of the tree are all rejected
+    *after* resolution, so no spelling can escape.
+    """
+    root = allowed_backup_root(store_root, backup_root)
+    candidate = Path(dest).expanduser()
+    if not candidate.is_absolute():
+        candidate = root / candidate
+    resolved = candidate.resolve()
+    if resolved == root or not resolved.is_relative_to(root):
+        raise BackupError("مسیر پشتیبان باید داخل پوشهٔ دادهٔ مجاز باشد.")
+    return resolved
+
+
+def create_backup(
+    session: Session,
+    dest: str | Path,
+    *,
+    store_root: str | Path,
+    backup_root: str | Path | None = None,
+) -> dict[str, Any]:
     """Write a consistent backup directory and return its manifest."""
-    dest = Path(dest)
+    dest = confine_dest(dest, store_root=store_root, backup_root=backup_root)
     if dest.exists() and any(dest.iterdir()):
         raise BackupError(f"backup destination '{dest}' is not empty")
     dest.mkdir(parents=True, exist_ok=True)
@@ -94,9 +130,17 @@ def create_backup(session: Session, dest: str | Path, *, store_root: str | Path)
     return manifest
 
 
-def verify_backup(backup_dir: str | Path) -> dict[str, Any]:
+def verify_backup(
+    backup_dir: str | Path,
+    *,
+    store_root: str | Path | None = None,
+    backup_root: str | Path | None = None,
+) -> dict[str, Any]:
     """Recompute every recorded hash and re-check the audit chain in the snapshot."""
-    backup_dir = Path(backup_dir)
+    if store_root is not None or backup_root:
+        backup_dir = confine_dest(backup_dir, store_root=store_root or "", backup_root=backup_root)
+    else:
+        backup_dir = Path(backup_dir)
     manifest_path = backup_dir / "manifest.json"
     if not manifest_path.exists():
         raise BackupError("manifest.json is missing")
@@ -140,4 +184,4 @@ def verify_backup(backup_dir: str | Path) -> dict[str, Any]:
     }
 
 
-__all__ = ["BackupError", "create_backup", "verify_backup"]
+__all__ = ["BackupError", "allowed_backup_root", "confine_dest", "create_backup", "verify_backup"]

@@ -98,9 +98,9 @@ export default function MappingPanel({ yearId }: Props) {
         <button type="button" onClick={importMappings} disabled={busy}>
           درون‌ریزی نگاشت‌ها
         </button>
-        <a className="button" href={api.exportMappingsUrl(yearId)} download>
+        <button type="button" onClick={() => void api.downloadMappings(yearId)} disabled={busy}>
           برون‌بری نگاشت‌ها
-        </a>
+        </button>
       </div>
 
       {message && <p className="ok">{message}</p>}

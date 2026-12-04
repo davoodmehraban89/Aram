@@ -11,6 +11,7 @@ import type {
   StatementsResult,
   UnknownAccountsResult,
 } from './types'
+import { authHeaders, clearSession, setSession, type Identity } from './session'
 
 const BASE = '/api/v1'
 
@@ -24,7 +25,15 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, init)
+  const res = await fetch(`${BASE}${path}`, {
+    ...init,
+    headers: { ...authHeaders(), ...(init?.headers as Record<string, string> | undefined) },
+  })
+  if (res.status === 401) {
+    // The session is gone (expired, revoked, or never existed): drop it so the
+    // UI returns to the login screen instead of retrying with a dead token.
+    clearSession()
+  }
   if (!res.ok) {
     let detail = `HTTP ${res.status}`
     try {
@@ -38,6 +47,24 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiError(res.status, detail)
   }
   return (await res.json()) as T
+}
+
+/** Download a file with the session attached (a plain <a href> cannot send it). */
+async function download(path: string, filename: string): Promise<void> {
+  const res = await fetch(`${BASE}${path}`, { headers: authHeaders() })
+  if (res.status === 401) clearSession()
+  if (!res.ok) throw new ApiError(res.status, `HTTP ${res.status}`)
+  const url = URL.createObjectURL(await res.blob())
+  try {
+    const link = document.createElement('a')
+    link.href = url
+    link.download = filename
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+  } finally {
+    URL.revokeObjectURL(url)
+  }
 }
 
 function json(body: unknown): RequestInit {
@@ -75,17 +102,18 @@ export const api = {
 
   preflight: (yearId: number) => request<PreflightResult>(`/years/${yearId}/preflight`),
 
-  approve: (yearId: number, actor: string) => request<ApproveResult>(`/years/${yearId}/approve`, json({ actor })),
+  approve: (yearId: number) => request<ApproveResult>(`/years/${yearId}/approve`, { method: 'POST' }),
 
   unknownAccounts: (yearId: number) => request<UnknownAccountsResult>(`/years/${yearId}/unknown-accounts`),
 
   importMappings: (yearId: number, file: File) =>
     request<MappingImportResult>(`/years/${yearId}/mappings/import`, multipart(file)),
 
-  exportMappingsUrl: (yearId: number) => `${BASE}/years/${yearId}/mappings/export`,
+  downloadMappings: (yearId: number) =>
+    download(`/years/${yearId}/mappings/export`, `mappings-${yearId}.xlsx`),
 
-  exportStatementsUrl: (yearId: number, format: 'xlsx' | 'json') =>
-    `${BASE}/years/${yearId}/statements/export?format=${format}`,
+  downloadStatements: (yearId: number, format: 'xlsx' | 'json') =>
+    download(`/years/${yearId}/statements/export?format=${format}`, `statements-${yearId}.${format}`),
 
   listNotes: (yearId: number) =>
     request<{ notes: { note_id: number; note_number: string; title: string; statement: string; section: string }[] }>(
@@ -110,29 +138,46 @@ export const api = {
   deleteMapping: (yearId: number, mappingId: number) =>
     request<{ deleted: number }>(`/years/${yearId}/mappings/${mappingId}`, { method: 'DELETE' }),
 
-  login: (username: string, password: string) =>
-    request<{ username: string; display_name: string; role: string }>('/auth/login', json({ username, password })),
+  login: async (username: string, password: string): Promise<Identity> => {
+    const res = await request<Identity & { token: string }>('/auth/login', json({ username, password }))
+    const who: Identity = { username: res.username, display_name: res.display_name, role: res.role }
+    setSession(res.token, who)
+    return who
+  },
 
-  createUser: (username: string, password: string, role: string, actor: string) =>
-    request<{ username: string; role: string }>('/users', json({ username, password, role, actor })),
+  logout: async (): Promise<void> => {
+    try {
+      await request<{ logged_out: boolean }>('/auth/logout', { method: 'POST' })
+    } finally {
+      clearSession()
+    }
+  },
+
+  me: () => request<Identity>('/auth/me'),
+
+  bootstrapAdmin: (username: string, password: string) =>
+    request<{ username: string; role: string }>('/users', json({ username, password })),
+
+  createUser: (username: string, password: string, role: string) =>
+    request<{ username: string; role: string }>('/users', json({ username, password, role })),
 
   auditVerify: () => request<{ chain_valid: boolean }>('/audit/verify'),
 
-  lockYear: (yearId: number, actor: string) =>
-    request<{ year_id: number; status: string }>(`/years/${yearId}/lock`, json({ actor })),
+  lockYear: (yearId: number) =>
+    request<{ year_id: number; status: string }>(`/years/${yearId}/lock`, { method: 'POST' }),
 
-  requestReopen: (yearId: number, reason: string, actor: string) =>
-    request<{ request_id: number; status: string }>(`/years/${yearId}/reopen/request`, json({ reason, actor })),
+  requestReopen: (yearId: number, reason: string) =>
+    request<{ request_id: number; status: string }>(`/years/${yearId}/reopen/request`, json({ reason })),
 
-  approveReopen: (requestId: number, actor: string) =>
-    request<{ request_id: number; status: string }>(`/reopen/${requestId}/approve`, json({ actor })),
+  approveReopen: (requestId: number) =>
+    request<{ request_id: number; status: string }>(`/reopen/${requestId}/approve`, { method: 'POST' }),
 
-  reopenYear: (yearId: number, actor: string) =>
-    request<{ year_id: number; status: string }>(`/years/${yearId}/reopen`, json({ actor })),
+  reopenYear: (yearId: number) =>
+    request<{ year_id: number; status: string }>(`/years/${yearId}/reopen`, { method: 'POST' }),
 
-  backup: (dest: string, actor: string) =>
-    request<{ dest: string; manifest: { audit_chain_valid: boolean } }>('/backup', json({ dest, actor })),
+  backup: (dest: string) =>
+    request<{ dest: string; manifest: { audit_chain_valid: boolean } }>('/backup', json({ dest })),
 
-  verifyBackup: (dest: string, actor: string) =>
-    request<{ valid: boolean; source_files: number; audit_entries: number }>('/backup/verify', json({ dest, actor })),
+  verifyBackup: (dest: string) =>
+    request<{ valid: boolean; source_files: number; audit_entries: number }>('/backup/verify', json({ dest })),
 }

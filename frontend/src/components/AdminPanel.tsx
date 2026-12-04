@@ -5,15 +5,7 @@ interface Props {
   yearId: number
 }
 
-interface Session {
-  username: string
-  role: string
-}
-
 export default function AdminPanel({ yearId }: Props) {
-  const [session, setSession] = useState<Session | null>(null)
-  const [username, setUsername] = useState('')
-  const [password, setPassword] = useState('')
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -34,54 +26,11 @@ export default function AdminPanel({ yearId }: Props) {
     }
   }
 
-  async function login(e: React.FormEvent) {
-    e.preventDefault()
-    setBusy(true)
-    setError(null)
-    try {
-      const res = await api.login(username.trim(), password)
-      setSession({ username: res.username, role: res.role })
-      setPassword('')
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : String(err))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const actor = session?.username ?? ''
-
   return (
     <section className="card">
       <h2>مدیریت، ممیزی و پشتیبان‌گیری</h2>
 
-      {!session ? (
-        <form className="row" onSubmit={login}>
-          <label>
-            نام کاربری
-            <input value={username} onChange={(e) => setUsername(e.target.value)} required />
-          </label>
-          <label>
-            گذرواژه
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
-          </label>
-          <button type="submit" disabled={busy}>
-            ورود
-          </button>
-        </form>
-      ) : (
-        <p className="ok">
-          وارد شده: {session.username} ({session.role})
-        </p>
-      )}
-
-      {session && (
-        <>
+      <>
           <div className="row">
             <button
               type="button"
@@ -98,7 +47,7 @@ export default function AdminPanel({ yearId }: Props) {
             <button
               type="button"
               disabled={busy}
-              onClick={() => run(async () => `سال قفل شد: ${(await api.lockYear(yearId, actor)).status}`)}
+              onClick={() => run(async () => `سال قفل شد: ${(await api.lockYear(yearId)).status}`)}
             >
               قفل سال
             </button>
@@ -114,7 +63,7 @@ export default function AdminPanel({ yearId }: Props) {
               disabled={busy || !reopenReason}
               onClick={() =>
                 run(async () => {
-                  const r = await api.requestReopen(yearId, reopenReason, actor)
+                  const r = await api.requestReopen(yearId, reopenReason)
                   setLastRequestId(r.request_id)
                   return `درخواست بازگشایی ثبت شد (${r.request_id}).`
                 })
@@ -128,8 +77,8 @@ export default function AdminPanel({ yearId }: Props) {
               onClick={() =>
                 run(async () => {
                   if (lastRequestId === null) return ''
-                  await api.approveReopen(lastRequestId, actor)
-                  const r = await api.reopenYear(yearId, actor)
+                  await api.approveReopen(lastRequestId)
+                  const r = await api.reopenYear(yearId)
                   return `سال بازگشایی شد: ${r.status}`
                 })
               }
@@ -148,7 +97,7 @@ export default function AdminPanel({ yearId }: Props) {
               disabled={busy || !backupDest}
               onClick={() =>
                 run(async () => {
-                  const r = await api.backup(backupDest, actor)
+                  const r = await api.backup(backupDest)
                   return `پشتیبان ساخته شد (زنجیرهٔ ممیزی: ${r.manifest.audit_chain_valid ? 'سالم' : 'مخدوش'}).`
                 })
               }
@@ -160,7 +109,7 @@ export default function AdminPanel({ yearId }: Props) {
               disabled={busy || !backupDest}
               onClick={() =>
                 run(async () => {
-                  const r = await api.verifyBackup(backupDest, actor)
+                  const r = await api.verifyBackup(backupDest)
                   return `پشتیبان ${r.valid ? 'سالم' : 'مخدوش'} است (${r.source_files} فایل، ${r.audit_entries} ممیزی).`
                 })
               }
@@ -168,8 +117,7 @@ export default function AdminPanel({ yearId }: Props) {
               بررسی پشتیبان
             </button>
           </div>
-        </>
-      )}
+      </>
 
       {message && <p className="ok">{message}</p>}
       {error && <p className="error">{error}</p>}

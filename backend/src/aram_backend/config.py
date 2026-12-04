@@ -8,6 +8,9 @@ class Settings(BaseSettings):
     environment: str = "development"
     database_url: str = "sqlite:///./aram.db"
     source_store_root: str = "./source_store"
+    # R1 (booklet 2.1): backups may only be written inside the local data folder.
+    # Empty means "the parent of source_store_root" (the per-user data directory).
+    backup_root: str = ""
     model_config = SettingsConfigDict(env_prefix="ARAM_", env_file=".env")
 
 

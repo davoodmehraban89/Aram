@@ -204,7 +204,8 @@ def test_workspace_export_is_preflight_valid():
 
 
 # ------------------------------------------------------------------ API CRUD
-def test_api_account_note_company_crud_and_workspace(client):
+def test_api_account_note_company_crud_and_workspace(pilot_client):
+    client = pilot_client
     sid = client.post("/api/v1/pilot/demo").json()["session"]["id"]
     base = f"/api/v1/pilot/sessions/{sid}"
 
@@ -265,7 +266,8 @@ def test_api_account_note_company_crud_and_workspace(client):
     load_workbook(BytesIO(ws.content)).close()
 
 
-def test_api_invalid_account_value_is_422(client):
+def test_api_invalid_account_value_is_422(pilot_client):
+    client = pilot_client
     sid = client.post("/api/v1/pilot/demo").json()["session"]["id"]
     response = client.post(f"/api/v1/pilot/sessions/{sid}/accounts", json={
         "full_code": "X1", "name": "بد", "general_code": "99", "general_name": "گ",

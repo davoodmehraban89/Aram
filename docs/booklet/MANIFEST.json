@@ -31,5 +31,6 @@
         }
       ]
     }
-  ]
+  ],
+  "note_v2_1": "Booklet 2.1 (owner message 2026-12-04) governs R1..R6 and takes precedence over booklets 2 and 1; its other sections stay valid. No markdown copy is committed: the agent holds no byte-exact original, so the owner's message remains the authoritative text. R1..R6 scope and acceptance are tracked in PROJECT_STATUS.md; R1 decisions in ADR-030."
 }

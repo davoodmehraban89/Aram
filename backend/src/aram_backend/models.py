@@ -147,6 +147,27 @@ class User(TimestampMixin, Base):
     password_hash: Mapped[str] = mapped_column(String(128))
     salt: Mapped[str] = mapped_column(String(64))
     active: Mapped[bool] = mapped_column(default=True)
+    # R1 (booklet 2.1): PBKDF2 work factor stored per user so legacy hashes can be
+    # verified and transparently rehashed to the current target on first login.
+    password_rounds: Mapped[int] = mapped_column(Integer, default=600_000)
+    failed_login_count: Mapped[int] = mapped_column(Integer, default=0)
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class AuthSession(TimestampMixin, Base):
+    """Server-side login session (R1, booklet 2.1).
+
+    Only the SHA-256 hash of the random 256-bit bearer token is stored; the
+    plaintext token is returned to the client exactly once at login. Identity is
+    derived from this table, never from a client-supplied ``actor`` string.
+    """
+
+    __tablename__ = "auth_sessions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    revoked: Mapped[bool] = mapped_column(default=False)
 
 
 class SourceFile(TimestampMixin, Base):

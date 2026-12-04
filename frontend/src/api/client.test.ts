@@ -31,7 +31,63 @@ describe('api client', () => {
     await expect(api.preflight(999)).rejects.toBeInstanceOf(ApiError)
   })
 
-  it('builds the relative export URL', () => {
-    expect(api.exportMappingsUrl(7)).toBe('/api/v1/years/7/mappings/export')
+  it('attaches the session token to every request (R1)', async () => {
+    sessionStorage.setItem('aram.token', 'tok-123')
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ chain_valid: true }),
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    // Re-import so the module picks up the stored token.
+    const { api: freshApi } = await import('./client')
+    await freshApi.auditVerify()
+    const [, init] = fetchMock.mock.calls[0]
+    expect(init.headers.Authorization).toBe('Bearer tok-123')
+    sessionStorage.clear()
+  })
+
+  it('never sends an actor field on approve (R1)', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ approved: true }),
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    await api.approve(7)
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe('/api/v1/years/7/approve')
+    expect(init.method).toBe('POST')
+    expect(init.body).toBeUndefined()
+  })
+
+  it('downloads exports with the Authorization header, not a bare link (R1)', async () => {
+    sessionStorage.setItem('aram.token', 'tok-xyz')
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      blob: async () => new Blob(['x']),
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    vi.stubGlobal('URL', { createObjectURL: vi.fn(() => 'blob:1'), revokeObjectURL: vi.fn() })
+    const { api: freshApi } = await import('./client')
+    await freshApi.downloadMappings(7)
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe('/api/v1/years/7/mappings/export')
+    expect(init.headers.Authorization).toBe('Bearer tok-xyz')
+    sessionStorage.clear()
+  })
+
+  it('clears the session when the server answers 401 (R1)', async () => {
+    sessionStorage.setItem('aram.token', 'expired')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({ ok: false, status: 401, json: async () => ({ detail: 'ورود لازم است.' }) }),
+    )
+    const { api: freshApi } = await import('./client')
+    const { getToken } = await import('./session')
+    await expect(freshApi.auditVerify()).rejects.toMatchObject({ status: 401 })
+    expect(getToken()).toBeNull()
+    expect(sessionStorage.getItem('aram.token')).toBeNull()
   })
 })

@@ -38,7 +38,19 @@ def test_desktop_app_serves_health_and_api(tmp_path):
         r = client.get("/api/v1/health")
         assert r.status_code == 200
         assert r.json()["status"] == "ok"
-        # End-to-end through the desktop app's local DB.
+        # R1: without the launcher grant even the local API refuses to serve.
+        assert client.post("/api/v1/users", json={"username": "a", "password": "supersecret"}).status_code == 401
+        grant = client.post(
+            "/api/v1/auth/launch", json={"token": app.state.launch_token}
+        ).json()["grant"]
+        client.headers.update({"X-Aram-Launch": grant})
+        # End-to-end through the desktop app's local DB, bootstrap + real login.
+        r = client.post("/api/v1/users", json={"username": "root", "password": "supersecret"})
+        assert r.status_code == 200, r.text
+        token = client.post(
+            "/api/v1/auth/login", json={"username": "root", "password": "supersecret"}
+        ).json()["token"]
+        client.headers.update({"Authorization": f"Bearer {token}"})
         r = client.post("/api/v1/companies", json={"code": "D1", "name": "شرکت", "year": 1404})
         assert r.status_code == 200, r.text
         assert r.json()["year"] == 1404

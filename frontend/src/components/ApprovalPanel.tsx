@@ -9,7 +9,6 @@ interface Props {
 export default function ApprovalPanel({ yearId }: Props) {
   const [preflight, setPreflight] = useState<PreflightResult | null>(null)
   const [approveResult, setApproveResult] = useState<ApproveResult | null>(null)
-  const [actor, setActor] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -29,7 +28,7 @@ export default function ApprovalPanel({ yearId }: Props) {
     setBusy(true)
     setError(null)
     try {
-      setApproveResult(await api.approve(yearId, actor.trim()))
+      setApproveResult(await api.approve(yearId))
     } catch (err) {
       setError(err instanceof ApiError ? err.message : String(err))
     } finally {
@@ -44,10 +43,6 @@ export default function ApprovalPanel({ yearId }: Props) {
         <button type="button" onClick={runPreflight} disabled={busy}>
           اجرای کنترل‌ها
         </button>
-        <label>
-          تصویب‌کننده
-          <input value={actor} onChange={(e) => setActor(e.target.value)} maxLength={128} />
-        </label>
         <button type="button" onClick={approve} disabled={busy}>
           تصویب سال
         </button>
