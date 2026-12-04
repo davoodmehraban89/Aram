@@ -1,0 +1,35 @@
+{
+  "booklets": [
+    {
+      "version": "1.0",
+      "reference": "BOOKLET_v1.0.md",
+      "original_filename": "کتابچهٔ اجرایی تکمیل Aram.pdf",
+      "original_format": "PDF",
+      "original_sha256": "7dd508274babd604f74d10b692464ce42f26a88c4a7116cfd861188abd4a2baf",
+      "original_size_bytes": 745088,
+      "page_count": 14,
+      "extraction_tool": "pymupdf",
+      "extraction_method": "per-line whitespace-token reversal (visual RTL -> logical reading order)",
+      "note": "Original binary not committed (§19); SHA-256 is the integrity anchor. B0.1 referenced docx; the actual provided source is PDF. See ADR-025."
+    },
+    {
+      "version": "2.0",
+      "reference": "BOOKLET_v2.0.md",
+      "source": "Owner message 2026-12-03 (chat text; no original file)",
+      "original_format": "verbatim chat text",
+      "markdown_sha256": "79618dddb3de9bde195b8253880593b2900389369150c917d81b97006762823a",
+      "markdown_size_bytes": 28045,
+      "note": "Verbatim owner work order (list numbering normalized for markdown; content unchanged). Supersedes conflicting sections of booklet 1 and supplements the rest. Integrity anchor is the SHA-256 of this markdown. See ADR-027 and ADR-029.",
+      "revisions": [
+        {
+          "markdown_sha256": "9738f8049703ca63ea6eae471538cdadc6328e4f15efaaf87a250315e516e2fc",
+          "note": "Initial owner message 2026-12-03; appendix: site not loaded by booklet author, no capability claims."
+        },
+        {
+          "markdown_sha256": "79618dddb3de9bde195b8253880593b2900389369150c917d81b97006762823a",
+          "note": "Owner revision 2026-12-03 (second message): Databan catalog (fall 1405) studied by owner; positioning decision + Host Integration API; accepted elements 1-10; OD-09 revised to pyodbc-first; phase C11 (optional AI assistant, off by default, never generates numbers); rejected-scope list; legal restriction."
+        }
+      ]
+    }
+  ]
+}

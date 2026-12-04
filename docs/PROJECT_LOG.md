@@ -354,3 +354,69 @@ Each new entry must record: UTC timestamp, actor, task/phase, base branch and SH
 - Acceptance: IN_PROGRESS; author does not merge or tag
 - Reviewer: independent reviewer pending
 - Next action: independent GitHub review of PR #96; owner acceptance, merge, tag v1.0.0, build Windows package
+
+### 2026-12-03T15:22:02Z — PR #96 merged + tag v1.0.0 (owner acceptance)
+
+- Actor: owner (final acceptance via one-time waiver of independent review); Arena agent executed merge+tag under that authorization only
+- PR #96 MERGED (squash) into `source-data-cleanup` -> head `46253c94405abd065dfc5e8cf080b295cb83cde4`
+- Tag `v1.0.0` created on `46253c9` (remote tag object `a17da671ce1fef2415ce56ebec87b69da6ebb603`)
+- Post-merge CI: Backend #47137691800 ✅, Frontend #47137691857 ✅ (both on `46253c9`)
+- Transfer verified: `git diff --exit-code` working tree vs `origin/source-data-cleanup` = 0 (199 files identical)
+- New mission B0…B12 reinstates no-merge/no-tag for the implementation author
+
+### 2026-12-03T15:45:00Z — B0: booklet reference + lightweight-process reconciliation
+
+- Actor: Arena agent (implementation); independent reviewer separate
+- Mission: booklet-compliance remediation B0…B12, one focused PR per category, sequential
+- Base: live `source-data-cleanup@46253c94405abd065dfc5e8cf080b295cb83cde4` (BASE MATCH verified, §0.2); working branch `arena/094f314c-aram` aligned to accepted base via merge (no force-push)
+- B0.1 booklet: `docs/booklet/BOOKLET_v1.0.md` (pymupdf extraction, visual-RTL -> logical reorder) + `docs/booklet/MANIFEST.json` (original PDF SHA-256 `7dd508274babd604f74d10b692464ce42f26a88c4a7116cfd861188abd4a2baf`, 745,088 bytes, 14 pages). Original is PDF not docx; binary not committed (§19); ADR-025
+- B0.2 status: `PROJECT_STATUS.md` rewritten to GitHub reality (Phases 0–9 VERIFIED_AND_MERGED at `46253c9`, 319 backend tests, post-merge CI links, stale V1-01 IN_PROGRESS / VERIFIED_BUT_UNMERGED rows removed, D-08 closed)
+- B0.3 archive: 14 root analytical docs `git mv` -> `docs/archive/` (+ index README); root retains only AGENTS.md + PROJECT_STATUS.md; no new root analytical doc (§0.5)
+- B0.4 process: AGENTS.md ↔ §0.5 conflict reported + resolved; handoff cadence changed to per-category (not per-step); lightweight-process bullets added; ADR-026
+- B0.5 registry: `docs/discrepancies.json` skeleton `{row, our_amount, official_amount, cause, evidence, year}` (OD-08; populated in B8)
+- Protected data: `data/` tree `2ef8a512523f62f0cf84c5009f141be2f8a9cb5f`, `samples/` tree `00aba54b1dc30485ba9b164c8036a7b4bbe9020e` — unchanged before/after (B0 touches docs only)
+- Tests: B0 is documentation/process only; no code changed; backend/frontend suites unaffected (319 backend / 11 frontend at accepted head)
+- Artifacts/releases: NONE committed
+- Acceptance: IN_PROGRESS; author does not merge or tag
+- Next action: independent GitHub review of B0 PR; B1 starts only after B0 acceptance
+
+### 2026-12-03T16:10:00Z — C0: booklet 2 course correction (بخش الف)
+
+- Actor: Arena agent (implementation); independent reviewer separate
+- Trigger: owner delivered booklet 2 v2.0 (course correction + general-platform architecture); supersedes conflicting parts of booklet 1 and the B0…B12 framing with roadmap C0…C10 (ADR-027). No owner questions (§14).
+- Base: live `source-data-cleanup@46253c94405abd065dfc5e8cf080b295cb83cde4` (BASE MATCH, §0.2). Booklet 2 cited PR #96 head 2fce09d (pilot/browser); actual merged head 46253c9 — browser files present in both, course correction applies (reconciliation recorded in ADR-027, الف‌4 honesty).
+- الف‌1 browser removal: `git rm` webapp/, docs/{app.js,index.html,bridge.py,styles.css,py,vendor}, scripts/build_webapp.py, .github/workflows/pilot-pages.yml (ADR-028). No backend/frontend code refs (verified). Recoverable from history @46253c9; experiment/browser-edition branch = owner action (Arena single-branch constraint).
+- الف‌2 persistent core: VERIFIED main path = domain/{controls,money,hierarchy,formula,normalization} + statement_api/admin_api on stored LedgerBalance; legacy in-memory pilot retained as logic reference (secure C8, retire later; exception-queue persistence C4).
+- الف‌3 phase 0/1 + golden: VERIFIED merged @46253c9 (D-01..D-12; test_golden/test_domain_controls/test_approval_gate; real-1404 UAT).
+- الف‌4/الف‌5: PR honesty + ≤~1500-line/one-phase rules added to AGENTS.md; generality rule (ب‌1) + no-runtime-network/read-only-source/no-plaintext-secrets (§16) added.
+- الف‌6 triage: docs/PR_TRIAGE.md — ADOPT #81(C6/C4)/#89(C8)/#92(C8); CLOSE NO-GO #82/#88; SUPERSEDED #90/#91 + #22–#80 backlog. Closes recommended, executed after triage acceptance (conservative §14); author merges nothing.
+- Booklet 2 verbatim: docs/booklet/BOOKLET_v2.0.md (SHA-256 9738f8049703ca63ea6eae471538cdadc6328e4f15efaaf87a250315e516e2fc) + MANIFEST.json updated (both booklets).
+- OD-09..OD-14 adopted (ADR-027); databansoft.ir not reachable from sandbox allowlist — no capability claims (OD-14).
+- Protected data: data/ tree 2ef8a512523f62f0cf84c5009f141be2f8a9cb5f, samples/ tree 00aba54b1dc30485ba9b164c8036a7b4bbe9020e — unchanged before/after.
+- Tests: removal touches no backend/frontend code; suites unaffected (319 backend / 11 frontend at accepted head); local re-run recorded in PR.
+- Artifacts/releases: NONE committed. Acceptance: IN_PROGRESS; author does not merge or tag.
+- Next: independent review of C0 (PR #97, re-scoped from B0); C1 starts only after C0 acceptance with evidence in PROJECT_STATUS.
+
+### 2026-12-03T20:20:00Z — C0 addendum: booklet 2 appendix revision (owner) + ADR-029
+
+- Actor: Arena agent (implementation); trigger: owner re-sent booklet 2 with a rewritten appendix ("این کتابچه اصلاحی رو پیش ببر")
+- Appendix now records: Databan catalog (fall 1405) studied by owner — marketing claims, unverified, inspiration only; Databan does NOT prepare financial statements (Aram's gap); positioning = independent pluggable product + Host Integration API (REST + permissions); commercial cooperation out of agent scope
+- OD-09 REVISED per owner directive: pyodbc with existing ODBC driver preferred (Windows + SQL Server target); python-tds fallback; 100k-row proof gate unchanged (ADR-027 updated, ADR-029)
+- Accepted elements mapped: multi-layer access control (C8), source-drift nightly detection → «نیازمند بازبینی» (C8/C9), nightly document audit C-16+ (optional post-C6, OD-12), work center (C7), dry-run (C4/C8), signed updates + auto-rollback + in-app backup/restore (C9), letterhead print templates + statutory ledgers + Ctrl+K (C7), AI assistant C11 (optional, OFF by default, never generates numbers, engine+CalculationRun lineage only, read-only, local/anonymized, audited), multi-company group dashboard (C6/C7; consolidation next version)
+- Rejected scope binding: مودیان/IMED/trade system/bank-invoice+document reader/form builder/cartable; messenger bots for financial data prohibited (notifications without figures only)
+- Agent has no access to databansoft.ir (sandbox allowlist); no independent capability claims made; no Databan code/text/design/name/brand copied
+- docs/booklet/BOOKLET_v2.0.md appendix replaced verbatim (list numbering normalized, disclosed in header); new SHA-256 79618dddb3de9bde195b8253880593b2900389369150c917d81b97006762823a; MANIFEST.json keeps revision history (initial 9738f804…)
+- ADR-029 added (positioning, OD-14 comparison table, element→phase mapping, OD-09 revision, C11 constraints); PROJECT_STATUS roadmap updated (C5/C7/C8/C9 notes + C11 row)
+- Protected data: data/ + samples/ trees unchanged (docs-only addendum). Code state identical to C0 commit 6e3fe70 (backend 319 passed / frontend green run on that tree)
+- Acceptance: IN_PROGRESS; author does not merge or tag. Next: push C0 (both commits), update PR #97 body to match diff (الف‌4), independent review
+
+### 2026-12-03T21:00:00Z — C0 remediation after independent review of PR #97
+
+- Actor: Arena agent (implementation); trigger: owner/independent-reviewer verdict on PR #97 (report accurate; repo-vs-booklet-2 gaps mostly from merged PR #96) + explicit instruction to create experiment/browser-edition branch
+- Branch instruction: BLOCKED by Arena single-branch session constraint (system-level; cannot create/push any branch but arena/094f314c-aram). Reported per booklet 2 §14; exact owner command + GitHub-UI alternative recorded in ADR-028. Preservation already guaranteed: tag v1.0.0 -> 46253c9 contains the full browser edition (recoverable after #97 merges). No second PR created (owner: "Create PR را نزن").
+- الف‌7 REMEDIATED (was the real C0 exit gap): re-ran golden.compare_year(1404) fresh -> 28 comparisons / 9 matched / 19 diffs (BS 9/16, IS 0/6, EQ 0/0, CF 0/6). Populated docs/discrepancies.json one-by-one with cause + reproducible evidence + source/official SHA-256: 16 caused (8 exact-magnitude presentation-sign flips per ADR-013; CF note-number reuse 10/15; absent notes IS 20-3/7, CF 20-1; CF not yet derived 23/24; official CF account-code row 46268), 3 under_investigation (IS 6/8/9 magnitude mismatches = bugs until proven, D1). EQ official sheet yields 0 note rows (C3 parsing gap, recorded). Real-1404 approval still blocked by C-01/C-03/C-04 (correct fail-loud).
+- Fresh verification evidence for reviewer's "not verified" items: backend full suite exit 0, collect-only = 319 tests; D-04/D-05 test_domain_normalization.py = 17 passed (numeric-code exactness, leading zeros, Persian/Arabic digit + letter normalization, ZWNJ preserved); golden numbers freshly reproduced above.
+- Reviewer deviations recorded as tracked gaps in PROJECT_STATUS: forgeable actor-string auth + unguarded endpoints + open approval when no users (C8); only 4/15 controls (C3); desktop.py create_all bypasses Alembic (C9); PR #96 discipline violation (154 files/+24,327, stale head 969f608 vs babe829, merged without independent review under one-time waiver) recorded as historical, الف‌4/5 enforced going forward; booklet-1 extraction artifacts disclosed (ADR-025).
+- Screenshot +21065/−242 explained: Arena patchset view diffs vs session base 7dc864f (cumulative with phases 0–9), not PR base 46253c9; actual PR #97 diff = 50 files/+1490/−4892 (reviewer-confirmed).
+- Protected data: data/ + samples/ trees unchanged (docs-only remediation). No code changed; backend/frontend suites unaffected.
+- Acceptance: IN_PROGRESS; author does not merge or tag. Next: independent re-review of updated PR #97; C1 only after C0 acceptance.
