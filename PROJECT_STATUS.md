@@ -12,6 +12,8 @@
 - Product objective: a controlled, auditable accounting and financial-statement workflow that preserves canonical source data.
 - Authoritative work orders: booklet 1 v1.0 ([`docs/booklet/BOOKLET_v1.0.md`](docs/booklet/BOOKLET_v1.0.md), ADR-025) and **booklet 2 v2.0** ([`docs/booklet/BOOKLET_v2.0.md`](docs/booklet/BOOKLET_v2.0.md), ADR-027 — course correction + general-platform architecture; supersedes conflicting parts of booklet 1). Integrity anchored by SHA-256 in [`docs/booklet/MANIFEST.json`](docs/booklet/MANIFEST.json). **Governing now: booklet 2.1** (owner message 2026-12-04; no markdown copy is committed because the agent holds no byte-exact original — the owner's text is authoritative, see `MANIFEST.json`). It closes only the remaining gaps and takes precedence over booklets 2 and 1, whose other sections stay valid. Work is split into **R1…R6**, one PR each, ≤1,500 lines excluding tests/data; security/control defects may not be deferred.
 
+- **Agent operations — five-role orchestration (ADR-033, 2026-12-04):** M0 manager + A1 Analyst / B1 Backend / F1 Frontend / D1 DevOps / T1 Independent Tester; auto-discovered through the `AGENTS.md` pointer; entry point `docs/agent-orchestration/MASTER_ORCHESTRATION_PROMPT.md`, per-role prompts `docs/agent-orchestration/AGENT_PROMPTS.md`. Orchestration adds operating procedure only — it never overrides `AGENTS.md`, `docs/ACCEPTANCE_POLICY.md`, or the booklets; a T1 verdict is verification evidence, not acceptance.
+
 ## Status vocabulary
 
 | State | Meaning |
@@ -160,7 +162,7 @@ non-statement rows (BS 6/16 → 16/16), and per-row note assignment was lost (mi
 - ImportRun/CalculationRun/LineageEdge/Adjustment/UnknownAccountQueue/carried_from_year_id/calculation_run_id refs absent; pilot exception queue not persisted in `domain/` (C1/C4).
 - `note_engine.acct()` is closing-only; statement_balance-only rows evaluate 0 in notes (C1/C3).
 - No connector framework / Source Adapter / snapshot reconciliation / packs yet; generality grep test pending (C4/C5/C6).
-- CI: `npm ci --no-audit`, coverage gate not 80/90, services mypy non-strict (C9).
+- CI: prod-dependency `npm audit --omit=dev --audit-level=moderate` gate + initial frontend coverage gate (thresholds lines/statements 30, branches 70, functions 40 vs measured 33.97/72.97/42.85) + repo-wide pre-commit/secret-gate/Dependabot added by the 2026-12-04 tooling PR (frontend coverage + audit in Frontend CI; `Repo Hygiene` workflow runs pre-commit + detect-secrets baseline gate on every PR). Dev-only advisories in the vitest/vite chain (tinypool ×2 critical, vite high, esbuild/@vitest/mocker/vite-node moderate — none shipped; prod audit clean) await a dedicated vitest+vite major-upgrade task. **The 80/90 frontend coverage target and services-mypy strictness remain open (C9).**
 - Backup unencrypted; no DPAPI vault / plugin allowlist / SBOM yet (C8/C9).
 - Browser edition removed (C0); single reference UI = React workbench. Backend `static/pilot` files remain in the tree but are no longer served or mounted (R1); the pilot router keeps the `current_user` dependency and is exercised only by a test-only app.
 - Windows EXE not built; clean-machine install log + Shadow Run two-company + owner signature pending (C9/C10).

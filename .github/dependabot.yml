@@ -1,0 +1,31 @@
+# Automated dependency update PRs — complements the existing scan gates
+# (pip-audit in Backend CI, prod-dependency npm audit in Frontend CI):
+# those detect vulnerabilities, Dependabot turns them into reviewed updates.
+#
+# Known limitation: Dependabot does not manage .pre-commit-config.yaml hook
+# revisions; bump those deliberately (see the header of that file).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      # Batch low-risk updates; majors (e.g. the pending vitest/vite upgrade
+      # tracked after this tooling PR) stay individual and reviewable.
+      npm-minor-and-patch:
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: pip
+    directory: /backend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
