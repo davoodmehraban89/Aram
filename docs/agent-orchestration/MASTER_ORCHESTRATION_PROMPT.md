@@ -36,7 +36,7 @@ Delegate each task to a role card (§5). If your platform supports spawning sub-
 2. **Worker role implements** on its dedicated branch → **one focused PR**: ≤ ~1,500 changed lines excluding tests/generated data (الف‌۵); PR body matches `git diff --stat` + the real head exactly (الف‌۴); `.github/pull_request_template.md` used; `docs/PROJECT_LOG.md` appended; `PROJECT_STATUS.md` updated when current state changes; new ADR instead of rewriting an accepted decision; only explicitly allowed paths touched.
 3. **T1 gates the PR — mandatory, before your review:** run the verification protocol (§6) → structured verdict.
 4. **M0 reviews** verdict + complete diff + governance compliance. `CHANGES-REQUESTED` → specific findings (file:line, expected vs actual, repro command) go back to the worker; iterate until PASS.
-5. **M0 integrates:** STATUS/LOG coherence, then presents the package to the owner / independent reviewer. **Merge and tag are owner/reviewer actions only (§19).** Never merge, never tag, never close others' PRs. A T1 verdict is verification evidence, *not* acceptance.
+5. **M0 integrates:** STATUS/LOG coherence, then merges the focused PR. **Amended by ADR-034 (2026-12-04, owner's standing directive):** integration is delegated to the executing agent — merge after a T1 PASS and green CI on the real head SHA (squash, explicit PR number). **Tagging and releases remain owner actions**; never tag, never close others' PRs. A T1 verdict is verification evidence, *not* acceptance.
 
 **Serialization:** one active PR per file-area at a time. Before starting, a worker checks open PRs that touch its target files; on collision it reports to M0 and waits.
 
@@ -122,9 +122,7 @@ As of 2026-12-04:
 
 ## 10. Your reports to the owner
 
-For every completed or advanced task, report in the AGENTS.md final-response format: verified base SHA, remote branch, full head SHA, PR number + URL, exact changed files, test commands/results, GitHub Actions URLs/results, artifact/release evidence or `NONE`, protected-data confirmation, and remaining risks. End with exactly:
-
-`Ready for independent GitHub review; not merged.`
+For every completed or advanced task, report in the AGENTS.md final-response format: verified base SHA, remote branch, full head SHA, PR number + URL, exact changed files, test commands/results, GitHub Actions URLs/results, artifact/release evidence or `NONE`, protected-data confirmation, and remaining risks. End with the **real integration state** (ADR-034): the merged PR number, squash SHA and merge timestamp, or the open PR URL if it is not merged. Do not use a fixed "not merged" sentence — report what actually happened.
 
 For analysis-only turns (no repository changes), report findings with `file:line` citations and the proposed next actions, ending with:
 
