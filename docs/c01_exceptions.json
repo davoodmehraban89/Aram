@@ -1,0 +1,205 @@
+{
+  "schema": "aram-c01-exceptions-1",
+  "generated_at": "2026-12-04T15:22:54Z",
+  "control": {
+    "code": "C-01",
+    "severity": "ERROR",
+    "blocks_approval": true,
+    "equation": "opening + debit - credit - closing = 0",
+    "message_fa": "همهٔ ردیف‌ها: ابتدای دوره + بدهکار − بستانکار − پایان دوره = ۰",
+    "implementation": "backend/src/aram_backend/domain/controls.py::check_c01"
+  },
+  "source": {
+    "file": "data/source_ledgers/source_1404.xlsx",
+    "sha256": "5b4790dce6e9ea169d61c68751bc6fd5dc390012bc14473b0298ba5aac30d044",
+    "sheet": "Source",
+    "year": 1404,
+    "bytes": 32062394,
+    "row_number_basis": "1-based XLSX row index (rows 1-2 are headers; data starts at row 3); equals LedgerBalance.source_row",
+    "movement_columns": {
+      "OPENING": 19,
+      "Debit": 20,
+      "Credit": 21,
+      "CLOSING": 23
+    }
+  },
+  "summary": {
+    "rows_checked": 131280,
+    "violating_rows": 6,
+    "offsetting_pairs": 3,
+    "net_residual_across_pairs_rial": 0,
+    "status": "UNAPPROVABLE",
+    "resolution_owner": "Davood — Project Owner / accounting authority"
+  },
+  "exceptions": [
+    {
+      "source_row": 121669,
+      "account_full_code": "388519",
+      "kol_code": "38",
+      "subsidiary_code": "8519",
+      "account_name": "ذخیره  مالیات  بردرامدشرکت",
+      "source_note": "13",
+      "opening": 0,
+      "debit": 0,
+      "credit": 0,
+      "closing": -4697329586452,
+      "statement_balance": -4697329586452,
+      "residual": 4697329586452,
+      "raw_xlsx_cells": {
+        "OPENING": null,
+        "Debit": null,
+        "Credit": null,
+        "CLOSING": -4697329586452
+      },
+      "unit": "rial"
+    },
+    {
+      "source_row": 121670,
+      "account_full_code": "568491",
+      "kol_code": "56",
+      "subsidiary_code": "8491",
+      "account_name": "سودوزیان  سنواتی",
+      "source_note": "--",
+      "opening": 0,
+      "debit": 0,
+      "credit": 0,
+      "closing": 4697329586452,
+      "statement_balance": 4697329586452,
+      "residual": -4697329586452,
+      "raw_xlsx_cells": {
+        "OPENING": 0,
+        "Debit": null,
+        "Credit": 0,
+        "CLOSING": 4697329586452
+      },
+      "unit": "rial"
+    },
+    {
+      "source_row": 121671,
+      "account_full_code": "818331",
+      "kol_code": "81",
+      "subsidiary_code": "8331",
+      "account_name": "مزایای کارمندان",
+      "source_note": "6",
+      "opening": 0,
+      "debit": 0,
+      "credit": 0,
+      "closing": 20909528168795,
+      "statement_balance": 20909528168795,
+      "residual": -20909528168795,
+      "raw_xlsx_cells": {
+        "OPENING": 0,
+        "Debit": 0,
+        "Credit": 0,
+        "CLOSING": 20909528168795
+      },
+      "unit": "rial"
+    },
+    {
+      "source_row": 121672,
+      "account_full_code": "368199",
+      "kol_code": "36",
+      "subsidiary_code": "8199",
+      "account_name": "ذخیره  تعهدات  مالی کارمندان بازنشسته قبل از موعد (کد23)",
+      "source_note": "20",
+      "opening": 0,
+      "debit": 0,
+      "credit": 0,
+      "closing": -20909528168795,
+      "statement_balance": -20909528168795,
+      "residual": 20909528168795,
+      "raw_xlsx_cells": {
+        "OPENING": 0,
+        "Debit": 0,
+        "Credit": 0,
+        "CLOSING": -20909528168795
+      },
+      "unit": "rial"
+    },
+    {
+      "source_row": 157241,
+      "account_full_code": "328512",
+      "kol_code": "32",
+      "subsidiary_code": "8512",
+      "account_name": "مالیات متفرقه",
+      "source_note": "19-1",
+      "opening": 0,
+      "debit": 0,
+      "credit": 0,
+      "closing": -10000000000000,
+      "statement_balance": -10000000000000,
+      "residual": 10000000000000,
+      "raw_xlsx_cells": {
+        "OPENING": null,
+        "Debit": null,
+        "Credit": null,
+        "CLOSING": -10000000000000
+      },
+      "unit": "rial"
+    },
+    {
+      "source_row": 207127,
+      "account_full_code": "578490",
+      "kol_code": "57",
+      "subsidiary_code": "8490",
+      "account_name": "سودوزیان سال جاری",
+      "source_note": "9",
+      "opening": 0,
+      "debit": 0,
+      "credit": 0,
+      "closing": 10000000000000,
+      "statement_balance": 10000000000000,
+      "residual": -10000000000000,
+      "raw_xlsx_cells": {
+        "OPENING": 0,
+        "Debit": null,
+        "Credit": 0,
+        "CLOSING": 10000000000000
+      },
+      "unit": "rial"
+    }
+  ],
+  "pairs": [
+    {
+      "pair": "A",
+      "theme_fa": "ذخیره مالیات بردرامد شرکت ↔ سودوزیان سنواتی",
+      "rows": [
+        121669,
+        121670
+      ],
+      "magnitude_rial": 4697329586452,
+      "net_rial": 0
+    },
+    {
+      "pair": "B",
+      "theme_fa": "مزایای کارمندان ↔ ذخیره تعهدات مالی کارمندان بازنشسته قبل از موعد",
+      "rows": [
+        121671,
+        121672
+      ],
+      "magnitude_rial": 20909528168795,
+      "net_rial": 0
+    },
+    {
+      "pair": "C",
+      "theme_fa": "مالیات متفرقه ↔ سودوزیان سال جاری",
+      "rows": [
+        157241,
+        207127
+      ],
+      "magnitude_rial": 10000000000000,
+      "net_rial": 0
+    }
+  ],
+  "analysis_fa": "هر شش ردیف تنها «مانده صورت مالی» (CLOSING) دارند و OPENING/Debit/Credit آن‌ها تهی یا صفر است؛ بنابراین معادلهٔ C-01 (ابتدای دوره + بدهکار − بستانکار − پایان دوره = ۰) برای هر ردیف نقض می‌شود (باقی‌مانده = −CLOSING). این ردیف‌ها سه جفت تعدیلِ مستقیم به مانده پایانی‌اند که جمع هر جفت صفر است، اما هر ردیف به‌تنهایی C-01 را رد می‌کند. مقادیر از ایمپورت واقعی و سلول‌های XLSX به‌طور مستقل تأیید شده‌اند؛ هیچ عددی ساخته یا اصلاح نشده است.",
+  "resolution_required_fa": "تا زمانی که مالکِ حسابداری این شش ردیف را تعیین تکلیف نکند، سال ۱۴۰۴ قابل تأیید (approve) نیست. گزینه‌ها: (الف) تجزیهٔ هر تعدیل به حرکت‌های OPENING/Debit/Credit واقعی در دفتر منبع، یا (ب) ثبت یک استثنای صریح و مصوب با دلیل حسابداری در همین رجیستری. کنترل C-01 همچنان ERROR و مسدودکننده باقی می‌ماند؛ هیچ tolerance یا bypass در کد ساخته نمی‌شود (booklet 2.1).",
+  "cross_references": {
+    "discrepancies_registry": "docs/discrepancies.json",
+    "note": "جفت A (±4,697,329,586,452 ریال) هم‌اندازه با یادداشت رسمی 20-3 (−4,697,329 میلیون ریال) است؛ در منبع، این تعدیل به یادداشت 13 (ترازنامه) و سودوزیان سنواتی ثبت شده، نه به یادداشت IS 20-3 — از این رو IS 20-3 در ساخت صورت مالی ردیف منبع ندارد (R3)."
+  },
+  "protected_data": {
+    "data_tree": "2ef8a512523f62f0cf84c5009f141be2f8a9cb5f",
+    "samples_tree": "00aba54b1dc30485ba9b164c8036a7b4bbe9020e",
+    "changed": false
+  }
+}
