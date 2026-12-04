@@ -25,7 +25,7 @@ test.describe('full workbench workflow', () => {
     // 2. Ledger import (real source workbook)
     const ledger = page.locator('input[type="file"]').first()
     await ledger.setInputFiles('../data/source_ledgers/source_1404.xlsx')
-    await page.getByRole('button', { name: 'درون‌ریزی' }).click()
+    await page.getByRole('button', { name: 'درون‌ریزی', exact: true }).click()
     await expect(page.getByText(/درون‌ریزی شد/)).toBeVisible({ timeout: 120000 })
 
     // 3. Build statements

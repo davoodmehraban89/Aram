@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 test('renders the Aram workbench heading (RTL)', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: /آرام/ })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: /آرام/ })).toBeVisible()
 })
 
 test('shows the login screen, not the workbench, without a session (R1)', async ({ page }) => {

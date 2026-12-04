@@ -100,17 +100,13 @@ Booklet 2 v2.0 («اصلاح مسیر و معماری نهایی Aram», [`docs/
 
 ### R1 acceptance ← evidence
 
-All R1 criteria are met. The full «معیار پذیرش ← شاهد» table is in the R1 PR report;
-the witnesses are the 33 tests in `backend/tests/test_auth_r1.py` (forged actor 401/403,
-every-route 401 sweep, hash-only 256-bit token, expiry, logout, lockout, PBKDF2 600k +
-legacy upgrade, approval-without-users refused, backup confinement incl. symlink escape,
-desktop one-time token, legacy UI removal), the frontend vitest suite (`App.test.tsx`,
-`client.test.ts`) and `frontend/e2e/session.spec.ts` (CI now starts uvicorn with
+All R1 criteria are met; the full «معیار پذیرش ← شاهد» table is in the R1 PR report.
+Witnesses: the 33 tests in `backend/tests/test_auth_r1.py`, the frontend vitest suite,
+and `frontend/e2e/session.spec.ts` (CI starts uvicorn on a migrated throwaway DB with
 `ARAM_E2E_BACKEND=1`). Migration `20261204_08` verified on a populated copy: 131,280
 ledger rows, 2 users, 28 triggers unchanged.
 
-Backend suite: **354 passed** (was 319). Frontend: **15 vitest tests / 5 files**, `tsc` and `eslint` clean.
-`ruff check src tests`, `ruff format --check domain services migrations`, `mypy domain`, `mypy services` all clean.
+Backend **354 passed** (was 319); frontend **15 vitest tests / 5 files**; ruff, mypy, tsc, eslint all clean.
 
 ## Known gaps feeding the C-phases (honest residual risks)
 
