@@ -27,6 +27,27 @@ Never treat a local file, task summary, or agent report as proof that a branch, 
 - Do not commit ZIP, EXE, build output, secrets, credentials, caches, or local databases unless explicitly required by an approved artifact task.
 - Do not invent financial values, mapping rules, tests, CI outcomes, URLs, or acceptance status.
 
+## Agent orchestration (five-role model — ADR-031)
+
+Work proceeds through a five-role agent orchestration coordinated by a single
+manager (M0): **A1** Analyst (no product code), **B1** Backend Engineer,
+**F1** Frontend Engineer, **D1** DevOps/Release & Security Engineer, and
+**T1** Independent Tester, who gates every deliverable and never fixes code.
+
+Before starting or resuming any task in this repository, read
+`docs/agent-orchestration/MASTER_ORCHESTRATION_PROMPT.md` — it defines the
+roles, the work-order → focused-PR → tester-verdict → integration loop,
+serialization rules against open PRs, and first actions. Full per-role prompts:
+`docs/agent-orchestration/AGENT_PROMPTS.md` (use when the roles run as separate
+sessions).
+
+A sole agent without sub-agent capability executes the roles sequentially with
+strict separation of duties: the verification phase must independently
+reproduce all evidence (fresh checkout, re-run commands, CI on the real head
+SHA) and never trust the implementation phase's claims. The orchestration
+documents add operating procedure only — they never override this file,
+`PROJECT_STATUS.md`, `docs/ACCEPTANCE_POLICY.md`, or the governing booklets.
+
 ## Verification
 
 - Run the exact tests required by the task.

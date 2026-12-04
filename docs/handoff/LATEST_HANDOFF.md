@@ -8,7 +8,7 @@
 
 - Repository: davoodmehraban89/Aram
 - Canonical branch: `source-data-cleanup`
-- **Live accepted head: `46253c94405abd065dfc5e8cf080b295cb83cde4`** — squash merge of [PR #96](https://github.com/davoodmehraban89/Aram/pull/96) at 2026-12-03T15:22:02Z (owner final acceptance).
+- **Live accepted head: `46253c94405abd065dfc5e8cf080b295cb83cde4`** — squash merge of [PR #96](https://github.com/davoodmehraban89/Aram/pull/96) at 2026-12-03T15:22:02Z (owner final acceptance). *(Superseded: the head has since advanced — PR #97 → `f2e6da5`, PR #98/R1 → `07a8ae0`; verify live.)*
 - **Release tag `v1.0.0`** → `46253c94405abd065dfc5e8cf080b295cb83cde4` (owner-authorized, pre-mission). Author does not tag (§19).
 - Post-merge CI on accepted head: [Backend #47137691800](https://github.com/davoodmehraban89/Aram/actions/runs/47137691800) ✅, [Frontend #47137691857](https://github.com/davoodmehraban89/Aram/actions/runs/47137691857) ✅.
 - Booklet Phases 0–9 are **VERIFIED_AND_MERGED** at this head (319 backend tests; see `PROJECT_STATUS.md`).
@@ -41,6 +41,8 @@ Booklet 2 v2.0 (`docs/booklet/BOOKLET_v2.0.md`, ADR-027) supersedes conflicting 
 - Accounting ambiguity, material scope, protected-data changes, releases, destructive actions, credentials, and new external authority remain Davood escalation points.
 - A repository mismatch pauses only the affected task without edits; it does not halt the project.
 
+- **Five-role agent orchestration (ADR-031, 2026-12-04, owner directive):** M0 manager/architect/integrator coordinates A1 Analyst (no product code), B1 Backend Engineer, F1 Frontend Engineer, D1 DevOps/Release & Security Engineer, and T1 Independent Tester, who gates every deliverable (findings only, never fixes). Entry point: `docs/agent-orchestration/MASTER_ORCHESTRATION_PROMPT.md`, auto-discovered through the `AGENTS.md` pointer; per-role prompts: `docs/agent-orchestration/AGENT_PROMPTS.md`. A sole agent executes the roles sequentially with strict separation of duties (verification reproduces all evidence independently). A T1 verdict is verification evidence, not acceptance; merge/tag remain owner/reviewer actions (§19).
+
 ## Governance and release reality
 
 - GitHub remote evidence outranks this record and every agent report.
@@ -52,4 +54,4 @@ Booklet 2 v2.0 (`docs/booklet/BOOKLET_v2.0.md`, ADR-027) supersedes conflicting 
 
 ## Single next action
 
-Independent GitHub review of the C0 PR (#97, re-scoped from B0: booklet 1+2 references + browser-edition removal + PR triage + process rules). After C0 acceptance, start C1 (real vertical slice: 1404 → LedgerBalance → C-01/C-02 → mapping → BS/IS → official reconciliation) from the new accepted head, recording evidence in `PROJECT_STATUS.md`. Do not merge or tag; do not begin C1 before C0 acceptance.
+Independent GitHub review of PR #99 (verify the live head — the branch advances with pushes): dev tooling (pre-commit + secret gate, Repo Hygiene workflow, Dependabot, frontend prod-audit + coverage gates) **and** the ADR-031 five-role orchestration governance (owner directive, Arena chat 2026-12-04). After #99 acceptance, start R2 (booklet 2.1: controls C-05..C-15 wired into `run_controls` + the approval gate) from the new accepted head via the orchestration loop (M0 work order → B1 implements → T1 gates → M0 integrates), recording evidence in `PROJECT_STATUS.md`. Do not merge or tag; R2 starts only after #99 acceptance.
