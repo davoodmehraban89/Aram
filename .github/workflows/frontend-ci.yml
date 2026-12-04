@@ -66,7 +66,7 @@ jobs:
         run: npx playwright install --with-deps chromium
       # R1 (booklet 2.1): the e2e must prove a *real* session, so the backend runs
       # too, on a throwaway database outside the repository.
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - name: Install backend
