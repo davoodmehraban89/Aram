@@ -10,6 +10,8 @@ test.describe('full workbench workflow', () => {
   test.skip(!backendEnabled, 'requires the backend (ARAM_E2E_BACKEND=1)')
 
   test('company -> ledger -> mapping -> statement -> drill-down -> approval', async ({ page }) => {
+    // Real 1404 ledger: ~131k rows imported, then statements built. Minutes, not seconds.
+    test.setTimeout(600_000)
     // 0. Real session first (R1): nothing below is reachable without it.
     await loginAsAdmin(page)
 
