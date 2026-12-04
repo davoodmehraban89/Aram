@@ -23,10 +23,10 @@ _ZERO = Decimal(0)
 class BalanceRow:
     """One ledger balance row (all amounts exact Decimal rial).
 
-    ``statement_balance`` is the reclassified presentation figure some source rows
-    carry instead of CLOSING. It is already presentation-signed, so controls that
-    feed statement comparisons must use it exactly as ``build_statements`` does
-    (ADR-013/018); C-01/C-02 still audit the raw debit/credit columns.
+    ``statement_balance`` is the reclassified figure some source rows carry
+    instead of CLOSING. Like CLOSING it is debit-positive, so the section display
+    sign applies to it too (ADR-032, measured: BS 16/16 against the official
+    1404 balance sheet). C-01/C-02 still audit the raw debit/credit columns.
     """
 
     row_number: int
@@ -36,12 +36,24 @@ class BalanceRow:
     credit: Decimal
     closing: Decimal
     statement_balance: Decimal | None = None
+    source_note: str = ""
 
-    def display(self, sign: Decimal) -> Decimal:
-        """The figure a statement line would show for this row under ``sign``."""
-        if self.statement_balance is not None:
-            return self.statement_balance
-        return self.closing * sign
+    def display(self, sign: Decimal, basis: str = "auto") -> Decimal:
+        """The figure a statement line shows for this row under ``sign``.
+
+        Mirrors ``build_statements`` exactly (ADR-032). ``basis`` is decided by
+        the import, not guessed per row: when a source provides statement
+        balances at all, that column is the statement figure and a row without
+        one contributes nothing (falling back to CLOSING there contaminated the
+        official comparison); otherwise CLOSING is the figure.
+        """
+        if basis == "statement_balance":
+            figure = self.statement_balance if self.statement_balance is not None else _ZERO
+        elif basis == "closing":
+            figure = self.closing
+        else:
+            figure = self.statement_balance if self.statement_balance is not None else self.closing
+        return figure * sign
 
 
 @dataclass(frozen=True)
@@ -106,6 +118,7 @@ class ControlContext:
     official: tuple[OfficialComparison, ...] | None = None
     mode: str = "ui"  # "ci" makes C-13 ERROR; "ui" makes it INFO (booklet 1 §7)
     change_threshold_pct: Decimal = Decimal(50)
+    basis: str = "auto"  # statement figure basis of the import (ADR-032)
 
 
 def _not_run(code: str, severity: str, reason: str) -> ControlResult:

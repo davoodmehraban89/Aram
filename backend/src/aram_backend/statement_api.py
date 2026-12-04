@@ -53,6 +53,7 @@ from aram_backend.services.statement_build import (
     build_statements,
     drill_down,
 )
+from aram_backend.services.statement_compare import compare_built_statements
 from aram_backend.services.statement_export import (
     StatementExportError,
     export_statements_json_bytes,
@@ -390,6 +391,47 @@ def preflight(year_id: int, session: Session = Depends(get_session)) -> dict:
 
 
 # ----------------------------------------------------------- Phase 2: mapping I/O
+@router.post("/years/{year_id}/official-comparison")
+def official_comparison(
+    year_id: int,
+    file: UploadFile = File(...),
+    session: Session = Depends(get_session),
+) -> dict:
+    """Compare the **built** statements with an uploaded official workbook (R3).
+
+    The workbook is parsed in memory; nothing is written to the source store and
+    no stored figure is changed. The result also feeds control C-13.
+    """
+    year = _year_or_404(session, year_id)
+    report = compare_built_statements(session, year_id, file.file.read(), year.year)
+    return {
+        "year": year.year,
+        "counts": report.counts(),
+        "deltas": [
+            {
+                "statement": d.statement,
+                "note": d.note,
+                "built_million": d.built_million,
+                "official_million": d.official_million,
+                "delta": d.delta,
+                "match": d.match,
+                "status": d.status,
+                "official_cell": d.official_cell,
+                "accounts": [
+                    {
+                        "account_code": a.account_code,
+                        "account_name": a.account_name,
+                        "million_rounded": a.million_rounded,
+                        "source_rows": a.source_rows,
+                    }
+                    for a in d.accounts
+                ],
+            }
+            for d in report.deltas
+        ],
+    }
+
+
 @router.get("/years/{year_id}/mappings/export")
 def export_mappings(year_id: int, session: Session = Depends(get_session)) -> StreamingResponse:
     _year_or_404(session, year_id)

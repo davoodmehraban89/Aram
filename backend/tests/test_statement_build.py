@@ -129,7 +129,8 @@ class TestStatementBuild:
         )
         is_totals = {ln.line_label.split(" — ")[0]: ln.mapped_total for ln in is_stmt.lines}
         assert is_totals["20"] == Decimal(250)  # revenue -1 x -250
-        assert is_totals["22"] == Decimal(200)  # expense +1
+        # ADR-032: the official IS presents expenses negative, so -1 x 200.
+        assert is_totals["22"] == Decimal(-200)
 
     def test_drilldown_to_source_row(self, session):
         year, n_cash = _seed_full(session)

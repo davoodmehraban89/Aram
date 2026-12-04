@@ -351,15 +351,17 @@ class TestCompleteYearThroughApi:
 class TestReclassifiedRowsAgreeWithTheEngine:
     """C-06/C-07 must use the same figure `build_statements` uses.
 
-    A reclassified source row carries only `statement_balance` (already
-    presentation-signed) and leaves CLOSING empty. Using raw closing in the
-    control context would compare two different rules and invent a difference.
+    A reclassified source row carries `statement_balance` instead of CLOSING.
+    Both engines must prefer it and apply the section sign exactly once,
+    otherwise the control compares two different rules and invents a difference.
     """
 
-    def test_display_prefers_the_pre_signed_statement_balance(self):
-        row = BalanceRow(1, "148348", D(0), D(0), D(0), D(0), statement_balance=D(-250))
+    def test_display_prefers_the_reclassified_figure_then_signs_it(self):
+        # ADR-032: statement_balance is debit-positive like CLOSING, so the
+        # section sign applies to it too (measured: BS 16/16 vs official 1404).
+        row = BalanceRow(1, "241001", D(0), D(0), D(0), D(0), statement_balance=D(-250))
         assert row.display(D(1)) == D(-250)
-        assert row.display(D(-1)) == D(-250)
+        assert row.display(D(-1)) == D(250)
 
     def test_display_signs_ordinary_closing(self):
         row = BalanceRow(1, "241001", D(0), D(0), D(60), D(-60))
