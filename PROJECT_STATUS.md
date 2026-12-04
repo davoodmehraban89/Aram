@@ -92,8 +92,8 @@ Booklet 2 v2.0 («اصلاح مسیر و معماری نهایی Aram», [`docs/
 | Task | Scope | Status |
 | --- | --- | --- |
 | R1 | Real authentication (backend + frontend), backup confinement, desktop launch token, legacy surfaces | **MET** — PR #98 squash-merged 2026-12-04T09:38:06Z → `07a8ae0e` |
-| R2 | Controls C-05..C-15 wired into `run_controls` + approval | **MET** (this PR; evidence below) |
-| R3 | `build_statements` vs official; (statement, note) aggregation; IS 6/8/9 root cause; EQ/CF parsing | NOT_STARTED |
+| R2 | Controls C-05..C-15 wired into `run_controls` + approval | **MET** — PR #100 squash-merged 2026-12-04T10:40:42Z → `a8ba20c1` |
+| R3 | `build_statements` vs official; (statement, note) aggregation; IS 6/8/9 root cause; EQ/CF parsing | **PARTIAL** (this PR) — BS 16/16 met; IS 6/6 **not met**, blocked by source data (evidence below) |
 | R4 | Remove `create_all` from the production path; backup → `alembic upgrade head` → trigger check | NOT_STARTED |
 | R5 | `docs/c01_exceptions.json` — the six C-01 source rows, unapprovable until resolved | NOT_STARTED |
 | R6 | Propose marking the `v1.0.0` Release as pre-release; `experiment/browser-edition` = owner action | NOT_STARTED |
@@ -123,14 +123,39 @@ Backend **404 passed / exit 0** (was 354); frontend **17 vitest tests / 6 files*
 Decisions in **ADR-031**: unrun ≠ pass; explicit note roles (never inferred); refused approvals are audited; `POST /companies/{id}/years` so a prior year can actually be loaded.
 Authored lines excl. tests/data: **968 / 1500**.
 
+### R3 acceptance ← evidence
+
+| معیار پذیرش | شاهد | وضعیت |
+| --- | --- | --- |
+| Compare **`build_statements` output** (not a separate source aggregation) | `services/statement_compare.py` reads persisted `StatementLine` rows; `TestBuiltComparison` | MET |
+| Aggregate by **(statement, note)** | `TestBuiltComparison::test_note_keys_are_scoped_by_statement` | MET |
+| Display-sign policy per section/note; stored values untouched | ADR-032 §1/§4; `test_statement_build.py::test_bs_is_totals_and_signs`; no stored figure is modified by the comparison | MET |
+| **BS 16/16** | live run on real 1404 (131,280 rows): all 16 notes Δ=0 | **MET** |
+| **IS 6/6** | live run: 1/6 exact. 6 → Δ−2, 7 → Δ+1 (official per-category rounding), 8/9 → ±1,111,554 reclassification, 20-3 → no source rows at all | **NOT MET** |
+| Root-cause IS 6/8/9 with account-by-account deltas | `docs/discrepancies.json` v2 (cause + official cell + accounts per entry); ADR-032 | MET |
+| Finish EQ parsing + CF classification (46268 = account code) | `TestOfficialParsing`: EQ 0 → 24 figures; `test_cf_account_code_is_not_treated_as_a_note` | MET (parsing); CF/EQ still not rendered |
+| Regenerate `discrepancies.json` | `docs/discrepancies.json` regenerated from built output, 11 caused entries | MET |
+
+**Why IS 6/6 cannot be met from this source:** official note 20-3 (tax −4,697,329) has no
+corresponding row in `source_1404.xlsx`. Notes 8+9 combined match exactly (−9,057,668); only
+their split differs, and the official's own adjustment column records exactly ±1,111,554.
+No tolerance was invented and no figure was adjusted to force a match (booklet 2.1: MET only
+when acceptance fully holds).
+
+Three real engine defects were found and fixed by measuring against the official workbook:
+`statement_balance` is debit-positive (not pre-signed), the CLOSING fallback leaked
+non-statement rows (BS 6/16 → 16/16), and per-row note assignment was lost (migration
+`20261204_09`). Decisions in **ADR-032**.
+
 ## Known gaps feeding the C-phases (honest residual risks)
 
 - **Authorization forgeability — CLOSED in R1 (2026-12-04, ADR-030).** Was: roles derived from a client-supplied `actor` body string; `"actor":"admin"` granted admin to anyone; most endpoints unguarded; approval open when no users existed; `pilot_api.py` exposed 17 unauthenticated routes. Now: `actor` removed from every request model; identity comes only from `current_user` resolving a 256-bit bearer token whose SHA-256 is stored server-side (8-hour absolute TTL, logout, 5-attempt lockout for 15 minutes, PBKDF2 600,000); every route except `/health`, `/auth/login`, `/auth/launch` and the one-time first-admin bootstrap requires a session, reads included; approval without users is impossible; the pilot router and the legacy `/` UI are out of the app; backup `dest` is confined to the data folder; the desktop launcher gates the local API with a one-time token. Evidence: `backend/tests/test_auth_r1.py` (33 tests). Remaining C8 scope: DPAPI vault, encrypted backup, plugin allowlist, row/field-level access layers.
 - `frontend/src/lib/format.ts` uses `Number(value)` (float risk) (C7).
 - ~~Only 4 of 15 controls implemented~~ — **closed by R2**: all C-01..C-15 run, an unrun ERROR blocks approval and reports «اجرا نشد: دلیل» (ADR-031).
-- **C-13 has no official-comparison feed yet** (reports «اجرا نشد», INFO in the UI): the `build_statements`-vs-official comparison is **R3** work; until then C-13 cannot pass in CI mode.
+- C-13 now has a feed (`official_comparisons` + `POST /years/{id}/official-comparison`, R3); it still reports «اجرا نشد» until an official workbook is supplied for the year.
 - **Account natures are not populated** by any import path (`account_versions` is empty on real data), so C-15 reports «اجرا نشد» (WARN, non-blocking). A chart-of-accounts import is still missing.
-- **C-07 only compares notes that have a rendered statement line**: CF/EQ are not rendered yet (`RENDERED_STATEMENTS=("BS","IS")`), so their note totals are compared against nothing → R3.
+- **CF/EQ are still not rendered** (`RENDERED_STATEMENTS=("BS","IS")`). Their official layouts are parsed (R3) but no built statement exists, so CF is 0/6 and C-07 compares their note totals against nothing → carried forward.
+- **IS 8/9 need an explicit reclassification decision** (1,111,554 million rial) and **IS 20-3 has no source rows**; both are recorded with cause in `docs/discrepancies.json`.
 - **Desktop install bypasses Alembic** (`desktop.py` `Base.metadata.create_all`); existing user DBs will not migrate on update → **R4** (booklet 2.1; was C9). R1 added migration `20261204_08` and verified it on a copy of a populated database (131,280 ledger rows, 2 users, 28 triggers unchanged), but the startup path still uses `create_all`.
 - ImportRun/CalculationRun/LineageEdge/Adjustment/UnknownAccountQueue/carried_from_year_id/calculation_run_id refs absent; pilot exception queue not persisted in `domain/` (C1/C4).
 - `note_engine.acct()` is closing-only; statement_balance-only rows evaluate 0 in notes (C1/C3).

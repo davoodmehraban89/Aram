@@ -134,9 +134,10 @@ def test_statement_balance_drives_build_and_drilldown(session):
 
     result = build_statements(session, year_id, statement_types=("BS",))
     line = result.statements[0].lines[0]
-    # Reclassified row contributes its signed statement balance directly;
-    # the ordinary closing row contributes sign(Assets=+1) * closing.
-    assert line.mapped_total == Decimal("-673740637000000") + Decimal("1000000")
+    # ADR-032: the import supplies statement balances, so that column is the
+    # statement basis and the ordinary CLOSING row contributes nothing (the old
+    # fallback leaked non-statement rows into the official comparison).
+    assert line.mapped_total == Decimal("-673740637000000")
 
     rows = session.query(LedgerBalance).filter_by(year_id=year_id).all()
     assert len(rows) == 2  # raw rows preserved, not aggregated
