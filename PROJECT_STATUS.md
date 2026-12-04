@@ -96,7 +96,7 @@ Booklet 2 v2.0 («اصلاح مسیر و معماری نهایی Aram», [`docs/
 | R1 | Real authentication (backend + frontend), backup confinement, desktop launch token, legacy surfaces | **MET** — PR #98 squash-merged 2026-12-04T09:38:06Z → `07a8ae0e` |
 | R2 | Controls C-05..C-15 wired into `run_controls` + approval | **MET** — PR #100 squash-merged 2026-12-04T10:40:42Z → `a8ba20c1` |
 | R3 | `build_statements` vs official; (statement, note) aggregation; IS 6/8/9 root cause; EQ/CF parsing | **PARTIAL** (this PR) — BS 16/16 met; IS 6/6 **not met**, blocked by source data (evidence below) |
-| R4 | Remove `create_all` from the production path; backup → `alembic upgrade head` → trigger check | **MET** (this PR) — Alembic-only init + restore flow; ADR-035; 22 tests |
+| R4 | Remove `create_all` from the production path; backup → `alembic upgrade head` → trigger check | **MET** (this PR) — Alembic-only init + restore flow; ADR-035; 20 tests |
 | R5 | `docs/c01_exceptions.json` — the six C-01 source rows, unapprovable until resolved | NOT_STARTED |
 | R6 | Propose marking the `v1.0.0` Release as pre-release; `experiment/browser-edition` = owner action | NOT_STARTED |
 
@@ -159,7 +159,7 @@ non-statement rows (BS 6/16 → 16/16), and per-row note assignment was lost (mi
 | Backup flow → `alembic upgrade head` → trigger check | `backup.restore_backup` + `POST /backup/restore`; `test_restore_backup_migrates_and_checks_triggers`, `…_upgrades_a_stale_snapshot` | MET |
 | Restore is fail-safe + confined | overwrite refusal, corruption refusal, path-escape 422, non-admin 403, anonymous 401 | MET |
 
-`backend/tests/test_schema_r4.py` **22 passed**; desktop/auth/admin regression **55 passed**; ruff check + format, mypy (domain strict + services) clean. Decisions in **ADR-035**. No new runtime dependency; protected data untouched.
+`backend/tests/test_schema_r4.py` **20 passed**; desktop/auth/admin regression **55 passed**; ruff check + format, mypy (domain strict + services) clean. Decisions in **ADR-035**. No new runtime dependency; protected data untouched.
 
 ## Known gaps feeding the C-phases (honest residual risks)
 
@@ -170,7 +170,7 @@ non-statement rows (BS 6/16 → 16/16), and per-row note assignment was lost (mi
 - **Account natures are not populated** by any import path (`account_versions` is empty on real data), so C-15 reports «اجرا نشد» (WARN, non-blocking). A chart-of-accounts import is still missing.
 - **CF/EQ are still not rendered** (`RENDERED_STATEMENTS=("BS","IS")`). Their official layouts are parsed (R3) but no built statement exists, so CF is 0/6 and C-07 compares their note totals against nothing → carried forward.
 - **IS 8/9 need an explicit reclassification decision** (1,111,554 million rial) and **IS 20-3 has no source rows**; both are recorded with cause in `docs/discrepancies.json`.
-- ~~Desktop install bypasses Alembic~~ — **CLOSED in R4 (2026-12-04, ADR-035).** `desktop.py initialize_database` now runs `alembic upgrade head` + a D-07 trigger check (no `create_all` in `src/aram_backend/`, guarded by a test); `backup.restore_backup` + `POST /backup/restore` verify → migrate → trigger-check a snapshot. Fresh, versioned, and legacy `create_all` DBs all converge to head (migration 01 is checkfirst `create_all`; 02–09 are guarded) — verified on a populated 131,280-row copy (08→09, rows + 28 triggers preserved) and simulated legacy installs. Evidence: `backend/tests/test_schema_r4.py` (22 tests).
+- ~~Desktop install bypasses Alembic~~ — **CLOSED in R4 (2026-12-04, ADR-035).** `desktop.py initialize_database` now runs `alembic upgrade head` + a D-07 trigger check (no `create_all` in `src/aram_backend/`, guarded by a test); `backup.restore_backup` + `POST /backup/restore` verify → migrate → trigger-check a snapshot. Fresh, versioned, and legacy `create_all` DBs all converge to head (migration 01 is checkfirst `create_all`; 02–09 are guarded) — verified on a populated 131,280-row copy (08→09, rows + 28 triggers preserved) and simulated legacy installs. Evidence: `backend/tests/test_schema_r4.py` (20 tests).
 - ImportRun/CalculationRun/LineageEdge/Adjustment/UnknownAccountQueue/carried_from_year_id/calculation_run_id refs absent; pilot exception queue not persisted in `domain/` (C1/C4).
 - `note_engine.acct()` is closing-only; statement_balance-only rows evaluate 0 in notes (C1/C3).
 - No connector framework / Source Adapter / snapshot reconciliation / packs yet; generality grep test pending (C4/C5/C6).

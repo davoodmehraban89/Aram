@@ -71,7 +71,7 @@ implementation (ADR evidence, reproducible):
 
 - Existing desktop installs migrate forward on update; the stale-schema defect
   (booklet 2.1 R4, was C9) is closed.
-- `tests/test_schema_r4.py` (22 tests) covers fresh/idempotent/legacy/versioned
+- `tests/test_schema_r4.py` (20 tests) covers fresh/idempotent/legacy/versioned
   init, the trigger check (positive + negative), restore (roundtrip, overwrite
   refusal, corruption refusal, stale-snapshot upgrade), the restore API (admin
   roundtrip, path-escape 422, non-admin 403, anonymous 401), and the
