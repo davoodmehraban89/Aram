@@ -97,7 +97,7 @@ Booklet 2 v2.0 («اصلاح مسیر و معماری نهایی Aram», [`docs/
 | R2 | Controls C-05..C-15 wired into `run_controls` + approval | **MET** — PR #100 squash-merged 2026-12-04T10:40:42Z → `a8ba20c1` |
 | R3 | `build_statements` vs official; (statement, note) aggregation; IS 6/8/9 root cause; EQ/CF parsing | **PARTIAL** (this PR) — BS 16/16 met; IS 6/6 **not met**, blocked by source data (evidence below) |
 | R4 | Remove `create_all` from the production path; backup → `alembic upgrade head` → trigger check | **MET** (this PR) — Alembic-only init + restore flow; ADR-035; 20 tests |
-| R5 | `docs/c01_exceptions.json` — the six C-01 source rows, unapprovable until resolved | NOT_STARTED |
+| R5 | `docs/c01_exceptions.json` — the six C-01 source rows, unapprovable until resolved | **MET** (this PR) — registry of 6 rows / 3 offsetting pairs, status UNAPPROVABLE; 6 integrity tests |
 | R6 | Propose marking the `v1.0.0` Release as pre-release; `experiment/browser-edition` = owner action | NOT_STARTED |
 
 ### R1 acceptance ← evidence
@@ -160,6 +160,17 @@ non-statement rows (BS 6/16 → 16/16), and per-row note assignment was lost (mi
 | Restore is fail-safe + confined | overwrite refusal, corruption refusal, path-escape 422, non-admin 403, anonymous 401 | MET |
 
 `backend/tests/test_schema_r4.py` **20 passed**; desktop/auth/admin regression **55 passed**; ruff check + format, mypy (domain strict + services) clean. Decisions in **ADR-035**. No new runtime dependency; protected data untouched.
+
+### R5 acceptance ← evidence
+
+| معیار پذیرش | شاهد | وضعیت |
+| --- | --- | --- |
+| The six C-01 source rows recorded with real values | `docs/c01_exceptions.json` — source_row 121669/121670/121671/121672/157241/207127; opening=debit=credit=0, residual=−closing; cross-checked against the XLSX cells | MET |
+| No invented financial value | generated from the real import + independent XLSX read; `test_source_sha256_anchors_to_committed_workbook` | MET |
+| C-01 still blocks; year unapprovable until resolved | `summary.status=UNAPPROVABLE`, `control.blocks_approval=true`; `test_check_c01_flags_exactly_the_recorded_rows` | MET |
+| Three offsetting pairs net to zero | `test_offsetting_pairs_net_to_zero` (±4,697,329,586,452 / ±20,909,528,168,795 / ±10,000,000,000,000 rial) | MET |
+
+`backend/tests/test_c01_exceptions_r5.py` **6 passed**. The registry is documentation/data only — no control code, tolerance, or bypass changed; resolution is an owner accounting decision (decompose into real movements, or record an explicit approved exception). Source SHA-256 + protected-tree hashes baselined as reviewed false positives (secret gate 22 findings, 0 new).
 
 ## Known gaps feeding the C-phases (honest residual risks)
 
