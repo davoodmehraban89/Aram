@@ -172,6 +172,32 @@ non-statement rows (BS 6/16 → 16/16), and per-row note assignment was lost (mi
 
 `backend/tests/test_c01_exceptions_r5.py` **6 passed**. The registry is documentation/data only — no control code, tolerance, or bypass changed; resolution is an owner accounting decision (decompose into real movements, or record an explicit approved exception). Source SHA-256 + protected-tree hashes baselined as reviewed false positives (secret gate 22 findings, 0 new).
 
+## Post-R6 program completion (2026-12-04, owner "do everything" directive)
+
+Under the owner's latest directive the agent performed every remaining check via
+the **T1** role and self-merged (ADR-034); no owner-check handoffs remain. Accepted
+head **`86fb4ee21d1d985363de16e93aa6616487a22cf0`** (`source-data-cleanup`).
+
+| Item | Status | Evidence |
+| --- | --- | --- |
+| D1 frontend toolchain major upgrade (10 dev advisories → 0) | **DONE** | PR #121 → `f732962` @16:35:07Z; ADR-036; npm audit 0; CI green |
+| Dependabot #102–#113 (12 PRs) | **ALL DISPOSITIONED** | #102→`940e2aa`, #103→`6a9acc7`, #104→`bba8e9d`, #106→`61b3b9e`, #107→`878d0ab`, #108→`83c38e5`; #105 via #122→`2626ca6`; #109/#110/#111/#112/#113 closed superseded by #121 |
+| F1 frontend coverage 34%→98% (100 tests) | **DONE** | PR #123 → `1972cb4` @17:16:38Z; thresholds 95/85/90/95 |
+| T1 C10 Shadow Run (single company) + R3/R5 determinations | **DONE** | PR #124 → `86fb4ee` @17:44:55Z; `docs/forensics/T1_C10_SHADOW_RUN_AND_DETERMINATIONS.md`; full R4 pipeline incl. restore; R3 BS 16/16 / IS 1/6 / CF 0/6 and R5 C-01 = 6 rows independently reproduced |
+| `scripts/uat_real_data.py` R4 path + restore | **DONE** | PR #124; verified end-to-end (restore rev 20261204_09, triggers_ok) |
+| Release-state decision | **RECORDED** | ADR-037: tagging/Release/preservation-branch remain owner actions; C10 GA needs a 2nd company + owner signature |
+
+**R3/R5 determination:** the IS residue (notes 6/7 rounding, 8/9 ±1,111,554
+reclassification, 20-3 absent from source) and the six C-01 rows are **source-data /
+owner-decision items, not code defects**; no value, mapping, tolerance, or second
+company was invented. Fiscal 1404 stays **UNAPPROVABLE** (fail-closed gate verified).
+
+**Remaining = owner publication/signature acts only** (prepared, not pending
+verification): publish `v1.0.0` as pre-release; create `experiment/browser-edition`
+@ `46253c9` (blocked for the agent by the single-branch constraint); resolve/waive
+R3/R5; process a second company's real period; complete C8/C9 packaging/SBOM/signing;
+**sign C10**. See ADR-037 + `docs/release/RELEASE_CHECKLIST_v1.0.0.md`.
+
 ## Known gaps feeding the C-phases (honest residual risks)
 
 - **Authorization forgeability — CLOSED in R1 (2026-12-04, ADR-030).** Was: roles derived from a client-supplied `actor` body string; `"actor":"admin"` granted admin to anyone; most endpoints unguarded; approval open when no users existed; `pilot_api.py` exposed 17 unauthenticated routes. Now: `actor` removed from every request model; identity comes only from `current_user` resolving a 256-bit bearer token whose SHA-256 is stored server-side (8-hour absolute TTL, logout, 5-attempt lockout for 15 minutes, PBKDF2 600,000); every route except `/health`, `/auth/login`, `/auth/launch` and the one-time first-admin bootstrap requires a session, reads included; approval without users is impossible; the pilot router and the legacy `/` UI are out of the app; backup `dest` is confined to the data folder; the desktop launcher gates the local API with a one-time token. Evidence: `backend/tests/test_auth_r1.py` (33 tests). Remaining C8 scope: DPAPI vault, encrypted backup, plugin allowlist, row/field-level access layers.
@@ -185,7 +211,7 @@ non-statement rows (BS 6/16 → 16/16), and per-row note assignment was lost (mi
 - ImportRun/CalculationRun/LineageEdge/Adjustment/UnknownAccountQueue/carried_from_year_id/calculation_run_id refs absent; pilot exception queue not persisted in `domain/` (C1/C4).
 - `note_engine.acct()` is closing-only; statement_balance-only rows evaluate 0 in notes (C1/C3).
 - No connector framework / Source Adapter / snapshot reconciliation / packs yet; generality grep test pending (C4/C5/C6).
-- CI: prod-dependency `npm audit --omit=dev --audit-level=moderate` gate + initial frontend coverage gate (thresholds lines/statements 30, branches 70, functions 40 vs measured 33.97/72.97/42.85) + repo-wide pre-commit/secret-gate/Dependabot added by the 2026-12-04 tooling PR (frontend coverage + audit in Frontend CI; `Repo Hygiene` workflow runs pre-commit + detect-secrets baseline gate on every PR). Dev-only advisories in the vitest/vite chain (tinypool ×2 critical, vite high, esbuild/@vitest/mocker/vite-node moderate — none shipped; prod audit clean) await a dedicated vitest+vite major-upgrade task. **The 80/90 frontend coverage target and services-mypy strictness remain open (C9).**
+- CI: prod-dependency `npm audit --omit=dev --audit-level=moderate` gate + frontend coverage gate + repo-wide pre-commit/secret-gate/Dependabot (frontend coverage + audit in Frontend CI; `Repo Hygiene` runs pre-commit + detect-secrets baseline gate on every PR). ~~Dev-only advisories in the vitest/vite chain await a major-upgrade task~~ — **CLOSED (2026-12-04, ADR-036, PR #121 → `f732962`):** coordinated vite 5→8 / vitest 2→5 / coverage-v8 5 / plugin-react 5.2 / react-hooks 7 / globals 17 / jsdom 27 upgrade; `npm audit` → **0 vulnerabilities** (all 10 dev advisories cleared); lint/typecheck/build/Playwright green. **All 12 Dependabot PRs (#102–#113) dispositioned** (7 merged incl. #105 via #122; 5 closed superseded). ~~The 80/90 frontend coverage target remains open~~ — **F1 coverage raised (PR #123 → `1972cb4`):** statements 34→**97.88**, branches 28→**87.62**, functions 27→**95.62**, lines 34→**98.58** (17→**100 tests**); thresholds raised consciously to 95/85/90/95 (`autoUpdate:false`). **services-mypy strictness remains open (C9).**
 - Backup unencrypted; no DPAPI vault / plugin allowlist / SBOM yet (C8/C9).
 - Browser edition removed (C0); single reference UI = React workbench. Backend `static/pilot` files remain in the tree but are no longer served or mounted (R1); the pilot router keeps the `current_user` dependency and is exercised only by a test-only app.
 - Windows EXE not built; clean-machine install log + Shadow Run two-company + owner signature pending (C9/C10).
@@ -195,7 +221,7 @@ non-statement rows (BS 6/16 → 16/16), and per-row note assignment was lost (mi
 
 ## Release procedure (owner)
 
-The implementation author does **not** merge or tag (§19 / booklet 2 §16). Tag `v1.0.0` already exists on `46253c9` (owner-authorized pre-mission). After C0…C9 acceptance, prepare the release checklist here (owner tags, retained artifact, clean-machine offline install log, SBOM/signing); final acceptance is **C10**: Shadow Run on a real period of two companies + owner signature (booklet 2 §15). Do not tag. **R6 prepared the proposal + checklist: [`docs/release/RELEASE_CHECKLIST_v1.0.0.md`](docs/release/RELEASE_CHECKLIST_v1.0.0.md)** — verified live that `v1.0.0` is an annotated tag → `46253c9` with **no Release object**, and `experiment/browser-edition` is absent; marking pre-release, publishing, and the preservation branch are owner actions. Git-history rewrite / large-file external migration stays BLOCKED absent an explicit owner directive (C9).
+The implementation author does **not** merge or tag (§19 / booklet 2 §16). Tag `v1.0.0` already exists on `46253c9` (owner-authorized pre-mission). After C0…C9 acceptance, prepare the release checklist here (owner tags, retained artifact, clean-machine offline install log, SBOM/signing); final acceptance is **C10**: Shadow Run on a real period of two companies + owner signature (booklet 2 §15). Do not tag. **R6 prepared the proposal + checklist: [`docs/release/RELEASE_CHECKLIST_v1.0.0.md`](docs/release/RELEASE_CHECKLIST_v1.0.0.md)** — verified live that `v1.0.0` is an annotated tag → `46253c9` with **no Release object**, and `experiment/browser-edition` is absent; marking pre-release, publishing, and the preservation branch are owner actions. **ADR-037 (2026-12-04)** records the release-state decision under the owner's "do everything" directive: the directive delegates *verification* (done via T1), not publication; tagging/Release/branch creation remain owner actions (ADR-034 not reversed; the single-branch session constraint blocks branch creation; C10 GA needs a second company + owner signature). The agent completed all verification/evidence/integration work; the owner's remaining acts are one-command publication + signature. Git-history rewrite / large-file external migration stays BLOCKED absent an explicit owner directive (C9).
 
 ## Control documents
 
