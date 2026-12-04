@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from aram_backend.auth import current_user, require_launch
 from aram_backend.config import get_settings
 from aram_backend.database import get_session
-from aram_backend.domain.controls import BalanceRow, run_controls
+from aram_backend.domain.controls import run_controls
 from aram_backend.ingestion import SourceRegistrationError, register_source_document
 from aram_backend.ledger_parser import LedgerParseError, SkippedRow, parse_ledger
 from aram_backend.models import (
@@ -32,6 +32,7 @@ from aram_backend.models import (
     UserRole,
 )
 from aram_backend.services.approval import ApprovalError, approve_year
+from aram_backend.services.control_context import build_control_context, load_mappings, load_rows
 from aram_backend.services.ledger_import import import_ledger_balances
 from aram_backend.services.mapping_io import (
     MappingImportError,
@@ -63,7 +64,9 @@ from aram_backend.services.users import AuthorizationError, ensure_role
 # included. The only unauthenticated routes in the app are /health, /auth/login,
 # /auth/launch and the one-time first-admin bootstrap.
 router = APIRouter(
-    prefix="/api/v1", tags=["statements"], dependencies=[Depends(require_launch), Depends(current_user)]
+    prefix="/api/v1",
+    tags=["statements"],
+    dependencies=[Depends(require_launch), Depends(current_user)],
 )
 
 
@@ -78,6 +81,9 @@ class NoteIn(BaseModel):
     title: str = Field(min_length=1, max_length=512)
     statement: str = Field(pattern="^(BS|IS|CF|EQ)$")
     section: str = Field(min_length=1, max_length=64)
+    # R2: explicit control role. C-08 needs a retained-earnings note and C-10 a
+    # cash note; neither is ever inferred from a title or note number.
+    role: str | None = Field(default=None, pattern="^(retained_earnings|cash)$")
 
 
 class MappingIn(BaseModel):
@@ -91,6 +97,33 @@ def _year_or_404(session: Session, year_id: int) -> FiscalYear:
     if year is None:
         raise HTTPException(status_code=404, detail="fiscal year not found")
     return year
+
+
+def _note_config(statement: str, section: str, role: str | None) -> dict:
+    config = {"statement": statement, "section": section}
+    if role:
+        config["role"] = role
+    return config
+
+
+class YearIn(BaseModel):
+    year: int = Field(ge=1300, le=1600)
+
+
+@router.post("/companies/{company_id}/years")
+def create_year(company_id: int, body: YearIn, session: Session = Depends(get_session)) -> dict:
+    """Add another fiscal year to a company (R2: C-05/C-14 need the prior year)."""
+    if session.get(Company, company_id) is None:
+        raise HTTPException(status_code=422, detail="شرکت یافت نشد")
+    existing = session.scalar(
+        select(FiscalYear).where(FiscalYear.company_id == company_id, FiscalYear.year == body.year)
+    )
+    if existing is not None:
+        raise HTTPException(status_code=422, detail="این سال مالی قبلاً ثبت شده است")
+    year = FiscalYear(company_id=company_id, year=body.year)
+    session.add(year)
+    session.commit()
+    return {"year_id": year.id, "year": year.year, "status": year.status.value}
 
 
 @router.post("/companies")
@@ -176,7 +209,7 @@ def create_note(year_id: int, body: NoteIn, session: Session = Depends(get_sessi
         year_id=year_id,
         note_number=body.note_number,
         title=body.title,
-        configuration_json={"statement": body.statement, "section": body.section},
+        configuration_json=_note_config(body.statement, body.section, body.role),
     )
     session.add(note)
     session.commit()
@@ -199,6 +232,7 @@ def list_notes(year_id: int, session: Session = Depends(get_session)) -> dict:
                 "title": n.title,
                 "statement": (n.configuration_json or {}).get("statement", ""),
                 "section": (n.configuration_json or {}).get("section", ""),
+                "role": (n.configuration_json or {}).get("role"),
             }
             for n in notes
         ]
@@ -332,44 +366,24 @@ def line_drilldown(line_id: int, session: Session = Depends(get_session)) -> dic
 
 @router.get("/years/{year_id}/preflight")
 def preflight(year_id: int, session: Session = Depends(get_session)) -> dict:
+    """All 15 controls (R2). An unrun ERROR control blocks approval and says why."""
     year = _year_or_404(session, year_id)
-    version = session.scalar(
-        select(func.max(LedgerBalance.import_version)).where(LedgerBalance.year_id == year_id)
+    results = run_controls(
+        load_rows(session, year_id),
+        load_mappings(session, year_id),
+        build_control_context(session, year_id),
     )
-    balances = (
-        session.scalars(
-            select(LedgerBalance).where(
-                LedgerBalance.year_id == year_id, LedgerBalance.import_version == version
-            )
-        ).all()
-        if version is not None
-        else []
-    )
-    rows = [
-        BalanceRow(
-            row_number=b.source_row,
-            account_code=b.account_full_code,
-            opening=b.opening,
-            debit=b.debit,
-            credit=b.credit,
-            closing=b.closing,
-        )
-        for b in balances
-    ]
-    rules = session.scalars(select(MappingRule).where(MappingRule.year_id == year_id)).all()
-    from aram_backend.domain.controls import MappingTarget
-
-    mappings: dict[str, list[MappingTarget]] = {}
-    for rule in rules:
-        mappings.setdefault(rule.account_code, []).append(
-            MappingTarget(target=str(rule.target_note_id))
-        )
-    results = run_controls(rows, mappings)
     return {
         "year": year.year,
         "can_approve": all(r.passed for r in results if r.severity == "ERROR"),
         "controls": [
-            {"code": r.code, "severity": r.severity, "passed": r.passed, "message_fa": r.message_fa}
+            {
+                "code": r.code,
+                "severity": r.severity,
+                "passed": r.passed,
+                "ran": r.ran,
+                "message_fa": r.message_fa,
+            }
             for r in results
         ],
     }
@@ -449,9 +463,13 @@ def approve(
     except ApprovalError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     if not result.approved:
+        # The refused decision is itself audited (R2), so it must be committed.
+        session.commit()
         return {
             "approved": False,
-            "blocking": [{"code": r.code, "message_fa": r.message_fa} for r in result.blocking],
+            "blocking": [
+                {"code": r.code, "message_fa": r.message_fa, "ran": r.ran} for r in result.blocking
+            ],
         }
     session.commit()
     return {"approved": True, "status": "Approved"}
@@ -535,6 +553,7 @@ class NoteUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=512)
     statement: str | None = Field(default=None, pattern="^(BS|IS|CF|EQ)$")
     section: str | None = Field(default=None, min_length=1, max_length=64)
+    role: str | None = Field(default=None, pattern="^(retained_earnings|cash)$")
 
 
 @router.put("/years/{year_id}/notes/{note_id}")
@@ -552,6 +571,8 @@ def update_note(
         config["statement"] = body.statement
     if body.section is not None:
         config["section"] = body.section
+    if body.role is not None:
+        config["role"] = body.role
     note.configuration_json = config
     _commit_guarded(session)
     return {"note_id": note.id, "note_number": note.note_number, "title": note.title}

@@ -1,4 +1,4 @@
-"""D-02 acceptance: controls C-01..C-04 run as an ingestion preflight."""
+"""D-02 + R2 acceptance: the full C-01..C-15 set runs as an ingestion preflight."""
 
 from __future__ import annotations
 
@@ -64,9 +64,17 @@ def test_mapping_clears_unknown_queue():
     assert by_code["C-04"].passed
 
 
-def test_all_four_controls_present():
+def test_all_fifteen_controls_present():
     report = run_preflight([_rec(3, "8348", 0, 0, 0, 0)])
-    assert [r.code for r in report.results] == ["C-01", "C-02", "C-03", "C-04"]
+    assert [r.code for r in report.results] == [f"C-{i:02d}" for i in range(1, 16)]
+
+
+def test_contextless_preflight_cannot_claim_approvable():
+    # R2: without stored context C-05..C-12 report «اجرا نشد» and block.
+    report = run_preflight([_rec(3, "8348", 0, 0, 0, 0)])
+    assert not report.can_approve
+    unrun = [r for r in report.blocking if not r.ran]
+    assert unrun and all(r.message_fa.startswith("اجرا نشد:") for r in unrun)
 
 
 def test_inactive_account_not_queued():
