@@ -35,6 +35,7 @@ class LedgerRecord:
     credit: Decimal
     closing: Decimal
     statement_balance: Decimal | None = None
+    source_note: str = ""
 
 
 @dataclass(frozen=True)
@@ -65,6 +66,9 @@ _FIELDS = {
 }
 
 _STATEMENT_BALANCE_HEADER = "مانده صورت مالی"
+# The source ledger assigns a note per ROW, not per account: one account can
+# feed two different notes. Preserving it keeps that split (R3, ADR-032).
+_SOURCE_NOTE_HEADER = "یادداشت کل"
 
 _CSV_ENCODINGS = ("utf-8-sig", "utf-8", "cp1256")
 
@@ -261,6 +265,13 @@ def _build_record_tolerant(
             except LedgerParseError:
                 statement_balance = None
 
+    source_note = ""
+    note_index = indexes.get(normalize_fa(_SOURCE_NOTE_HEADER))
+    if note_index is not None and note_index < len(values):
+        raw_note = values[note_index]
+        if raw_note is not None:
+            source_note = normalize_fa(str(raw_note)).strip()
+
     record = LedgerRecord(
         row_number=row_number,
         account_code=account_code,
@@ -281,6 +292,7 @@ def _build_record_tolerant(
         credit=credit,
         closing=closing,
         statement_balance=statement_balance,
+        source_note=source_note,
     )
     return record, None
 

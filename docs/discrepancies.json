@@ -1,323 +1,255 @@
 {
-  "purpose": "OD-08 / D1 / الف‌7: one-by-one record of every golden-test difference (source-aggregated-by-note vs official statement) with cause and evidence. An uncaused difference is a bug until proven otherwise. Numbers are never 'corrected' here — only an Adjustment (C4) or a discrepancy record is permitted (booklet §6.7/§12.60, D1/D2).",
-  "status": "POPULATED for 1404 golden (source-vs-official, ADR-021). 28 comparisons, 9 matched, 19 recorded. Resolution of causes tracked in C1/C3; build-vs-official comparison added when the engine builds all four statements (C3).",
-  "scale_note": "Official statements are in million rial; source is exact rial. Comparison rounds source rial to million (half-up, ADR-012/021). our_amount/official_amount are exact rial strings; *_million fields are the comparison basis.",
-  "record_schema": {
-    "row": "statement + note identifier",
-    "statement": "BS/IS/EQ/CF",
-    "note": "note number as in official sheet",
-    "our_amount": "source-aggregated exact rial (string)",
-    "official_amount": "official million rial x 1e6 (string)",
-    "our_million_rounded": "source rial rounded to million (half-up)",
-    "official_million": "official million rial",
-    "delta_million": "our_million_rounded - official_million",
-    "cause": "root-cause explanation (Persian)",
-    "cause_status": "caused | under_investigation (under_investigation = bug until proven, D1)",
-    "evidence": "reproducible proof pointer",
-    "year": "Jalali fiscal year"
-  },
-  "summary": {
-    "total_comparisons": 28,
-    "matched": 9,
-    "recorded": 19,
-    "by_statement": {
-      "BS": {
-        "total": 16,
-        "matched": 9,
-        "recorded": 7
-      },
-      "IS": {
-        "total": 6,
-        "matched": 0,
-        "recorded": 6
-      },
-      "EQ": {
-        "total": 0,
-        "matched": 0,
-        "recorded": 0
-      },
-      "CF": {
-        "total": 6,
-        "matched": 0,
-        "recorded": 6
-      }
+  "schema": "aram.discrepancies/v2",
+  "generated_at": "2026-12-04T11:26:02Z",
+  "basis": "build_statements output (persisted StatementLine rows) vs official workbook — NOT a separate source aggregation (R3).",
+  "year": 1404,
+  "source_file": "data/source_ledgers/source_1404.xlsx",
+  "source_sha256": "5b4790dce6e9ea169d61c68751bc6fd5dc390012bc14473b0298ba5aac30d044",
+  "official_file": "data/official_statements/financial_1404.xlsx",
+  "official_sha256": "f764e3b6a2b6135997248bfad0b5a60edc9be9ed3dfef8631096c50713552bd3",
+  "unit": "million rial (official presentation); source is exact rial, half-up rounded once (ADR-012)",
+  "counts": {
+    "BS": {
+      "matched": 16,
+      "total": 16
     },
-    "by_cause_status": {
-      "caused": 16,
-      "under_investigation": 3
+    "IS": {
+      "matched": 1,
+      "total": 6
+    },
+    "CF": {
+      "matched": 0,
+      "total": 6
     }
   },
-  "coverage_notes": [
-    "EQ: read_official_notes extracted 0 note rows from the official «حقوق مالكانه» sheet for 1404 (layout differs); EQ official parsing is a C3 coverage gap, not a zero discrepancy.",
-    "This golden test is source-aggregated-vs-official (ADR-021). A build-vs-official comparison (engine output vs official) is added in C3 once BS/IS/EQ/CF are all built.",
-    "Approval of the real 1404 year is currently BLOCKED by controls C-01/C-03/C-04 (UAT). Separately, ADR-013 records 6 residual C-01 rows in the 252,898-row source (252,892 satisfy debit-positive); these are source-data quirks to reconcile, not statement discrepancies, and are tracked under C-01/ADR-013."
-  ],
-  "records": [
+  "acceptance": {
+    "BS_16_of_16": true,
+    "IS_6_of_6": false,
+    "IS_blocker": "note 20-3 has no source rows at all; notes 8/9 need an explicit reclassification decision; notes 6/7 differ by 1-2 million rial of official presentation rounding"
+  },
+  "equity": {
+    "official_figures_parsed": 24,
+    "note": "EQ is a components x movements matrix, now parsed (was 0 under the old note-list parser). No built EQ statement yet."
+  },
+  "discrepancies": [
     {
-      "row": "BS note 16",
-      "statement": "BS",
-      "note": "16",
-      "our_amount": "-20000000000000",
-      "official_amount": "20000000000000",
-      "our_million_rounded": -20000000,
-      "official_million": 20000000,
-      "delta_million": -40000000,
-      "cause": "قرارداد علامت: یادداشت ماهیت بستانکار (بدهی/حقوق مالکانه) دارد؛ جمع منبع با قرارداد بدهکار-مثبت (ADR-013) منفی است ولی صورت رسمی قدرمطلقِ مثبت نشان می‌دهد. قدرمطلق دقیقاً برابر است (|ما| = رسمی)؛ اختلاف فقط علامتِ ارائه است نه مقدار. اصلاح: سیاست علامتِ ارائه به‌تفکیک بخش صورت در C3.",
-      "cause_status": "caused",
-      "evidence": "golden.compare_year (ADR-021): data/source_ledgers/source_1404.xlsx (SHA-256 5b4790dce6e9ea169d61c68751bc6fd5dc390012bc14473b0298ba5aac30d044) note 16 statement_balance aggregation vs data/official_statements/financial_1404.xlsx (SHA-256 f764e3b6a2b6135997248bfad0b5a60edc9be9ed3dfef8631096c50713552bd3) sheet «وضعيت مالي». Reproduce: PYTHONPATH=backend/src python -c \"from aram_backend.services.golden import compare_year; [print(c) for c in compare_year('data/source_ledgers/source_1404.xlsx','data/official_statements/financial_1404.xlsx',1404) if not c.match]\"",
-      "year": 1404
-    },
-    {
-      "row": "BS note 18",
-      "statement": "BS",
-      "note": "18",
-      "our_amount": "-1613615852",
-      "official_amount": "1614000000",
-      "our_million_rounded": -1614,
-      "official_million": 1614,
-      "delta_million": -3228,
-      "cause": "قرارداد علامت: یادداشت ماهیت بستانکار (بدهی/حقوق مالکانه) دارد؛ جمع منبع با قرارداد بدهکار-مثبت (ADR-013) منفی است ولی صورت رسمی قدرمطلقِ مثبت نشان می‌دهد. قدرمطلق دقیقاً برابر است (|ما| = رسمی)؛ اختلاف فقط علامتِ ارائه است نه مقدار. اصلاح: سیاست علامتِ ارائه به‌تفکیک بخش صورت در C3.",
-      "cause_status": "caused",
-      "evidence": "golden.compare_year (ADR-021): data/source_ledgers/source_1404.xlsx (SHA-256 5b4790dce6e9ea169d61c68751bc6fd5dc390012bc14473b0298ba5aac30d044) note 18 statement_balance aggregation vs data/official_statements/financial_1404.xlsx (SHA-256 f764e3b6a2b6135997248bfad0b5a60edc9be9ed3dfef8631096c50713552bd3) sheet «وضعيت مالي». Reproduce: PYTHONPATH=backend/src python -c \"from aram_backend.services.golden import compare_year; [print(c) for c in compare_year('data/source_ledgers/source_1404.xlsx','data/official_statements/financial_1404.xlsx',1404) if not c.match]\"",
-      "year": 1404
-    },
-    {
-      "row": "BS note 19-1",
-      "statement": "BS",
-      "note": "19-1",
-      "our_amount": "-145241976038754",
-      "official_amount": "145241976000000",
-      "our_million_rounded": -145241976,
-      "official_million": 145241976,
-      "delta_million": -290483952,
-      "cause": "قرارداد علامت: یادداشت ماهیت بستانکار (بدهی/حقوق مالکانه) دارد؛ جمع منبع با قرارداد بدهکار-مثبت (ADR-013) منفی است ولی صورت رسمی قدرمطلقِ مثبت نشان می‌دهد. قدرمطلق دقیقاً برابر است (|ما| = رسمی)؛ اختلاف فقط علامتِ ارائه است نه مقدار. اصلاح: سیاست علامتِ ارائه به‌تفکیک بخش صورت در C3.",
-      "cause_status": "caused",
-      "evidence": "golden.compare_year (ADR-021): data/source_ledgers/source_1404.xlsx (SHA-256 5b4790dce6e9ea169d61c68751bc6fd5dc390012bc14473b0298ba5aac30d044) note 19-1 statement_balance aggregation vs data/official_statements/financial_1404.xlsx (SHA-256 f764e3b6a2b6135997248bfad0b5a60edc9be9ed3dfef8631096c50713552bd3) sheet «وضعيت مالي». Reproduce: PYTHONPATH=backend/src python -c \"from aram_backend.services.golden import compare_year; [print(c) for c in compare_year('data/source_ledgers/source_1404.xlsx','data/official_statements/financial_1404.xlsx',1404) if not c.match]\"",
-      "year": 1404
-    },
-    {
-      "row": "BS note 19-2",
-      "statement": "BS",
-      "note": "19-2",
-      "our_amount": "-630414220070002",
-      "official_amount": "630414220000000",
-      "our_million_rounded": -630414220,
-      "official_million": 630414220,
-      "delta_million": -1260828440,
-      "cause": "قرارداد علامت: یادداشت ماهیت بستانکار (بدهی/حقوق مالکانه) دارد؛ جمع منبع با قرارداد بدهکار-مثبت (ADR-013) منفی است ولی صورت رسمی قدرمطلقِ مثبت نشان می‌دهد. قدرمطلق دقیقاً برابر است (|ما| = رسمی)؛ اختلاف فقط علامتِ ارائه است نه مقدار. اصلاح: سیاست علامتِ ارائه به‌تفکیک بخش صورت در C3.",
-      "cause_status": "caused",
-      "evidence": "golden.compare_year (ADR-021): data/source_ledgers/source_1404.xlsx (SHA-256 5b4790dce6e9ea169d61c68751bc6fd5dc390012bc14473b0298ba5aac30d044) note 19-2 statement_balance aggregation vs data/official_statements/financial_1404.xlsx (SHA-256 f764e3b6a2b6135997248bfad0b5a60edc9be9ed3dfef8631096c50713552bd3) sheet «وضعيت مالي». Reproduce: PYTHONPATH=backend/src python -c \"from aram_backend.services.golden import compare_year; [print(c) for c in compare_year('data/source_ledgers/source_1404.xlsx','data/official_statements/financial_1404.xlsx',1404) if not c.match]\"",
-      "year": 1404
-    },
-    {
-      "row": "BS note 20",
-      "statement": "BS",
-      "note": "20",
-      "our_amount": "-133078120519345",
-      "official_amount": "133078121000000",
-      "our_million_rounded": -133078121,
-      "official_million": 133078121,
-      "delta_million": -266156242,
-      "cause": "قرارداد علامت: یادداشت ماهیت بستانکار (بدهی/حقوق مالکانه) دارد؛ جمع منبع با قرارداد بدهکار-مثبت (ADR-013) منفی است ولی صورت رسمی قدرمطلقِ مثبت نشان می‌دهد. قدرمطلق دقیقاً برابر است (|ما| = رسمی)؛ اختلاف فقط علامتِ ارائه است نه مقدار. اصلاح: سیاست علامتِ ارائه به‌تفکیک بخش صورت در C3.",
-      "cause_status": "caused",
-      "evidence": "golden.compare_year (ADR-021): data/source_ledgers/source_1404.xlsx (SHA-256 5b4790dce6e9ea169d61c68751bc6fd5dc390012bc14473b0298ba5aac30d044) note 20 statement_balance aggregation vs data/official_statements/financial_1404.xlsx (SHA-256 f764e3b6a2b6135997248bfad0b5a60edc9be9ed3dfef8631096c50713552bd3) sheet «وضعيت مالي». Reproduce: PYTHONPATH=backend/src python -c \"from aram_backend.services.golden import compare_year; [print(c) for c in compare_year('data/source_ledgers/source_1404.xlsx','data/official_statements/financial_1404.xlsx',1404) if not c.match]\"",
-      "year": 1404
-    },
-    {
-      "row": "BS note 21",
-      "statement": "BS",
-      "note": "21",
-      "our_amount": "-8833412166636",
-      "official_amount": "8833412000000",
-      "our_million_rounded": -8833412,
-      "official_million": 8833412,
-      "delta_million": -17666824,
-      "cause": "قرارداد علامت: یادداشت ماهیت بستانکار (بدهی/حقوق مالکانه) دارد؛ جمع منبع با قرارداد بدهکار-مثبت (ADR-013) منفی است ولی صورت رسمی قدرمطلقِ مثبت نشان می‌دهد. قدرمطلق دقیقاً برابر است (|ما| = رسمی)؛ اختلاف فقط علامتِ ارائه است نه مقدار. اصلاح: سیاست علامتِ ارائه به‌تفکیک بخش صورت در C3.",
-      "cause_status": "caused",
-      "evidence": "golden.compare_year (ADR-021): data/source_ledgers/source_1404.xlsx (SHA-256 5b4790dce6e9ea169d61c68751bc6fd5dc390012bc14473b0298ba5aac30d044) note 21 statement_balance aggregation vs data/official_statements/financial_1404.xlsx (SHA-256 f764e3b6a2b6135997248bfad0b5a60edc9be9ed3dfef8631096c50713552bd3) sheet «وضعيت مالي». Reproduce: PYTHONPATH=backend/src python -c \"from aram_backend.services.golden import compare_year; [print(c) for c in compare_year('data/source_ledgers/source_1404.xlsx','data/official_statements/financial_1404.xlsx',1404) if not c.match]\"",
-      "year": 1404
-    },
-    {
-      "row": "BS note 22",
-      "statement": "BS",
-      "note": "22",
-      "our_amount": "-61449318680",
-      "official_amount": "61449000000",
-      "our_million_rounded": -61449,
-      "official_million": 61449,
-      "delta_million": -122898,
-      "cause": "قرارداد علامت: یادداشت ماهیت بستانکار (بدهی/حقوق مالکانه) دارد؛ جمع منبع با قرارداد بدهکار-مثبت (ADR-013) منفی است ولی صورت رسمی قدرمطلقِ مثبت نشان می‌دهد. قدرمطلق دقیقاً برابر است (|ما| = رسمی)؛ اختلاف فقط علامتِ ارائه است نه مقدار. اصلاح: سیاست علامتِ ارائه به‌تفکیک بخش صورت در C3.",
-      "cause_status": "caused",
-      "evidence": "golden.compare_year (ADR-021): data/source_ledgers/source_1404.xlsx (SHA-256 5b4790dce6e9ea169d61c68751bc6fd5dc390012bc14473b0298ba5aac30d044) note 22 statement_balance aggregation vs data/official_statements/financial_1404.xlsx (SHA-256 f764e3b6a2b6135997248bfad0b5a60edc9be9ed3dfef8631096c50713552bd3) sheet «وضعيت مالي». Reproduce: PYTHONPATH=backend/src python -c \"from aram_backend.services.golden import compare_year; [print(c) for c in compare_year('data/source_ledgers/source_1404.xlsx','data/official_statements/financial_1404.xlsx',1404) if not c.match]\"",
-      "year": 1404
-    },
-    {
-      "row": "IS note 20-3",
-      "statement": "IS",
-      "note": "20-3",
-      "our_amount": "0",
-      "official_amount": "-4697329000000",
-      "our_million_rounded": 0,
-      "official_million": -4697329,
-      "delta_million": 4697329,
-      "cause": "یادداشت در ستون statement_balance منبع حضور ندارد (src_rial=0)؛ تعریف/نگاشت یادداشت یا استخراج آن هنوز انجام نشده (C2/C3)؛ مقدار رسمی غیرصفر است.",
-      "cause_status": "caused",
-      "evidence": "golden.compare_year (ADR-021): data/source_ledgers/source_1404.xlsx (SHA-256 5b4790dce6e9ea169d61c68751bc6fd5dc390012bc14473b0298ba5aac30d044) note 20-3 statement_balance aggregation vs data/official_statements/financial_1404.xlsx (SHA-256 f764e3b6a2b6135997248bfad0b5a60edc9be9ed3dfef8631096c50713552bd3) sheet «سودوزيان». Reproduce: PYTHONPATH=backend/src python -c \"from aram_backend.services.golden import compare_year; [print(c) for c in compare_year('data/source_ledgers/source_1404.xlsx','data/official_statements/financial_1404.xlsx',1404) if not c.match]\"",
-      "year": 1404
-    },
-    {
-      "row": "IS note 5",
-      "statement": "IS",
-      "note": "5",
-      "our_amount": "-243097685650599",
-      "official_amount": "243097686000000",
-      "our_million_rounded": -243097686,
-      "official_million": 243097686,
-      "delta_million": -486195372,
-      "cause": "قرارداد علامت: یادداشت ماهیت بستانکار (بدهی/حقوق مالکانه) دارد؛ جمع منبع با قرارداد بدهکار-مثبت (ADR-013) منفی است ولی صورت رسمی قدرمطلقِ مثبت نشان می‌دهد. قدرمطلق دقیقاً برابر است (|ما| = رسمی)؛ اختلاف فقط علامتِ ارائه است نه مقدار. اصلاح: سیاست علامتِ ارائه به‌تفکیک بخش صورت در C3.",
-      "cause_status": "caused",
-      "evidence": "golden.compare_year (ADR-021): data/source_ledgers/source_1404.xlsx (SHA-256 5b4790dce6e9ea169d61c68751bc6fd5dc390012bc14473b0298ba5aac30d044) note 5 statement_balance aggregation vs data/official_statements/financial_1404.xlsx (SHA-256 f764e3b6a2b6135997248bfad0b5a60edc9be9ed3dfef8631096c50713552bd3) sheet «سودوزيان». Reproduce: PYTHONPATH=backend/src python -c \"from aram_backend.services.golden import compare_year; [print(c) for c in compare_year('data/source_ledgers/source_1404.xlsx','data/official_statements/financial_1404.xlsx',1404) if not c.match]\"",
-      "year": 1404
-    },
-    {
-      "row": "IS note 6",
-      "statement": "IS",
-      "note": "6",
-      "our_amount": "308711587703360",
-      "official_amount": "-245897444000000",
-      "our_million_rounded": 308711588,
-      "official_million": -245897444,
-      "delta_million": 554609032,
-      "cause": "اختلاف مقداری واقعی (قدرمطلق‌ها برابر نیستند)؛ علت دقیق هنوز تعیین نشده — احتمال تفاوت دامنهٔ حساب‌های تجمیع‌شده در یادداشت نسبت به رسمی. طبق D1 تا اثبات خلاف باگ تلقی می‌شود؛ بررسی در C3.",
-      "cause_status": "under_investigation",
-      "evidence": "golden.compare_year (ADR-021): data/source_ledgers/source_1404.xlsx (SHA-256 5b4790dce6e9ea169d61c68751bc6fd5dc390012bc14473b0298ba5aac30d044) note 6 statement_balance aggregation vs data/official_statements/financial_1404.xlsx (SHA-256 f764e3b6a2b6135997248bfad0b5a60edc9be9ed3dfef8631096c50713552bd3) sheet «سودوزيان». Reproduce: PYTHONPATH=backend/src python -c \"from aram_backend.services.golden import compare_year; [print(c) for c in compare_year('data/source_ledgers/source_1404.xlsx','data/official_statements/financial_1404.xlsx',1404) if not c.match]\"",
-      "year": 1404
-    },
-    {
-      "row": "IS note 7",
-      "statement": "IS",
-      "note": "7",
-      "our_amount": "0",
-      "official_amount": "-62814143000000",
-      "our_million_rounded": 0,
-      "official_million": -62814143,
-      "delta_million": 62814143,
-      "cause": "یادداشت در ستون statement_balance منبع حضور ندارد (src_rial=0)؛ تعریف/نگاشت یادداشت یا استخراج آن هنوز انجام نشده (C2/C3)؛ مقدار رسمی غیرصفر است.",
-      "cause_status": "caused",
-      "evidence": "golden.compare_year (ADR-021): data/source_ledgers/source_1404.xlsx (SHA-256 5b4790dce6e9ea169d61c68751bc6fd5dc390012bc14473b0298ba5aac30d044) note 7 statement_balance aggregation vs data/official_statements/financial_1404.xlsx (SHA-256 f764e3b6a2b6135997248bfad0b5a60edc9be9ed3dfef8631096c50713552bd3) sheet «سودوزيان». Reproduce: PYTHONPATH=backend/src python -c \"from aram_backend.services.golden import compare_year; [print(c) for c in compare_year('data/source_ledgers/source_1404.xlsx','data/official_statements/financial_1404.xlsx',1404) if not c.match]\"",
-      "year": 1404
-    },
-    {
-      "row": "IS note 8",
-      "statement": "IS",
-      "note": "8",
-      "our_amount": "-431960487352",
-      "official_amount": "1543514000000",
-      "our_million_rounded": -431960,
-      "official_million": 1543514,
-      "delta_million": -1975474,
-      "cause": "اختلاف مقداری واقعی (قدرمطلق‌ها برابر نیستند)؛ علت دقیق هنوز تعیین نشده — احتمال تفاوت دامنهٔ حساب‌های تجمیع‌شده در یادداشت نسبت به رسمی. طبق D1 تا اثبات خلاف باگ تلقی می‌شود؛ بررسی در C3.",
-      "cause_status": "under_investigation",
-      "evidence": "golden.compare_year (ADR-021): data/source_ledgers/source_1404.xlsx (SHA-256 5b4790dce6e9ea169d61c68751bc6fd5dc390012bc14473b0298ba5aac30d044) note 8 statement_balance aggregation vs data/official_statements/financial_1404.xlsx (SHA-256 f764e3b6a2b6135997248bfad0b5a60edc9be9ed3dfef8631096c50713552bd3) sheet «سودوزيان». Reproduce: PYTHONPATH=backend/src python -c \"from aram_backend.services.golden import compare_year; [print(c) for c in compare_year('data/source_ledgers/source_1404.xlsx','data/official_statements/financial_1404.xlsx',1404) if not c.match]\"",
-      "year": 1404
-    },
-    {
-      "row": "IS note 9",
-      "statement": "IS",
-      "note": "9",
-      "our_amount": "9489628188720",
-      "official_amount": "-10601182000000",
-      "our_million_rounded": 9489628,
-      "official_million": -10601182,
-      "delta_million": 20090810,
-      "cause": "اختلاف مقداری واقعی (قدرمطلق‌ها برابر نیستند)؛ علت دقیق هنوز تعیین نشده — احتمال تفاوت دامنهٔ حساب‌های تجمیع‌شده در یادداشت نسبت به رسمی. طبق D1 تا اثبات خلاف باگ تلقی می‌شود؛ بررسی در C3.",
-      "cause_status": "under_investigation",
-      "evidence": "golden.compare_year (ADR-021): data/source_ledgers/source_1404.xlsx (SHA-256 5b4790dce6e9ea169d61c68751bc6fd5dc390012bc14473b0298ba5aac30d044) note 9 statement_balance aggregation vs data/official_statements/financial_1404.xlsx (SHA-256 f764e3b6a2b6135997248bfad0b5a60edc9be9ed3dfef8631096c50713552bd3) sheet «سودوزيان». Reproduce: PYTHONPATH=backend/src python -c \"from aram_backend.services.golden import compare_year; [print(c) for c in compare_year('data/source_ledgers/source_1404.xlsx','data/official_statements/financial_1404.xlsx',1404) if not c.match]\"",
-      "year": 1404
-    },
-    {
-      "row": "CF note 10",
       "statement": "CF",
       "note": "10",
-      "our_amount": "673740636579631",
-      "official_amount": "0",
-      "our_million_rounded": 673740637,
+      "built_million": null,
       "official_million": 0,
-      "delta_million": 673740637,
-      "cause": "بازاستفادهٔ شمارهٔ یادداشت میان صورت‌ها: تجمیع منبع بر پایهٔ شمارهٔ یادداشت (نه صورت) است، بنابراین مقدار یادداشت BS به مقایسهٔ CF نشت می‌کند حالی ردیف رسمی CF آن شماره ۰/متفاوت است. اصلاح: تجمیع note scoped به صورت در C3/C4.",
-      "cause_status": "caused",
-      "evidence": "golden.compare_year (ADR-021): data/source_ledgers/source_1404.xlsx (SHA-256 5b4790dce6e9ea169d61c68751bc6fd5dc390012bc14473b0298ba5aac30d044) note 10 statement_balance aggregation vs data/official_statements/financial_1404.xlsx (SHA-256 f764e3b6a2b6135997248bfad0b5a60edc9be9ed3dfef8631096c50713552bd3) sheet «جريان هاي نقدي». Reproduce: PYTHONPATH=backend/src python -c \"from aram_backend.services.golden import compare_year; [print(c) for c in compare_year('data/source_ledgers/source_1404.xlsx','data/official_statements/financial_1404.xlsx',1404) if not c.match]\"",
-      "year": 1404
+      "delta_million": null,
+      "status": "missing_in_build",
+      "cause": "not_derived",
+      "explanation": "CF is not rendered by build_statements (RENDERED_STATEMENTS = BS, IS). The official CF layout is now parsed, including the bare account code 46268 (FX, 12,556) which is an account, not a note.",
+      "official_cell": "جريان هاي نقدي!R12C5",
+      "accounts": [],
+      "accounts_total": 0
     },
     {
-      "row": "CF note 15",
       "statement": "CF",
       "note": "15",
-      "our_amount": "19951136477703",
-      "official_amount": "3368287000000",
-      "our_million_rounded": 19951136,
+      "built_million": null,
       "official_million": 3368287,
-      "delta_million": 16582849,
-      "cause": "بازاستفادهٔ شمارهٔ یادداشت میان صورت‌ها: تجمیع منبع بر پایهٔ شمارهٔ یادداشت (نه صورت) است، بنابراین مقدار یادداشت BS به مقایسهٔ CF نشت می‌کند حالی ردیف رسمی CF آن شماره ۰/متفاوت است. اصلاح: تجمیع note scoped به صورت در C3/C4.",
-      "cause_status": "caused",
-      "evidence": "golden.compare_year (ADR-021): data/source_ledgers/source_1404.xlsx (SHA-256 5b4790dce6e9ea169d61c68751bc6fd5dc390012bc14473b0298ba5aac30d044) note 15 statement_balance aggregation vs data/official_statements/financial_1404.xlsx (SHA-256 f764e3b6a2b6135997248bfad0b5a60edc9be9ed3dfef8631096c50713552bd3) sheet «جريان هاي نقدي». Reproduce: PYTHONPATH=backend/src python -c \"from aram_backend.services.golden import compare_year; [print(c) for c in compare_year('data/source_ledgers/source_1404.xlsx','data/official_statements/financial_1404.xlsx',1404) if not c.match]\"",
-      "year": 1404
+      "delta_million": null,
+      "status": "missing_in_build",
+      "cause": "not_derived",
+      "explanation": "CF is not rendered by build_statements (RENDERED_STATEMENTS = BS, IS). The official CF layout is now parsed, including the bare account code 46268 (FX, 12,556) which is an account, not a note.",
+      "official_cell": "جريان هاي نقدي!R21C5",
+      "accounts": [],
+      "accounts_total": 0
     },
     {
-      "row": "CF note 20-1",
       "statement": "CF",
       "note": "20-1",
-      "our_amount": "0",
-      "official_amount": "-149426000000",
-      "our_million_rounded": 0,
+      "built_million": null,
       "official_million": -149426,
-      "delta_million": 149426,
-      "cause": "یادداشت در ستون statement_balance منبع حضور ندارد (src_rial=0)؛ تعریف/نگاشت یادداشت یا استخراج آن هنوز انجام نشده (C2/C3)؛ مقدار رسمی غیرصفر است.",
-      "cause_status": "caused",
-      "evidence": "golden.compare_year (ADR-021): data/source_ledgers/source_1404.xlsx (SHA-256 5b4790dce6e9ea169d61c68751bc6fd5dc390012bc14473b0298ba5aac30d044) note 20-1 statement_balance aggregation vs data/official_statements/financial_1404.xlsx (SHA-256 f764e3b6a2b6135997248bfad0b5a60edc9be9ed3dfef8631096c50713552bd3) sheet «جريان هاي نقدي». Reproduce: PYTHONPATH=backend/src python -c \"from aram_backend.services.golden import compare_year; [print(c) for c in compare_year('data/source_ledgers/source_1404.xlsx','data/official_statements/financial_1404.xlsx',1404) if not c.match]\"",
-      "year": 1404
+      "delta_million": null,
+      "status": "missing_in_build",
+      "cause": "not_derived",
+      "explanation": "CF is not rendered by build_statements (RENDERED_STATEMENTS = BS, IS). The official CF layout is now parsed, including the bare account code 46268 (FX, 12,556) which is an account, not a note.",
+      "official_cell": "جريان هاي نقدي!R8C5",
+      "accounts": [],
+      "accounts_total": 0
     },
     {
-      "row": "CF note 23",
       "statement": "CF",
       "note": "23",
-      "our_amount": "0",
-      "official_amount": "99230533000000",
-      "our_million_rounded": 0,
+      "built_million": null,
       "official_million": 99230533,
-      "delta_million": -99230533,
-      "cause": "صورت جریان نقد هنوز توسط موتور محاسبه نشده (C3)؛ یادداشت CF نیازمند محاسبه از گردش‌ها است نه صرفاً statement_balance منبع؛ مقدار رسمی غیرصفر ولی منبع ۰.",
-      "cause_status": "caused",
-      "evidence": "golden.compare_year (ADR-021): data/source_ledgers/source_1404.xlsx (SHA-256 5b4790dce6e9ea169d61c68751bc6fd5dc390012bc14473b0298ba5aac30d044) note 23 statement_balance aggregation vs data/official_statements/financial_1404.xlsx (SHA-256 f764e3b6a2b6135997248bfad0b5a60edc9be9ed3dfef8631096c50713552bd3) sheet «جريان هاي نقدي». Reproduce: PYTHONPATH=backend/src python -c \"from aram_backend.services.golden import compare_year; [print(c) for c in compare_year('data/source_ledgers/source_1404.xlsx','data/official_statements/financial_1404.xlsx',1404) if not c.match]\"",
-      "year": 1404
+      "delta_million": null,
+      "status": "missing_in_build",
+      "cause": "not_derived",
+      "explanation": "CF is not rendered by build_statements (RENDERED_STATEMENTS = BS, IS). The official CF layout is now parsed, including the bare account code 46268 (FX, 12,556) which is an account, not a note.",
+      "official_cell": "جريان هاي نقدي!R7C5",
+      "accounts": [],
+      "accounts_total": 0
     },
     {
-      "row": "CF note 24",
       "statement": "CF",
       "note": "24",
-      "our_amount": "0",
-      "official_amount": "159859431000000",
-      "our_million_rounded": 0,
+      "built_million": null,
       "official_million": 159859431,
-      "delta_million": -159859431,
-      "cause": "صورت جریان نقد هنوز توسط موتور محاسبه نشده (C3)؛ یادداشت CF نیازمند محاسبه از گردش‌ها است نه صرفاً statement_balance منبع؛ مقدار رسمی غیرصفر ولی منبع ۰.",
-      "cause_status": "caused",
-      "evidence": "golden.compare_year (ADR-021): data/source_ledgers/source_1404.xlsx (SHA-256 5b4790dce6e9ea169d61c68751bc6fd5dc390012bc14473b0298ba5aac30d044) note 24 statement_balance aggregation vs data/official_statements/financial_1404.xlsx (SHA-256 f764e3b6a2b6135997248bfad0b5a60edc9be9ed3dfef8631096c50713552bd3) sheet «جريان هاي نقدي». Reproduce: PYTHONPATH=backend/src python -c \"from aram_backend.services.golden import compare_year; [print(c) for c in compare_year('data/source_ledgers/source_1404.xlsx','data/official_statements/financial_1404.xlsx',1404) if not c.match]\"",
-      "year": 1404
+      "delta_million": null,
+      "status": "missing_in_build",
+      "cause": "not_derived",
+      "explanation": "CF is not rendered by build_statements (RENDERED_STATEMENTS = BS, IS). The official CF layout is now parsed, including the bare account code 46268 (FX, 12,556) which is an account, not a note.",
+      "official_cell": "جريان هاي نقدي!R24C5",
+      "accounts": [],
+      "accounts_total": 0
     },
     {
-      "row": "CF note 46268",
       "statement": "CF",
       "note": "46268",
-      "our_amount": "0",
-      "official_amount": "12556000000",
-      "our_million_rounded": 0,
+      "built_million": null,
       "official_million": 12556,
-      "delta_million": -12556,
-      "cause": "ردیف رسمی CF با کلید '46268' ظاهراً کد حساب است نه شمارهٔ یادداشت؛ در تجمیع note منبع حضور ندارد. نیازمند طبقه‌بندی ردیف‌های شیت رسمی در C3.",
-      "cause_status": "caused",
-      "evidence": "golden.compare_year (ADR-021): data/source_ledgers/source_1404.xlsx (SHA-256 5b4790dce6e9ea169d61c68751bc6fd5dc390012bc14473b0298ba5aac30d044) note 46268 statement_balance aggregation vs data/official_statements/financial_1404.xlsx (SHA-256 f764e3b6a2b6135997248bfad0b5a60edc9be9ed3dfef8631096c50713552bd3) sheet «جريان هاي نقدي». Reproduce: PYTHONPATH=backend/src python -c \"from aram_backend.services.golden import compare_year; [print(c) for c in compare_year('data/source_ledgers/source_1404.xlsx','data/official_statements/financial_1404.xlsx',1404) if not c.match]\"",
-      "year": 1404
+      "delta_million": null,
+      "status": "missing_in_build",
+      "cause": "not_derived",
+      "explanation": "CF is not rendered by build_statements (RENDERED_STATEMENTS = BS, IS). The official CF layout is now parsed, including the bare account code 46268 (FX, 12,556) which is an account, not a note.",
+      "official_cell": "جريان هاي نقدي!R22C5",
+      "accounts": [],
+      "accounts_total": 0
+    },
+    {
+      "statement": "IS",
+      "note": "20-3",
+      "built_million": null,
+      "official_million": -4697329,
+      "delta_million": null,
+      "status": "missing_in_build",
+      "cause": "absent_from_source",
+      "explanation": "Official tax expense -4,697,329 (سودوزيان R18C6; sheet '30' R9C5) has NO corresponding row in source_1404.xlsx: no account carries that value and no row is labelled note 20-3. Cannot be produced from this source.",
+      "official_cell": "سودوزيان!R18C6",
+      "accounts": [],
+      "accounts_total": 0
+    },
+    {
+      "statement": "IS",
+      "note": "6",
+      "built_million": -245897446,
+      "official_million": -245897444,
+      "delta_million": -2,
+      "status": "mismatched",
+      "cause": "presentation_rounding",
+      "explanation": "Official note 6 (sheet '12' R22C11) sums per-category rounded values; the source aggregated per account differs by 2 million rial. The source note column also lumps kol 71 (cost of revenue) and kol 81 (admin) into note 6 — split by general code as mapping data.",
+      "official_cell": "سودوزيان!R11C6",
+      "accounts": [
+        {
+          "code": "718269",
+          "name": "کنترل سربار انتقال محصولات",
+          "million": -239356527,
+          "rows": 13
+        },
+        {
+          "code": "718291",
+          "name": "بهای تمام شده خدمات ارائه شده",
+          "million": -6568962,
+          "rows": 29
+        },
+        {
+          "code": "568706",
+          "name": "کنترل هزینه های تعدیلات سنواتی کارکنان",
+          "million": 0,
+          "rows": 11
+        },
+        {
+          "code": "898553",
+          "name": "کمکهای اعطایی  طبق  قانون  بودجه",
+          "million": 0,
+          "rows": 1
+        }
+      ],
+      "accounts_total": 4
+    },
+    {
+      "statement": "IS",
+      "note": "7",
+      "built_million": -62814142,
+      "official_million": -62814143,
+      "delta_million": 1,
+      "status": "mismatched",
+      "cause": "presentation_rounding",
+      "explanation": "Official note 7 (sheet '13' R20C14) sums per-line rounded values; residual 1 million rial. Source has no note 7: its rows are labelled note 6 and must be remapped by general code 81.",
+      "official_cell": "سودوزيان!R13C6",
+      "accounts": [
+        {
+          "code": "818331",
+          "name": "مدیربرنامه ریزی",
+          "million": -62814142,
+          "rows": 37486
+        }
+      ],
+      "accounts_total": 1
+    },
+    {
+      "statement": "IS",
+      "note": "8",
+      "built_million": 431960,
+      "official_million": 1543514,
+      "delta_million": -1111554,
+      "status": "mismatched",
+      "cause": "source_note_misassignment",
+      "explanation": "Official note 8 = 1,543,514 (sheet '13' R36C14: 8-1 1,517,952 + 8-2 25,562). Source assigns only account 698521 (431,960) to note 8; 1,111,554 of other income sits in note 9. The official's own adjustment column (سودوزيان R14C12) records exactly +1,111,554.",
+      "official_cell": "سودوزيان!R14C6",
+      "accounts": [
+        {
+          "code": "698521",
+          "name": "درامدهای متفرقه غیرعملیاتی",
+          "million": 431960,
+          "rows": 14
+        }
+      ],
+      "accounts_total": 1
+    },
+    {
+      "statement": "IS",
+      "note": "9",
+      "built_million": -9489628,
+      "official_million": -10601182,
+      "delta_million": 1111554,
+      "status": "mismatched",
+      "cause": "source_note_misassignment",
+      "explanation": "Official note 9 = -10,601,182 (sheet '13' R51C14: 9-1 143,087 + 9-2 103,822 + 9-3 12,556 - 9-4 10,860,647). Source note 9 total is -9,489,628; the 1,111,554 difference is the same reclassification as note 8. Notes 8+9 combined match exactly (-9,057,668).",
+      "official_cell": "سودوزيان!R16C6",
+      "accounts": [
+        {
+          "code": "578490",
+          "name": "سودوزیان سال جاری",
+          "million": -10860647,
+          "rows": 2
+        },
+        {
+          "code": "718291",
+          "name": "بهای تمام شده خدمات ارائه شده",
+          "million": -6568962,
+          "rows": 29
+        },
+        {
+          "code": "618525",
+          "name": "فروش خدمات",
+          "million": 1263313,
+          "rows": 6
+        },
+        {
+          "code": "698773",
+          "name": "فروش کالا",
+          "million": 174913,
+          "rows": 7
+        },
+        {
+          "code": "898774",
+          "name": "قیمت تمام شده کالای فروش رفته",
+          "million": -51719,
+          "rows": 10
+        },
+        {
+          "code": "698259",
+          "name": "تعدیلات تسعیر نرخ ارز",
+          "million": 12556,
+          "rows": 4
+        }
+      ],
+      "accounts_total": 6
     }
   ]
 }

@@ -25,6 +25,7 @@ from aram_backend.domain.controls import (
     ControlContext,
     EquityMovement,
     MappingTarget,
+    OfficialComparison,
 )
 from aram_backend.models import (
     AccountVersion,
@@ -61,6 +62,7 @@ def load_rows(session: Session, year_id: int) -> list[BalanceRow]:
             credit=b.credit,
             closing=b.closing,
             statement_balance=b.statement_balance,
+            source_note=b.source_note,
         )
         for b in balances
     ]
@@ -121,6 +123,7 @@ def _signed_account_totals(
     mappings: dict[str, list[MappingTarget]],
     notes: dict[int, NoteDefinition],
     statement: str,
+    basis: str = "auto",
 ) -> tuple[dict[str, dict[str, Decimal]], dict[str, str]]:
     """Per-note signed totals for one statement, plus each note's section."""
     policy = SECTION_POLICY.get(statement, {})
@@ -143,12 +146,18 @@ def _signed_account_totals(
             # figure is authoritative and already signed (ADR-013/018).
             bucket["opening"] += row.opening * sign
             bucket["changes"] += (row.debit - row.credit) * sign
-            bucket["closing"] += row.display(sign)
+            bucket["closing"] += row.display(sign, basis)
             sections[key] = section
     return totals, sections
 
 
-def build_control_context(session: Session, year_id: int, *, mode: str = "ui") -> ControlContext:
+def build_control_context(
+    session: Session,
+    year_id: int,
+    *,
+    mode: str = "ui",
+    official: tuple[OfficialComparison, ...] | None = None,
+) -> ControlContext:
     """Collect every available input; leave the rest ``None`` (fail-closed)."""
     year = session.get(FiscalYear, year_id)
     if year is None:
@@ -157,10 +166,11 @@ def build_control_context(session: Session, year_id: int, *, mode: str = "ui") -
     mappings = load_mappings(session, year_id)
     notes = _notes(session, year_id)
 
-    bs_totals, bs_sections_by_key = _signed_account_totals(rows, mappings, notes, "BS")
-    is_totals, is_sections_by_key = _signed_account_totals(rows, mappings, notes, "IS")
-    eq_totals, _ = _signed_account_totals(rows, mappings, notes, "EQ")
-    cf_totals, _ = _signed_account_totals(rows, mappings, notes, "CF")
+    basis = "statement_balance" if any(r.statement_balance is not None for r in rows) else "closing"
+    bs_totals, bs_sections_by_key = _signed_account_totals(rows, mappings, notes, "BS", basis)
+    is_totals, is_sections_by_key = _signed_account_totals(rows, mappings, notes, "IS", basis)
+    eq_totals, _ = _signed_account_totals(rows, mappings, notes, "EQ", basis)
+    cf_totals, _ = _signed_account_totals(rows, mappings, notes, "CF", basis)
 
     bs_sections: dict[str, Decimal] | None = None
     if _latest_statement(session, year_id, "BS") is not None and bs_totals:
@@ -194,15 +204,9 @@ def build_control_context(session: Session, year_id: int, *, mode: str = "ui") -
 
     is_net_profit: Decimal | None = None
     if is_totals:
-        revenue = sum(
-            (b["closing"] for k, b in is_totals.items() if is_sections_by_key[k] == "Revenue"),
-            _ZERO,
-        )
-        expenses = sum(
-            (b["closing"] for k, b in is_totals.items() if is_sections_by_key[k] == "Expenses"),
-            _ZERO,
-        )
-        is_net_profit = revenue - expenses
+        # Every IS line is already presentation-signed (expenses negative), so
+        # the net result is their sum — not revenue minus expenses (ADR-032).
+        is_net_profit = sum((b["closing"] for b in is_totals.values()), _ZERO)
 
     retained_note = next(
         (
@@ -295,7 +299,9 @@ def build_control_context(session: Session, year_id: int, *, mode: str = "ui") -
         known_codes=frozenset(codes) if codes else None,
         natures=natures or None,
         note_ids=frozenset(str(nid) for nid in notes) if notes else None,
+        official=official,
         mode=mode,
+        basis=basis,
     )
 
 

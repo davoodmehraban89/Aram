@@ -259,6 +259,9 @@ class LedgerBalance(TimestampMixin, YearOwnedMixin, Base):
     credit: Mapped[Decimal] = mapped_column(Rial(), default=Decimal(0))
     closing: Mapped[Decimal] = mapped_column(Rial(), default=Decimal(0))
     statement_balance: Mapped[Decimal | None] = mapped_column(Rial(), nullable=True, default=None)
+    # Note assigned by the source row itself (R3): one account may feed several
+    # notes, so the row's own assignment must survive the import.
+    source_note: Mapped[str] = mapped_column(String(32), default="", server_default="")
     entry_type: Mapped[str] = mapped_column(String(32), default="")
 
 

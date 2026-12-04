@@ -67,6 +67,7 @@ def import_ledger_balances(
                 credit=record.credit,
                 closing=record.closing,
                 statement_balance=record.statement_balance,
+                source_note=record.source_note,
                 entry_type=record.entry_type,
             )
         )

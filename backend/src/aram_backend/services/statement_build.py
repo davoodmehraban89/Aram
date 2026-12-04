@@ -30,7 +30,10 @@ _ZERO = Decimal(0)
 # Display sign policy (ADR-013/018). Closing is debit-positive.
 SECTION_POLICY: dict[str, dict[str, int]] = {
     "BS": {"Assets": 1, "Liabilities": -1, "Equity": -1},
-    "IS": {"Revenue": -1, "Expenses": 1},
+    # The official income statement presents revenue positive and expenses
+    # negative; the ledger is debit-positive, so both take -1 (ADR-032,
+    # measured on official 1404: notes 6/7/20-3 are negative).
+    "IS": {"Revenue": -1, "Expenses": -1},
     "CF": {"Operating": 1, "Investing": 1, "Financing": 1},
     "EQ": {"Equity": -1},
 }
@@ -141,14 +144,20 @@ def build_statements(
     for rule in rules:
         account_to_notes.setdefault(rule.account_code, []).append(rule.target_note_id)
 
-    # Per-note display sign (ADR-013). Reclassified rows already carry a
-    # presentation-signed statement_balance, so the sign is applied only to
-    # ordinary closing-based rows; this reproduces the Phase-4 golden exactly.
+    # Per-note display sign (ADR-013, corrected by ADR-032). Measurement on the
+    # real 1404 ledger shows statement_balance is debit-positive like CLOSING,
+    # NOT pre-signed: applying the section sign to it reproduces the official
+    # balance sheet 16/16, while treating it as pre-signed flipped 7 BS notes.
     note_sign: dict[int, int] = {}
     for note in notes.values():
         stype_code = str(note.configuration_json.get("statement") or "")
         section = str(note.configuration_json.get("section") or "")
         note_sign[note.id] = SECTION_POLICY.get(stype_code, {}).get(section, 1)
+
+    # Basis is a property of the import, not of a row (ADR-032): if the source
+    # supplies statement balances, that column is the statement figure and rows
+    # without one contribute nothing.
+    has_statement_balances = any(b.statement_balance is not None for b in balances)
 
     note_totals: dict[int, Decimal] = {}
     unmapped: list[str] = []
@@ -158,11 +167,21 @@ def build_statements(
             if _effective_balance(balance) != _ZERO:
                 unmapped.append(balance.account_full_code)
             continue
-        for note_id in targets:
-            if balance.statement_balance is not None:
-                contribution = balance.statement_balance
-            else:
-                contribution = note_sign.get(note_id, 1) * balance.closing
+        figure = (balance.statement_balance or _ZERO) if has_statement_balances else balance.closing
+        # An explicit mapping is authoritative. The source's own per-row note
+        # only disambiguates an account mapped to several notes, so one account
+        # feeding two notes is not double-counted (ADR-032).
+        scoped = targets
+        if balance.source_note and len(targets) > 1:
+            matching = [
+                nid
+                for nid in targets
+                if notes.get(nid) is not None and str(notes[nid].note_number) == balance.source_note
+            ]
+            if matching:
+                scoped = matching
+        for note_id in scoped:
+            contribution = note_sign.get(note_id, 1) * figure
             note_totals[note_id] = note_totals.get(note_id, _ZERO) + contribution
 
     built: list[FinancialStatement] = []
@@ -198,8 +217,8 @@ def build_statements(
                 raise StatementBuildError(
                     f"note {note.note_number}: section '{section}' has no sign policy for {stype_code}"
                 )
-            # note_totals already carries the presentation sign (statement_balance
-            # rows are pre-signed; closing rows were signed during accumulation).
+            # note_totals already carries the presentation sign (applied once,
+            # during accumulation, to whichever figure the row provides).
             total = note_totals.get(note.id, _ZERO)
             session.add(
                 StatementLine(
