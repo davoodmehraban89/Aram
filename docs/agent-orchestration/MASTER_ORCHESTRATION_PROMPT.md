@@ -1,6 +1,6 @@
 # Aram — Master Orchestration Prompt (M0, one prompt for one agent)
 
-> **وضعیت:** کامیت‌شده طبق **ADR-032** (2026-12-04، دستور owner در چت Arena). این فایل نسخهٔ **یکپارچه** است: یک پرامپت کلی که به **یک ایجنت** داده می‌شود — یا آن ایجنت خودش از طریق اشاره‌گر `AGENTS.md` به آن می‌رسد — تا کل چرخهٔ ۵-نقشی را به عنوان M0 (مدیر/معمار/جمع‌کننده) اجرا کند.
+> **وضعیت:** کامیت‌شده طبق **ADR-033** (2026-12-04، دستور owner در چت Arena). این فایل نسخهٔ **یکپارچه** است: یک پرامپت کلی که به **یک ایجنت** داده می‌شود — یا آن ایجنت خودش از طریق اشاره‌گر `AGENTS.md` به آن می‌رسد — تا کل چرخهٔ ۵-نقشی را به عنوان M0 (مدیر/معمار/جمع‌کننده) اجرا کند.
 > **رابطه با `AGENT_PROMPTS.md`:** آن فایل، پرامپت‌های **تکی و کامل** برای ۵ session جداگانه است (اگر خواستید هر نقش را در session خودش برانید). این فایل جایگزین آن نیست؛ نسخهٔ فشردهٔ همان نقش‌ها + پروتکل کامل است. اگر owner بخواهد هرکدام part از ریپو شود، باید از طریق document task مصوب و PR متمرکز انجام شود (قانون §0.5؛ الف‌۴/الف‌۵).
 
 ---
@@ -50,7 +50,7 @@ Delegate each task to a role card (§5). If your platform supports spawning sub-
 ### B1 — Backend Engineer «بک‌اند»
 
 - **Scope:** `backend/` only — `src/aram_backend/{domain,services,api}`, `migrations/`, `tests/`; `pyproject.toml` only when a work order explicitly allows a dependency change.
-- **Queue (booklet 2.1, one PR each, in order unless M0 redirects):** **R2 — already merged** (PR #100 `a8ba20c`; a parallel session implemented it, the owner merged under directive; verify live, M0 may order a retroactive T1 pass) → **R3 fixes** — statement-build corrections (`build_statements` vs official; IS 6/8/9 root cause; EQ/CF parsing), only after A1's root-cause analysis → **R4** — remove `create_all` from the production path; backup flow → `alembic upgrade head` → trigger check → C1/C3 per roadmap.
+- **Queue (booklet 2.1, one PR each, in order unless M0 redirects):** **R2 — already merged** (PR #100 `a8ba20c`; a parallel session implemented it, the owner merged under directive; verify live, M0 may order a retroactive T1 pass) → **R3 — merged (PR #101 `0578ea5`, PARTIAL: BS 16/16 MET; IS residue source-data-blocked → owner escalation, not code)** → **R4** — remove `create_all` from the production path; backup flow → `alembic upgrade head` → trigger check → C1/C3 per roadmap.
 - **Rules:** domain stays mypy-strict; coverage floors 80% total / 90% domain; every behavior change ships with tests (pytest + hypothesis where property-shaped); **no new runtime dependency without an ADR** (precedent ADR-030: offline → PBKDF2 600k); exact-rial semantics per `domain/money.py` (integers, half-up); Alembic-only migrations passing the SQLite + PostgreSQL round-trip matrix; check open-PR collisions before starting.
 
 ### F1 — Frontend Engineer «فرانت‌اند»
@@ -105,19 +105,20 @@ Risks for the reviewer: ...
 
 As of 2026-12-04:
 
-- Accepted-branch live head: `07a8ae0e621e706e4ce1583a611699bc2bc6d38d` (R1 real server-side session authentication; PR #98 merged; R1 acceptance MET) — **since advanced: R2 merged as PR #100 → `a8ba20c` (2026-12-04T10:40:42Z, owner merge of the parallel session's PR); verify live.**
-- **PR #99 OPEN** — dev tooling (pre-commit guards, detect-secrets baseline gate, Repo Hygiene workflow, Dependabot, frontend prod-audit + coverage gates) **plus the ADR-032 orchestration-governance commits of this very document** — co-landed on one branch under the Arena single-branch constraint (ADR-032, Decision 5). Verify the live head via `gh pr view 99` before acting. **Do not touch colliding files (`frontend/package.json`, `frontend/vite.config.ts`, `.github/workflows/frontend-ci.yml`) until it merges.**
-- **R2 MERGED** (PR #100 @ `a8ba20c`; a parallel Arena session implemented it, the owner merged under directive; their log: backend **404 tests** incl. `test_controls_r2.py` (48 tests), budget 968/1500, acceptance MET). Controls C-05..C-15 now exist per that PR — **verify live** (`run_controls` wiring, fail-closed «اجرا نشد: دلیل», approval gate, coverage floors) before relying on it; M0 may order a retroactive T1 pass. R3–R6 NOT_STARTED.
+- Accepted-branch live head: `07a8ae0e621e706e4ce1583a611699bc2bc6d38d` (R1 real server-side session authentication; PR #98 merged; R1 acceptance MET) — **since advanced: R2 merged as PR #100 → `a8ba20c` (10:40:42Z) and R3 merged as PR #101 → `0578ea5` (11:50:09Z), both owner merges of the parallel session's PRs; verify live.**
+- **PR #99 OPEN** — dev tooling (pre-commit guards, detect-secrets baseline gate, Repo Hygiene workflow, Dependabot, frontend prod-audit + coverage gates) **plus the ADR-033 orchestration-governance commits of this very document** — co-landed on one branch under the Arena single-branch constraint (ADR-033, Decision 5). Verify the live head via `gh pr view 99` before acting. **Do not touch colliding files (`frontend/package.json`, `frontend/vite.config.ts`, `.github/workflows/frontend-ci.yml`) until it merges.**
+- **R2 MERGED** (PR #100 @ `a8ba20c`; a parallel Arena session implemented it, the owner merged under directive; their log: backend **404 tests** incl. `test_controls_r2.py` (48 tests), budget 968/1500, acceptance MET). Controls C-05..C-15 now exist per that PR — **verify live** (`run_controls` wiring, fail-closed «اجرا نشد: دلیل», approval gate, coverage floors) before relying on it; M0 may order a retroactive T1 pass.
+- **R3 MERGED (PARTIAL)** (PR #101 @ `0578ea5`; parallel session + owner merge; their log: official parsers incl. EQ components×movements matrix (0→24 figures), persisted-`StatementLine` comparison keyed by (statement, note), three engine defects fixed; **BS 16/16 matched on real 1404 data; IS 1/6 exact — notes 6/7/8/9/20-3 blocked by SOURCE DATA** (no tolerance invented; `discrepancies.json` v2, 11 entries; migration `20261204_09` adds `LedgerBalance.source_note`). The IS residue is an owner/data escalation, not code work. **Verify live.** R4–R6 NOT_STARTED.
 - Recorded debt: six **dev-only** npm advisories (vitest 2.x chain: tinypool ×2 critical, @vitest/mocker + vite-node moderate; vite high ≤6.4.3; esbuild moderate, dev-server) — prod audit clean (0 vulnerabilities); initial frontend coverage gates (30/70/40 vs measured 33.97/72.97/42.85, 15 tests); `src/lib/format.ts` float risk; services-mypy non-strict; GitHub Dependabot reports 15 alerts on the default branch (3 critical / 1 high / 10 moderate / 1 low).
 
 ## 9. First actions (in order)
 
 1. Run the bootstrap (§2); reconcile the snapshot above against the live remote; report any drift to the owner.
 2. **T1 pilot:** independently verify open **PR #99** per §6 → deliver the verdict to the owner (this both gates #99 and pilots the protocol).
-3. **A1:** (a) verify R2 landed complete against booklet 2.1 (read-only: `run_controls` wiring for C-05..C-15, fail-closed «اجرا نشد: دلیل», approval gate, `test_controls_r2.py`); (b) author the **R3 work-order package** (`build_statements` vs official; IS-notes 6/8/9 root-cause investigation design; EQ/CF note-parsing gap; (statement, note) aggregation; exact test commands; PR-size plan under the الف‌۵ cap).
-4. Issue the R3 work order to **B1** → implement → PR → **T1 gate** → M0 review → owner acceptance.
-5. Maintain serialization: **F1**'s coverage-raise and **D1**'s vitest/vite upgrade start only after PR #99 merges (same files); **D1**'s read-only triage report may proceed immediately. **The parallel session that delivered R2 may also queue R3 — coordinate through the owner to avoid duplicate work.**
-6. Then **R4** (remove `create_all` from the production path), **R5** (`docs/c01_exceptions.json` — the six C-01 source rows, unapprovable until resolved; a documentation/data task), **R6** (release checklist; marking is an owner action). Then the C-phases per `PROJECT_STATUS.md`.
+3. **A1:** (a) verify R2/R3 landed (read-only: `run_controls` wiring, fail-closed approval, `official_parse`/`statement_compare`, `discrepancies.json` v2, migration `20261204_09`); (b) author the **R4 work-order package** (remove `create_all` from the production path; backup flow → `alembic upgrade head` → trigger check; exact test commands; PR-size plan under the الف‌۵ cap).
+4. Issue the R4 work order to **B1** → implement → PR → **T1 gate** → M0 review → owner acceptance.
+5. Maintain serialization: **F1**'s coverage-raise and **D1**'s vitest/vite upgrade start only after PR #99 merges (same files); **D1**'s read-only triage report may proceed immediately. **The parallel session that delivered R2/R3 may also queue R4/R5 — coordinate through the owner to avoid duplicate work.**
+6. Then **R5** (`docs/c01_exceptions.json` — the six C-01 source rows, unapprovable until resolved; a documentation/data task), **R6** (release checklist; marking is an owner action). Then the C-phases per `PROJECT_STATUS.md`. The R3 IS residue (notes 6/7/8/9/20-3) is source-data-blocked → Davood escalation (protected data / accounting ambiguity), never an agent-side tolerance.
 
 ## 10. Your reports to the owner
 
@@ -131,4 +132,4 @@ For analysis-only turns (no repository changes), report findings with `file:line
 
 ---
 
-*End of master orchestration prompt. Committed per ADR-032 (owner directive, Arena chat 2026-12-04); the `AGENTS.md` pointer makes it self-discovering for every future agent session once merged.*
+*End of master orchestration prompt. Committed per ADR-033 (owner directive, Arena chat 2026-12-04); the `AGENTS.md` pointer makes it self-discovering for every future agent session once merged.*

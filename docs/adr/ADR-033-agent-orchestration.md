@@ -1,9 +1,9 @@
-# ADR-032 — Five-role agent orchestration and its auto-discovery entry point
+# ADR-033 — Five-role agent orchestration and its auto-discovery entry point
 
 - Status: Accepted (owner directive, Arena chat, 2026-12-04)
 - Date: 2026-12-04
 - Related: `AGENTS.md` (agent instructions), ADR-026 (handoff cadence), ADR-028 (Arena single-branch constraint precedent), booklet 2 الف‌4/الف‌5, `docs/ACCEPTANCE_POLICY.md`
-- Renumbering note: introduced as ADR-031; the concurrent R2 PR (#100, merged 2026-12-04T10:40:42Z) holds `ADR-031-r2-full-control-set.md`, so this ADR is **ADR-032** per the add-new-ADR discipline (never rewrite an accepted ADR).
+- Renumbering note: introduced as ADR-031; two concurrent merges took the lower numbers first — R2 (PR #100, merged 2026-12-04T10:40:42Z) holds `ADR-031-r2-full-control-set.md`, R3 (PR #101, merged 2026-12-04T11:50:09Z) holds `ADR-032-r3-built-vs-official.md` — so this ADR is **ADR-033** per the add-new-ADR discipline (never rewrite an accepted ADR). Verify the number against the live `docs/adr/` at merge time; if it has moved again, take the next free number.
 
 ## Context
 

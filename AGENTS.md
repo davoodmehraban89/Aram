@@ -27,7 +27,7 @@ Never treat a local file, task summary, or agent report as proof that a branch, 
 - Do not commit ZIP, EXE, build output, secrets, credentials, caches, or local databases unless explicitly required by an approved artifact task.
 - Do not invent financial values, mapping rules, tests, CI outcomes, URLs, or acceptance status.
 
-## Agent orchestration (five-role model — ADR-032)
+## Agent orchestration (five-role model — ADR-033)
 
 Work proceeds through a five-role agent orchestration coordinated by a single
 manager (M0): **A1** Analyst (no product code), **B1** Backend Engineer,

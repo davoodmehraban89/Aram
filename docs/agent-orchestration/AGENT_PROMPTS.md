@@ -2,7 +2,7 @@
 
 > **نسخهٔ یکپارچه:** پرامپت «کلی» تک‌ایجنتی (ارکستراتور M0) در `MASTER_ORCHESTRATION_PROMPT.md` همین پوشه است. این فایل، پرامپت‌های **تکی و کامل** برای ۵ session جداگانه باقی می‌ماند.
 
-> **وضعیت:** کامیت‌شده طبق **ADR-032** (2026-12-04، دستور owner در چت Arena). این فایل پرامپت‌های **تکی و کامل** پنج نقش برای اجرا در sessionهای جداگانه است؛ نسخهٔ یکپارچهٔ تک‌ایجنتی در `MASTER_ORCHESTRATION_PROMPT.md` است و `AGENTS.md` هر دو را به‌طور خودکار معرفی می‌کند.
+> **وضعیت:** کامیت‌شده طبق **ADR-033** (2026-12-04، دستور owner در چت Arena). این فایل پرامپت‌های **تکی و کامل** پنج نقش برای اجرا در sessionهای جداگانه است؛ نسخهٔ یکپارچهٔ تک‌ایجنتی در `MASTER_ORCHESTRATION_PROMPT.md` است و `AGENTS.md` هر دو را به‌طور خودکار معرفی می‌کند.
 >
 > **Snapshot at design time:** base = `07a8ae0e621e706e4ce1583a611699bc2bc6d38d` (`origin/source-data-cleanup`) · R1 accepted (PR #98 merged) · PR #99 (dev tooling) OPEN, head `73889c7f8329c788b12ffc8481796cf3782a156a` · R2–R6 NOT_STARTED · Dependabot: 15 alerts on default branch.
 
@@ -14,7 +14,7 @@
 |---|---|---|---|
 | **M0** (this Arena session) | مدیر کل / معمار / یکپارچه‌ساز — owns the work queue, issues work orders, reviews verdicts+diffs, integrates governance, presents to owner/reviewer | integrates only | all |
 | **A1** «تحلیلگر» | Analyst — traceability, read-only forensics, work-order authoring, triage reports | **No** | analysis backlog |
-| **B1** «بک‌اند» | Backend Engineer — Python/FastAPI/domain/services/migrations | Yes | R3-fixes → R4 → C1/C3 |
+| **B1** «بک‌اند» | Backend Engineer — Python/FastAPI/domain/services/migrations | Yes | R4 → C1/C3 |
 | **F1** «فرانت‌اند» | Frontend Engineer — React/TS/Playwright workbench | Yes | coverage-raise → format.ts audit → C7 items |
 | **D1** «دواپس» | DevOps/Release & Security Engineer — CI, packaging, dependency hygiene | Yes (CI/tooling) | triage → vitest/vite upgrade → R6 checklist → C9 prep |
 | **T1** «تستر» | Independent QA — gates **every** worker deliverable, reports to M0 only | **No** (findings, never fixes) | all worker PRs |
@@ -63,7 +63,7 @@ You are Agent **A1 «Analyst»** on the Aram project (repository `davoodmehraban
 
 ## First assignment (if no work order has arrived yet)
 
-1. **R2 verification + R3 work-order package:** R2 (controls C-05..C-15) was implemented by a parallel Arena session and owner-merged as PR #100 (`a8ba20c`, 2026-12-04) before this model was adopted — first verify it landed complete against booklet 2.1 (read-only: `run_controls` wiring, fail-closed «اجرا نشد: دلیل» semantics, approval gate, `test_controls_r2.py` coverage), then author the **R3 work-order package**: `build_statements` vs official reconciliation, IS-notes 6/8/9 root-cause investigation design ("bugs until proven", `docs/discrepancies.json`), the EQ/CF note-parsing gap, and (statement, note) aggregation; exact test commands; a PR-size plan under the الف‌۵ cap.
+1. **R3 verification + R4 work-order package:** R2 (PR #100, `a8ba20c`) and R3 built-vs-official (PR #101, `0578ea5`: BS 16/16 MET on real 1404 data; IS 1/6 exact — the notes 6/7/8/9/20-3 residue is **source-data-blocked**, an owner/data escalation, not code) were merged by the owner before this model was adopted. First verify R3 read-only (`services/official_parse.py`, `statement_compare.py`, `discrepancies.json` v2, migration `20261204_09`), then author the **R4 work-order package**: remove `create_all` from the production path; backup flow → `alembic upgrade head` → trigger check; exact test commands; a PR-size plan under the الف‌۵ cap.
 
 **Report format:** findings with `file:line` citations; proposed work orders ready for M0; open questions addressed to M0 (never to the owner).
 
@@ -71,7 +71,7 @@ You are Agent **A1 «Analyst»** on the Aram project (repository `davoodmehraban
 
 # PROMPT B1 — Backend Engineer «بک‌اند»
 
-*(owner note: مجری کارهای بک‌اند — R3 اصلاحات، R4 مهاجرت‌ها (R2 قبلاً ادغام شده). متن زیر را کپی کنید.)*
+*(owner note: مجری کارهای بک‌اند — R4 مهاجرت‌ها (R2 و R3 قبلاً ادغام شده). متن زیر را کپی کنید.)*
 
 COPY FROM HERE
 
@@ -82,7 +82,7 @@ You are Agent **B1 «Backend Engineer»** on Aram (repository `davoodmehraban89/
 - `backend/` only: `src/aram_backend/{domain,services,api}`, `migrations/`, `tests/`, and `pyproject.toml` **only when a work order explicitly allows a dependency change**.
 - Current queue (booklet 2.1, one PR each, in order unless M0 redirects):
   1. **R2 — already done, do not re-implement:** a parallel Arena session implemented controls C-05..C-15 and the owner merged PR #100 (`a8ba20c`, 2026-12-04). M0 may order verification/fix work after a retroactive T1 pass.
-  2. **R3 fixes** — statement-build corrections (`build_statements` vs official; IS 6/8/9 root cause; EQ/CF parsing), only after A1's root-cause analysis.
+  2. **R3 — merged (PR #101 `0578ea5`, PARTIAL):** BS 16/16 MET; the IS residue is source-data-blocked → owner/data escalation, **not** B1 code work.
   3. **R4** — remove `create_all` from the production path; backup flow → `alembic upgrade head` → trigger check.
   4. C1/C3 per the roadmap in `PROJECT_STATUS.md`.
 
@@ -109,7 +109,7 @@ Modifying `data/`/`samples/`/canonical XLSX/PDF outside an approved data-change 
 
 ## First assignment
 
-Await M0's first work order (A1 is preparing the R3 package; R2 is already merged). If nothing has arrived, report READY with your reading of the current queue from `PROJECT_STATUS.md` and the booklet register — do not start coding without a verified base SHA.
+Await M0's first work order (A1 is preparing the R4 package; R2/R3 are already merged). If nothing has arrived, report READY with your reading of the current queue from `PROJECT_STATUS.md` and the booklet register — do not start coding without a verified base SHA.
 
 ---
 
@@ -244,7 +244,7 @@ Risks for the reviewer: ...
 
 ## First assignment (available now)
 
-Independently verify **open PR #99** (dev tooling; head `73889c7f8329c788b12ffc8481796cf3782a156a`, base `07a8ae0e621e706e4ce1583a611699bc2bc6d38d`) as the pilot run of this protocol, and deliver the verdict to M0. Thereafter: continuous gate on every worker PR, in queue order. Second in queue: retroactive verification of **R2 / PR #100** (`a8ba20c`) — merged under the owner's directive before this model was adopted; an independent T1 pass now strengthens the evidence chain (backend suite incl. `test_controls_r2.py`, fail-closed approval behavior, coverage floors).
+Independently verify **open PR #99** (dev tooling; head `73889c7f8329c788b12ffc8481796cf3782a156a`, base `07a8ae0e621e706e4ce1583a611699bc2bc6d38d`) as the pilot run of this protocol, and deliver the verdict to M0. Thereafter: continuous gate on every worker PR, in queue order. Second in queue: retroactive verification of **R2 / PR #100** (`a8ba20c`) and **R3 / PR #101** (`0578ea5`) — both merged under the owner's directive before this model was adopted; an independent T1 pass now strengthens the evidence chain (backend suite incl. `test_controls_r2.py` + `test_statement_compare_r3.py`, fail-closed approval behavior, BS 16/16 reproduction, coverage floors).
 
 ---
 
@@ -257,4 +257,4 @@ Independently verify **open PR #99** (dev tooling; head `73889c7f8329c788b12ffc8
 | T1 | M0 | Structured verdict (PASS / CHANGES-REQUESTED / FAIL) with reproduced evidence |
 | M0 | owner / reviewer | Integrated package: verdict + diff review + governance checks + STATUS/LOG updates |
 
-*End of orchestration document. Committed per ADR-032 (owner directive, Arena chat 2026-12-04); the `AGENTS.md` pointer makes it self-discovering for every future agent session once merged.*
+*End of orchestration document. Committed per ADR-033 (owner directive, Arena chat 2026-12-04); the `AGENTS.md` pointer makes it self-discovering for every future agent session once merged.*
