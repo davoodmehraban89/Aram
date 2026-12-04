@@ -527,3 +527,11 @@ Each new entry must record: UTC timestamp, actor, task/phase, base branch and SH
 - `tests/test_c01_exceptions_r5.py` **6 passed**: structure, residual arithmetic, `check_c01` flags exactly the six recorded rows, pairs net to zero, source SHA-256 anchors to the committed workbook, protected trees unchanged.
 - Secret gate: the source SHA-256 + the two protected-tree hashes in the registry are reviewed false positives (recomputable from committed data; JSON cannot carry inline pragmas). Reviewed baseline update via the documented `detect-secrets scan --exclude-files '^\.secrets\.baseline$'` → diff added **only** the 3 `docs/c01_exceptions.json` findings, removed none → gate **22 baselined, 0 new**.
 - Protected data: `data/` `2ef8a512…` / `samples/` `00aba54b…` unchanged; no financial value altered; documentation/data task only. Tag `v1.0.0` untouched.
+
+### 2026-12-04T15:32:57Z — R6: v1.0.0 pre-release proposal + C10 release checklist (owner actions preserved)
+
+- Actor: Arena agent (D1 release prep → T1 gate → M0 integrate, ADR-034). Base: R5 head (verified live before starting). Documentation-only PR.
+- **Verified live (gh api / git):** `v1.0.0` is an annotated tag (object `a17da671…`) → commit `46253c94405abd065dfc5e8cf080b295cb83cde4`; **no GitHub Release object exists** (`releases` → `[]`); `experiment/browser-edition` is **absent** on the remote. Protected trees unchanged.
+- **`docs/release/RELEASE_CHECKLIST_v1.0.0.md` (new):** proposes the owner mark the `v1.0.0` Release **pre-release** (rationale: C10 not done; R3 IS residue source-data-blocked; R5 six C-01 rows UNAPPROVABLE; EXE/clean-machine install/SBOM/signing pending; frontend coverage at initial gate). Includes the owner commands (not executed), the `experiment/browser-edition` preservation-branch command (owner action, recoverable @ `46253c9`, ADR-028), and the full C10 GA checklist (clean-machine offline install log, retained artifact + checksums, SBOM, signing, Shadow Run two companies, owner signature).
+- **Agent did NOT** tag, create/edit/publish any Release, mark pre-release, create/push any branch, build/sign an artifact, or change protected data. Tagging/releases remain owner actions (ADR-034; booklet 2 §16/§19).
+- `PROJECT_STATUS.md` R6 row → MET (proposal/checklist prepared) + release-procedure pointer; this log append. No code/test/CI change.
