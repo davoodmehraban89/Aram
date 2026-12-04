@@ -1,0 +1,50 @@
+# Local pre-commit hygiene for the Aram repository.
+#
+# Role: catch issues *before* commit. CI remains the enforcement point —
+# .github/workflows/repo-hygiene.yml runs the same hooks via
+# `pre-commit run --all-files`, plus the churn-free new-secret gate
+# (scripts/check_secrets_baseline.py against .secrets.baseline).
+#
+# Hook revisions are pinned to tags verified via the GitHub API on 2026-12-04
+# (pre-commit-hooks v6.0.0, ruff-pre-commit v0.17.6 — satisfies the backend
+# pyproject constraint ruff>=0.8,<1). Dependabot does not manage this file;
+# bump revisions deliberately with `pre-commit autoupdate` and re-run the
+# suites (one focused PR, per AGENTS.md).
+#
+# detect-secrets is intentionally NOT a pre-commit hook here: its baseline
+# mode rewrites .secrets.baseline line numbers (exit code 3) whenever a file
+# holding a baselined false positive is edited, which conflicts with this
+# repo's strict diff discipline. Secret enforcement lives in the CI gate.
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-added-large-files
+        args: [--maxkb=1024]
+        # data/ and samples/ hold the protected canonical sources (largest:
+        # ~31 MB XLSX); they are read-only per AGENTS.md and are never
+        # grown through tooling.
+        exclude: '^(data|samples)/'
+      - id: check-merge-conflict
+      - id: check-toml
+      - id: check-yaml
+      - id: detect-private-key
+      # trailing-whitespace only: the repo currently has zero trailing-whitespace
+      # violations (verified 2026-12-04), so this hook adds churn-free value.
+      # end-of-file-fixer is deliberately NOT enabled: 14 pre-existing files
+      # (including governance-frozen docs/handoff and docs/archive files) lack
+      # the convention, and normalizing them repo-wide is unrelated churn
+      # against AGENTS.md's focused-diff rule. PR diffs stay clean via the
+      # existing `git diff --check` CI steps.
+      - id: trailing-whitespace
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      # Mirrors Backend CI: `ruff check src tests` (run from backend/).
+      # Ruff discovers backend/pyproject.toml by walking up from each file.
+      - id: ruff-check
+        files: ^backend/(src|tests)/.*\.py$
+        args: [--fix]
+      # Mirrors the Backend CI format gate: domain, services, migrations only.
+      - id: ruff-format
+        files: ^backend/(src/aram_backend/(domain|services)|migrations)/.*\.py$

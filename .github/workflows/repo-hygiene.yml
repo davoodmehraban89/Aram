@@ -1,0 +1,30 @@
+name: Repo Hygiene
+
+# Repo-wide tooling gate: the same pre-commit hooks developers run locally,
+# plus the churn-free detect-secrets baseline gate. Runs on every PR and on
+# pushes to the accepted branch (no path filter — hygiene covers everything).
+
+on:
+  pull_request:
+  push:
+    branches:
+      - source-data-cleanup
+
+permissions:
+  contents: read
+
+jobs:
+  hygiene:
+    name: pre-commit + secret gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install tooling
+        run: python -m pip install pre-commit detect-secrets
+      - name: pre-commit (all files)
+        run: pre-commit run --all-files --show-diff-on-failure
+      - name: New-secret gate (detect-secrets baseline)
+        run: python scripts/check_secrets_baseline.py
