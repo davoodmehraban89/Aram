@@ -63,7 +63,16 @@ def to_million(rial: Decimal) -> int:
     return int((Decimal(rial) / M).quantize(Decimal(1), rounding=ROUND_HALF_UP))
 
 
-def source_note_codes(path: Path, year: int) -> dict[str, set[str]]:
+def source_note_codes(
+    path: Path, year: int, split: dict | None = None
+) -> dict[str, set[str]]:
+    """Map printed note -> account codes, applying the company kol-split (K-5).
+
+    ``split`` routes a ledger note that the official splits into several printed
+    notes (e.g. ledger note 6 -> printed 6 for kol 71 / 7 for kol 81). The ledger
+    note is a hint; the pack rule wins (booklet §8 rule 1).
+    """
+    split = split or {}
     wb = load_workbook(path, read_only=True, data_only=True, keep_links=False)
     ws = wb["Source"]
     rows = ws.iter_rows(values_only=True)
@@ -99,15 +108,27 @@ def source_note_codes(path: Path, year: int) -> dict[str, set[str]]:
             t4=str(cell(vals, t4)) if cell(vals, t4) is not None else None,
             row=0,
         )
-        out[note].add(canonical_full_code(lv))
+        # Route a split ledger note to its printed note by kol (pack rule wins).
+        printed = note
+        if note in split:
+            kol_str = str(cell(vals, ki)) if cell(vals, ki) is not None else ""
+            printed = split[note].get(kol_str, note)
+        out[printed].add(canonical_full_code(lv))
     wb.close()
     return out
 
 
 def engine_note_totals(
-    year: int, section_map: dict, workdir: Path
+    year: int, section_map: dict, workdir: Path, rules: dict | None = None
 ) -> dict[str, dict[str, int]]:
-    """Build BS/IS/CF/EQ for the year and return {statement: {note: million_rial}}."""
+    """Build BS/IS/CF/EQ for the year and return {statement: {note: million_rial}}.
+
+    ``rules`` carries the company IS presentation data (kol-split, rounding unit,
+    extra printed notes) from ``tools/golden_is_rules.json`` (B1-02, K-2/K-5).
+    """
+    rules = rules or {}
+    section_map = {**section_map, **rules.get("notes", {})}
+    rounding = rules.get("rounding_unit", {})
     src = ROOT / "data" / "source_ledgers" / f"source_{year}.xlsx"
     if not src.exists():
         src = ROOT / "data" / "source_ledgers" / "source_1403.xlsx"  # 1402 lives here
@@ -146,7 +167,7 @@ def engine_note_totals(
         import_ledger_balances(
             s, year_id=yid, source_document_id=sd.id, records=records, import_version=1
         )
-        nm = source_note_codes(src, year)
+        nm = source_note_codes(src, year, split=rules.get("split_by_kol", {}))
         for note, codes in sorted(nm.items()):
             cls = section_map.get(note)
             if cls is None:
@@ -156,7 +177,11 @@ def engine_note_totals(
                 year_id=yid,
                 note_number=note,
                 title=f"note {note}",
-                configuration_json={"statement": st, "section": sec},
+                configuration_json={
+                    "statement": st,
+                    "section": sec,
+                    "rounding_unit": rounding.get(note, "total"),
+                },
             )
             s.add(nd)
             s.flush()
@@ -221,8 +246,11 @@ def build_matrix(year: int) -> dict:
     section_map = json.loads(
         (ROOT / "tools" / "golden_section_map.json").read_text(encoding="utf-8")
     )[str(year)]
+    rules = json.loads(
+        (ROOT / "tools" / "golden_is_rules.json").read_text(encoding="utf-8")
+    ).get(str(year), {})
     with tempfile.TemporaryDirectory() as td:
-        totals = engine_note_totals(year, section_map, Path(td))
+        totals = engine_note_totals(year, section_map, Path(td), rules)
     # Statement cells: current-period main amount column, keyed by internal note.
     rows = []
     for st in ("BS", "IS", "CF", "EQ"):
