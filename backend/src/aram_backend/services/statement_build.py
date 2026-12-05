@@ -15,6 +15,12 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from aram_backend.domain.adjustment import Adjustment
+from aram_backend.domain.display_group import (
+    LEVEL_ATTR,
+    DisplayGroupError,
+    DisplayGrouping,
+    parse_display_grouping,
+)
 from aram_backend.domain.money import round_half_up
 from aram_backend.models import (
     FinancialStatement,
@@ -37,6 +43,10 @@ _MILLION = Decimal(1_000_000)
 #   "row"   — each contributing ledger row is a display line (e.g. a cost-of-sales
 #             composition whose 41 rows are the 41 printed lines); the note total
 #             is sum(round_half_up(row / 1e6)) and is stored as whole million-rial.
+#             A note may instead group its rows into display lines via a pack
+#             ``display_group`` rule (ADR-045): each group's exact rial sum is
+#             rounded half-up once, and the note total is the sum of those rounded
+#             lines (e.g. printed note 7's 11 nature-of-expense lines).
 #   "total" — the note total is a single display line (default; balance-sheet
 #             notes); the exact rial sum is stored and rounded once at export.
 # The unit is never guessed by the engine; absent it defaults to "total".
@@ -172,6 +182,7 @@ def build_statements(
     # balance sheet 16/16, while treating it as pre-signed flipped 7 BS notes.
     note_sign: dict[int, int] = {}
     note_rounding: dict[int, str] = {}
+    note_grouping: dict[int, DisplayGrouping] = {}
     for note in notes.values():
         stype_code = str(note.configuration_json.get("statement") or "")
         section = str(note.configuration_json.get("section") or "")
@@ -182,6 +193,16 @@ def build_statements(
                 f"note {note.note_number}: rounding_unit {unit!r} not in {sorted(ROUNDING_UNITS)}"
             )
         note_rounding[note.id] = unit
+        raw_group = note.configuration_json.get("display_group")
+        if raw_group is not None:
+            if unit != "row":
+                raise StatementBuildError(
+                    f"note {note.note_number}: display_group requires rounding_unit 'row'"
+                )
+            try:
+                note_grouping[note.id] = parse_display_grouping(raw_group)
+            except DisplayGroupError as exc:
+                raise StatementBuildError(f"note {note.note_number}: {exc}") from exc
 
     # Resolve documented adjustments to their target note (B1-03). The target
     # must exist; a derived note (e.g. the tax charge) is created by the caller
@@ -213,6 +234,9 @@ def build_statements(
     # display lines (K-2). Kept separate from the exact rial sum so drill-down
     # lineage still reports the unrounded source figures.
     note_display_mr: dict[int, int] = {}
+    # For grouped "row"-unit notes (ADR-045): exact rial accumulated per display
+    # line key, rounded half-up once per group after the scan.
+    note_group_totals: dict[int, dict[str, Decimal]] = {}
     unmapped: list[str] = []
     for balance in balances:
         targets = account_to_notes.get(balance.account_full_code, [])
@@ -237,10 +261,26 @@ def build_statements(
             contribution = note_sign.get(note_id, 1) * figure
             note_totals[note_id] = note_totals.get(note_id, _ZERO) + contribution
             if note_rounding.get(note_id) == "row":
-                # Round this display line half-up to million rial, then sum (K-2).
-                note_display_mr[note_id] = note_display_mr.get(note_id, 0) + int(
-                    round_half_up(contribution / _MILLION, 0)
-                )
+                grouping = note_grouping.get(note_id)
+                if grouping is not None:
+                    # Accumulate exact rial per display-line key; round once per
+                    # group after the scan (ADR-045), not per raw ledger row.
+                    code = getattr(balance, LEVEL_ATTR[grouping.level])
+                    key = grouping.key(code)
+                    groups = note_group_totals.setdefault(note_id, {})
+                    groups[key] = groups.get(key, _ZERO) + contribution
+                else:
+                    # Round this display line half-up to million rial, then sum (K-2).
+                    note_display_mr[note_id] = note_display_mr.get(note_id, 0) + int(
+                        round_half_up(contribution / _MILLION, 0)
+                    )
+
+    # Grouped row-unit notes: each display line is its group's exact rial sum
+    # rounded half-up once; the note total is the sum of those rounded lines.
+    for note_id, groups in note_group_totals.items():
+        note_display_mr[note_id] = sum(
+            int(round_half_up(group_rial / _MILLION, 0)) for group_rial in groups.values()
+        )
 
     built: list[FinancialStatement] = []
     for stype_code in statement_types:

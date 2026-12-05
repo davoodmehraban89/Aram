@@ -78,6 +78,9 @@ class NoteSpec:
     lines: tuple[str, ...] = ()
     statement: str | None = None
     internal_ids: tuple[str, ...] = ()
+    # Optional display-line grouping for row-unit notes (ADR-045): level +
+    # prefix_length + aliases mapping ledger account codes to printed lines.
+    display_group: dict[str, Any] | None = None
 
 
 @dataclass(frozen=True)
@@ -159,6 +162,17 @@ def _parse_note(raw: dict[str, Any]) -> NoteSpec:
     if statement is not None:
         statement = str(statement).strip()
         _require(statement in STATEMENT_TYPES, f"note {printed}: bad statement {statement!r}")
+    display_group = raw.get("display_group")
+    if display_group is not None:
+        from aram_backend.domain.display_group import (
+            DisplayGroupError,
+            parse_display_grouping,
+        )
+
+        try:
+            parse_display_grouping(display_group)
+        except DisplayGroupError as exc:
+            raise PackError(f"note {printed}: {exc}") from exc
     return NoteSpec(
         printed=printed,
         title=title,
@@ -167,6 +181,7 @@ def _parse_note(raw: dict[str, Any]) -> NoteSpec:
         lines=tuple(str(x) for x in raw.get("lines", [])),
         statement=statement,
         internal_ids=tuple(str(x) for x in raw.get("internal_ids", [])),
+        display_group=display_group,
     )
 
 
