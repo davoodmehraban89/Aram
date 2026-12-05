@@ -130,6 +130,7 @@ def engine_note_totals(
     rules = rules or {}
     section_map = {**section_map, **rules.get("notes", {})}
     rounding = rules.get("rounding_unit", {})
+    display_groups = rules.get("display_group", {})
     src = ROOT / "data" / "source_ledgers" / f"source_{year}.xlsx"
     if not src.exists():
         src = ROOT / "data" / "source_ledgers" / "source_1403.xlsx"  # 1402 lives here
@@ -175,15 +176,18 @@ def engine_note_totals(
             if cls is None:
                 continue
             st, sec = cls
+            cfg = {
+                "statement": st,
+                "section": sec,
+                "rounding_unit": rounding.get(note, "total"),
+            }
+            if note in display_groups:
+                cfg["display_group"] = display_groups[note]
             nd = NoteDefinition(
                 year_id=yid,
                 note_number=note,
                 title=f"note {note}",
-                configuration_json={
-                    "statement": st,
-                    "section": sec,
-                    "rounding_unit": rounding.get(note, "total"),
-                },
+                configuration_json=cfg,
             )
             s.add(nd)
             s.flush()
@@ -204,16 +208,19 @@ def engine_note_totals(
             if note in created:
                 continue
             st, sec = cls
+            cfg = {
+                "statement": st,
+                "section": sec,
+                "rounding_unit": rounding.get(note, "total"),
+            }
+            if note in display_groups:
+                cfg["display_group"] = display_groups[note]
             s.add(
                 NoteDefinition(
                     year_id=yid,
                     note_number=note,
                     title=f"note {note}",
-                    configuration_json={
-                        "statement": st,
-                        "section": sec,
-                        "rounding_unit": rounding.get(note, "total"),
-                    },
+                    configuration_json=cfg,
                 )
             )
             created.add(note)
