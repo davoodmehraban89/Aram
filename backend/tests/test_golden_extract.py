@@ -211,7 +211,7 @@ def test_note_source_data_classes():
 
 def test_matrix_1404_dual_headline_numbers():
     # Regression lock on the redefined denominators (Q0-3): visible-MR (الف)
-    # drops the raw-rial duplicate columns; all (ب) keeps them. Matched = 22.
+    # drops the raw-rial duplicate columns; all (ب) keeps them. Matched = 28 (Q4 CF).
     golden = json.loads(
         (ROOT / "tests" / "golden" / "official_1404.json").read_text(encoding="utf-8")
     )
