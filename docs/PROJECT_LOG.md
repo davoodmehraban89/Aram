@@ -278,3 +278,12 @@ Entries before 2026-12-04 (Phase 1B through booklet-2 C0) were moved verbatim to
 - **All 55 historical PRs (#22–#92) closed** (all drafts): #92 ported→#140; #82/#88/#89 NO-GO; #22/#24/#29/#33/#34/#44/#90/#91 docs/governance superseded by ADR-033/034/037 + booklets 2.1/3.1; remaining 42 code PRs superseded by booklet 2/2.1/3 (R1–R6, Q0) + Q1…Q8. Each closed with a reason comment.
 - **All 18 open issues closed**: #49/#83–#87 Gate-3 blockers superseded; #58 P0 UX → Q8; #11/#36–#40/#42/#43 V1 integrity/mapping/schema/roadmap addressed by R1–R6 + migrations + ADR model; #93–#95 Phase-5 proposals folded into Q1/Q4/Q7/Q8.
 - **End state: 0 open PRs, 0 open issues.** Accepted head `017a815`. Next: Q1 (real pure-ledger note tables) then Q2…Q8 without stopping (booklet 3.1 §0.2).
+
+## 2026-12-05 — Q1 part 1: pure-ledger note-table engine (notes 13/14/15, current + prior)
+
+- Actor: Arena agent (D1 + T1). Base: live default `2cbf14d` (PR #141). Protected trees `2ef8a512…`/`00aba54b…` unchanged; tag `v1.0.0` untouched.
+- **Detail-note capture:** «یادداشت جزء» persisted end-to-end — `LedgerRecord.source_detail_note` + parser (strict+tolerant) + `LedgerBalance.source_detail_note` + import + migration `20261205_11` (backward-compatible, server_default "").
+- **`services/note_table_build.py` (ADR-046):** groups mapped accounts by normalized detail-note label; statement-balance basis × presentation sign; half-up million-rial; Q0-1 residual allocation (`largest_remainder` default, `largest_line` for the cash note where the dominant bank line absorbs the Δ1); derived subtotal/total rows; mirror columns (note 14 cost/reduction); prior-year column built from the prior ledger (not auto-delta). Layout = pack data `tools/golden_note_layouts.json` (1-based openpyxl coords).
+- **Golden matrix integration:** `engine_note_totals(..., note_layouts=)` builds note tables (current + prior year import); per-sheet matched counts; dual headline now includes note matches.
+- **Matrix 1404 before/after (Q1 part 1):** (الف) **22/3485=0.63% → 67/3485=1.92%**; (ب) **22/5357=0.41% → 74/5357=1.38%**; statement 22/28 unchanged; note cells (الف) 0→45, (ب) 0→52; ROUND/SIGN_ONLY/VALUE_DIFF 0. Notes 13/14/15 every emitted cell MATCH (current + 1403 prior).
+- **Evidence:** `test_note_table_build.py` 8 tests; full backend suite **642 passed, cov 91%** (note_table_build 90%); schema HEAD bumped to `20261205_11` (20 tests); ruff+mypy clean. Next: extend Q1 to notes 5/6/7/8/9/16/17/21, then Q2…Q8 without stopping.

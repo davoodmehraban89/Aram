@@ -49,6 +49,7 @@ from aram_backend.models import (
     StatementType,
 )
 from aram_backend.services.ledger_import import import_ledger_balances
+from aram_backend.services.note_table_build import build_note_table
 from aram_backend.services.schema import require_triggers, upgrade_to_head
 from aram_backend.services.source_store import SourceStore
 from aram_backend.services.statement_build import build_statements
@@ -120,12 +121,19 @@ def source_note_codes(
 
 
 def engine_note_totals(
-    year: int, section_map: dict, workdir: Path, rules: dict | None = None
-) -> dict[str, dict[str, int]]:
+    year: int,
+    section_map: dict,
+    workdir: Path,
+    rules: dict | None = None,
+    note_layouts: dict | None = None,
+):
     """Build BS/IS/CF/EQ for the year and return {statement: {note: million_rial}}.
 
     ``rules`` carries the company IS presentation data (kol-split, rounding unit,
     extra printed notes) from ``tools/golden_is_rules.json`` (B1-02, K-2/K-5).
+
+    When ``note_layouts`` is given (Q1), also build the pure-ledger note tables and
+    return ``{"totals": ..., "note_cells": {(sheet,row,col): million_rial}}``.
     """
     rules = rules or {}
     section_map = {**section_map, **rules.get("notes", {})}
@@ -253,7 +261,78 @@ def engine_note_totals(
                         n.note_number, 0
                     ) + to_million(ln.mapped_total or Decimal(0))
             totals[code] = per_note
+        note_cells: dict[tuple[str, int, int], int] = {}
+        if note_layouts:
+            # Prior-year column (Q1): import year-1 into its own fiscal year and
+            # create note mappings for the layout notes, so the prior column is
+            # built from the prior ledger (not col8-col10 auto-delta).
+            prior_yid = None
+            if any(int(l.get("prior_col", -1)) >= 0 for l in note_layouts.values()):
+                prior_year = year - 1
+                pfy = FiscalYear(company_id=co.id, year=prior_year)
+                s.add(pfy)
+                s.flush()
+                prior_yid = pfy.id
+                psd = register_source_document(
+                    s,
+                    year_id=prior_yid,
+                    filename=src.name,
+                    document_type="general_ledger",
+                    content=content,
+                    store=store,
+                )
+                precords = [
+                    r
+                    for r in parse_ledger(
+                        content, src.name, tolerant=True, skipped=skipped
+                    )
+                    if r.source_year == prior_year
+                ]
+                import_ledger_balances(
+                    s,
+                    year_id=prior_yid,
+                    source_document_id=psd.id,
+                    records=precords,
+                    import_version=1,
+                )
+                pnm = source_note_codes(
+                    src, prior_year, split=rules.get("split_by_kol", {})
+                )
+                for note in note_layouts:
+                    pnd = NoteDefinition(
+                        year_id=prior_yid,
+                        note_number=note,
+                        title=f"note {note}",
+                        configuration_json={"statement": "BS", "section": "assets"},
+                    )
+                    s.add(pnd)
+                    s.flush()
+                    for code in sorted(pnm.get(note, set())):
+                        s.add(
+                            MappingRule(
+                                year_id=prior_yid,
+                                rule_key=f"{code}->{pnd.id}",
+                                account_code=code,
+                                target_note_id=pnd.id,
+                                mapping_type="closing",
+                            )
+                        )
+                s.flush()
+            for note, layout in note_layouts.items():
+                res = build_note_table(
+                    s,
+                    yid,
+                    note,
+                    layout,
+                    sign=int(layout.get("sign", 1)),
+                    prior_year_id=prior_yid,
+                )
+                sheet = layout["sheet"]
+                for (r, c), val in res.cells.items():
+                    note_cells[(sheet, r, c)] = int(val)
         s.commit()
+    if note_layouts is not None:
+        return {"totals": totals, "note_cells": note_cells}
     return totals
 
 
@@ -315,8 +394,15 @@ def build_matrix(year: int) -> dict:
     ).get(str(year), {})
     note_source = note_source_doc.get("note_source", {})
     sheet_note = note_source_doc.get("sheet_note", {})
+    note_layouts = json.loads(
+        (ROOT / "tools" / "golden_note_layouts.json").read_text(encoding="utf-8")
+    ).get(str(year), {})
     with tempfile.TemporaryDirectory() as td:
-        totals = engine_note_totals(year, section_map, Path(td), rules)
+        result = engine_note_totals(
+            year, section_map, Path(td), rules, note_layouts=note_layouts
+        )
+    totals = result["totals"]
+    built_note_cells = result["note_cells"]
     # Statement cells: current-period main amount column, keyed by internal note.
     rows = []
     for st in ("BS", "IS", "CF", "EQ"):
@@ -366,15 +452,25 @@ def build_matrix(year: int) -> dict:
     total_b = stmt_numeric + note_numeric_b
 
     # Per-note-table summary (grouped by print page / sheet): source class +
-    # visible-MR (a) and all (b) cell counts. Note tables are MISSING_ENGINE until
-    # Q1+, so matched is 0 and pct 0; the denominator is now honest per note.
+    # visible-MR (a) and all (b) cell counts. Q1 builds the pure-ledger note
+    # tables; a cell matches when the engine emits the exact official MR value.
     by_sheet: dict[str, dict[str, int]] = {}
+    note_matched = 0
+    note_matched_a = 0
     for c in note_cells_numeric:
         sh = c["sheet"]
-        entry = by_sheet.setdefault(sh, {"a": 0, "b": 0})
+        entry = by_sheet.setdefault(sh, {"a": 0, "b": 0, "m": 0, "ma": 0})
         entry["b"] += 1
-        if (sh, c["col"]) not in rial_cols:
+        visible = (sh, c["col"]) not in rial_cols
+        if visible:
             entry["a"] += 1
+        built = built_note_cells.get((sh, c["row"], c["col"]))
+        if built is not None and int(built) == int(c["value"]):
+            entry["m"] += 1
+            note_matched += 1
+            if visible:
+                entry["ma"] += 1
+                note_matched_a += 1
     note_table_summary = []
     for sh in sorted(by_sheet, key=lambda s: (len(s), s)):
         note = sheet_note.get(sh, "?")
@@ -385,8 +481,10 @@ def build_matrix(year: int) -> dict:
                 "source": note_source.get(note, "?"),
                 "cells_a": by_sheet[sh]["a"],
                 "cells_b": by_sheet[sh]["b"],
-                "matched": 0,
-                "pct": 0.0,
+                "matched": by_sheet[sh]["ma"],
+                "pct": round(100.0 * by_sheet[sh]["ma"] / by_sheet[sh]["a"], 1)
+                if by_sheet[sh]["a"]
+                else 0.0,
             }
         )
 
@@ -397,14 +495,20 @@ def build_matrix(year: int) -> dict:
         "statement_numeric": stmt_numeric,
         "note_table_numeric": note_numeric_b,
         "note_table_numeric_a": note_numeric_a,
-        "note_table_matched": 0,
+        "note_table_matched": note_matched,
+        "note_table_matched_a": note_matched_a,
         "note_table_summary": note_table_summary,
         "total_numeric": total_b,
         "total_numeric_a": total_a,
-        "total_matched": matched,
+        "total_matched": matched + note_matched,
+        "total_matched_a": matched + note_matched_a,
         "ref_errors": ref_errors,
-        "headline_pct": round(100.0 * matched / total_b, 2) if total_b else 0.0,
-        "headline_a_pct": round(100.0 * matched / total_a, 2) if total_a else 0.0,
+        "headline_pct": round(100.0 * (matched + note_matched) / total_b, 2)
+        if total_b
+        else 0.0,
+        "headline_a_pct": round(100.0 * (matched + note_matched_a) / total_a, 2)
+        if total_a
+        else 0.0,
         "source_sha256": golden["source_sha256"],
     }
 
@@ -423,7 +527,7 @@ def write_report(m: dict) -> Path:
         "",
         (
             f"## Headline (الف) — visible MR cells (raw-rial duplicate columns dropped): "
-            f"**{m['total_matched']} / {m['total_numeric_a']} = {m['headline_a_pct']}%**"
+            f"**{m['total_matched_a']} / {m['total_numeric_a']} = {m['headline_a_pct']}%**"
         ),
         "",
         (
@@ -434,9 +538,9 @@ def write_report(m: dict) -> Path:
         f"- Statement cells matched: {m['statement_matched']} / {m['statement_numeric']}",
         (
             f"- Note-table cells (ب): {m['note_table_matched']} / {m['note_table_numeric']} "
-            f"(MISSING_ENGINE — note engines land Q1+)"
+            f"(Q1 pure-ledger note tables; remaining notes land Q1+)"
         ),
-        f"- Note-table cells (الف, visible MR): {m['note_table_matched']} / {m['note_table_numeric_a']}",
+        f"- Note-table cells (الف, visible MR): {m['note_table_matched_a']} / {m['note_table_numeric_a']}",
         f"- `#REF!` cells excluded (REF_ERROR): {m['ref_errors']}",
         "",
         "## Statement cells (current period)",
@@ -495,7 +599,7 @@ def main() -> None:
     m = build_matrix(args.year)
     out = write_report(m)
     print(
-        f"{args.year}: (الف) visible-MR {m['total_matched']}/{m['total_numeric_a']} = "
+        f"{args.year}: (الف) visible-MR {m['total_matched_a']}/{m['total_numeric_a']} = "
         f"{m['headline_a_pct']}% | (ب) all {m['total_matched']}/{m['total_numeric']} = "
         f"{m['headline_pct']}% | statement {m['statement_matched']}/{m['statement_numeric']} "
         f"| report {out.relative_to(ROOT)}"

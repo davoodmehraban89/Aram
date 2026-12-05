@@ -1,0 +1,46 @@
+{
+  "_comment": "Q1 (booklet 3.1): pure-ledger note-table layouts. PACK DATA, not source code. Columns/rows are 1-based openpyxl coordinates (matching tests/golden/official_<year>.json). Each note declares its official sheet, current/prior amount columns, leaf rows (row position + the «یادداشت جزء» label matching a detail-note group), derived rows (subtotals/totals summing declared rows), and optional mirror_cols (note 14 cost col mirrors net, reduction col = 0). The engine never guesses a layout.",
+  "1404": {
+    "13": {
+      "sheet": "22", "current_col": 11, "prior_col": 13,
+      "leaves": [
+        {"row": 9, "label": "سفارشات قطعات و لوازم یدکی"},
+        {"row": 12, "label": "پیمانکاران جاری"},
+        {"row": 13, "label": "خرید مواد اولیه"},
+        {"row": 14, "label": "سایر"},
+        {"row": 17, "label": "پیش‌پرداخت مالیات بر ارزش افزوده"}
+      ],
+      "derived": [
+        {"row": 10, "of": [9]},
+        {"row": 15, "of": [12, 13, 14]},
+        {"row": 18, "of": [17]},
+        {"row": 19, "of": [9, 12, 13, 14, 17]}
+      ]
+    },
+    "14": {
+      "sheet": "22", "current_col": 11, "prior_col": 13,
+      "mirror_cols": {"7": "current", "9": "zero"},
+      "leaves": [
+        {"row": 37, "label": "انبار اجناس عملياتي يدكي و تعميراتي"},
+        {"row": 38, "label": "موجودي انبار كالاي مازاد"},
+        {"row": 39, "label": "موجودي انبار اموال منقول و لوازم يدكي و مازاد"},
+        {"row": 40, "label": "تفاوت قيمت و اصلاحيه رسيد كالا"},
+        {"row": 41, "label": "موجودي انبار خريد مستقيم"},
+        {"row": 42, "label": "واسطه انتقال كالا بين انبارها"}
+      ],
+      "derived": [
+        {"row": 43, "of": [37, 38, 39, 40, 41, 42]}
+      ]
+    },
+    "15": {
+      "sheet": "23", "current_col": 8, "prior_col": 10, "residual": "largest_line",
+      "leaves": [
+        {"row": 9, "label": "موجودي نزد بانك‌ها"},
+        {"row": 10, "label": "موجودي صندوق و تنخواه‌گردان‌ها"}
+      ],
+      "derived": [
+        {"row": 11, "of": [9, 10]}
+      ]
+    }
+  }
+}
