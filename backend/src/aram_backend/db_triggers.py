@@ -8,7 +8,7 @@ line; these are the database-level guarantee.
 
 from __future__ import annotations
 
-from sqlalchemy import text
+from sqlalchemy import inspect, text
 from sqlalchemy.engine import Connection, Engine
 
 # Year-owned tables and how to resolve their owning fiscal-year id from a row.
@@ -18,6 +18,7 @@ _YEAR_TABLES: dict[str, str] = {
     "account_versions": "{alias}.year_id",
     "note_definitions": "{alias}.year_id",
     "mapping_rules": "{alias}.year_id",
+    "manual_inputs": "{alias}.year_id",
     "financial_statements": "{alias}.year_id",
     "source_documents": "{alias}.year_id",
     "note_rows": ("(SELECT nd.year_id FROM note_definitions nd WHERE nd.id = {alias}.note_id)"),
@@ -36,16 +37,22 @@ def _locked_check_sqlite(table: str, alias: str) -> str:
 
 
 def install_triggers(conn: Connection) -> None:
-    """Install immutability + audit triggers (idempotent)."""
+    """Install immutability + audit triggers (idempotent).
+
+    Only tables that currently exist are guarded, so this stays safe when called
+    during a downgrade after a year-owned table has already been dropped.
+    """
+    existing = set(inspect(conn).get_table_names())
+    tables = {t: expr for t, expr in _YEAR_TABLES.items() if t in existing}
     dialect = conn.dialect.name
     if dialect == "sqlite":
-        _install_sqlite(conn)
+        _install_sqlite(conn, tables)
     elif dialect == "postgresql":
-        _install_postgresql(conn)
+        _install_postgresql(conn, tables)
 
 
-def _install_sqlite(conn: Connection) -> None:
-    for table in _YEAR_TABLES:
+def _install_sqlite(conn: Connection, tables: dict[str, str]) -> None:
+    for table in tables:
         for op, alias in (("INSERT", "NEW"), ("UPDATE", "NEW"), ("DELETE", "OLD")):
             name = f"aram_lock_{table}_{op.lower()}"
             conn.execute(text(f"DROP TRIGGER IF EXISTS {name}"))
@@ -99,7 +106,7 @@ def _install_lifecycle_sqlite(conn: Connection) -> None:
     )
 
 
-def _install_postgresql(conn: Connection) -> None:
+def _install_postgresql(conn: Connection, tables: dict[str, str]) -> None:
     conn.execute(
         text(
             """
@@ -123,7 +130,7 @@ def _install_postgresql(conn: Connection) -> None:
             """
         )
     )
-    for table in _YEAR_TABLES:
+    for table in tables:
         # DELETE uses OLD; route via a separate function for OLD reference.
         for op in ("INSERT", "UPDATE"):
             name = f"aram_lock_{table}_{op.lower()}"
@@ -157,7 +164,7 @@ def _install_postgresql(conn: Connection) -> None:
             """
         )
     )
-    for table in _YEAR_TABLES:
+    for table in tables:
         name = f"aram_lock_{table}_delete"
         conn.execute(text(f"DROP TRIGGER IF EXISTS {name} ON {table}"))
         conn.execute(
@@ -252,9 +259,7 @@ def expected_trigger_names() -> frozenset[str]:
     must carry every one of these before it is served (booklet 2.1 R4).
     """
     names = {
-        f"aram_lock_{table}_{op}"
-        for table in _YEAR_TABLES
-        for op in ("insert", "update", "delete")
+        f"aram_lock_{table}_{op}" for table in _YEAR_TABLES for op in ("insert", "update", "delete")
     }
     names |= {
         "aram_audit_update",
@@ -269,13 +274,9 @@ def installed_trigger_names(engine: Engine) -> frozenset[str]:
     """Trigger names actually present in the database, per dialect (R4)."""
     with engine.connect() as conn:
         if conn.dialect.name == "sqlite":
-            rows = conn.execute(
-                text("SELECT name FROM sqlite_master WHERE type='trigger'")
-            ).all()
+            rows = conn.execute(text("SELECT name FROM sqlite_master WHERE type='trigger'")).all()
         else:
-            rows = conn.execute(
-                text("SELECT tgname FROM pg_trigger WHERE NOT tgisinternal")
-            ).all()
+            rows = conn.execute(text("SELECT tgname FROM pg_trigger WHERE NOT tgisinternal")).all()
     return frozenset(row[0] for row in rows)
 
 
