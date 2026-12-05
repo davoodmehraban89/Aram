@@ -108,6 +108,42 @@ class ReopenRequest(TimestampMixin, YearOwnedMixin, Base):
     status: Mapped[str] = mapped_column(String(16), default="pending")
 
 
+class ManualInput(TimestampMixin, YearOwnedMixin, Base):
+    """A documented manual input with two-person approval (B1-09/F1-03; ADR-043).
+
+    Owner/analyst figures absent from every ledger (gas volumes, category splits,
+    cost-nature allocations, tax paid, restatement deltas, narratives) enter the
+    product only through this table — never an estimate (§8 rules 11/13). A maker
+    (preparer) creates a ``pending`` input citing reason + evidence; a *different*
+    checker (reviewer) approves it. Exactly one of ``value_mr`` (signed million
+    rial) or ``value_text`` (narrative) is set. Re-submission after rejection adds
+    a new ``version``; approved inputs are immutable in place. The engines read
+    only ``approved`` inputs.
+    """
+
+    __tablename__ = "manual_inputs"
+    __table_args__ = (
+        UniqueConstraint("year_id", "key", "version", name="uq_manual_input_year_key_version"),
+        CheckConstraint("version > 0", name="positive_manual_input_version"),
+        CheckConstraint(
+            "(value_mr IS NULL) <> (value_text IS NULL)", name="manual_input_exactly_one_value"
+        ),
+        CheckConstraint(
+            "status IN ('pending', 'approved', 'rejected')", name="manual_input_status_valid"
+        ),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    key: Mapped[str] = mapped_column(String(128), index=True)
+    value_mr: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    value_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    reason: Mapped[str] = mapped_column(Text)
+    evidence: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(16), default="pending")
+    created_by: Mapped[str] = mapped_column(String(128), default="")
+    approved_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+
+
 class AuditEntry(Base):
     """Append-only, hash-chained audit log (D-07, booklet §12).
 

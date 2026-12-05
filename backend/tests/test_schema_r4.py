@@ -30,7 +30,7 @@ from aram_backend.services.schema import (
 )
 from conftest import make_user
 
-HEAD = "20261204_09"
+HEAD = "20261205_10"
 
 
 def _inspect(path: Path) -> dict:
