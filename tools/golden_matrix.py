@@ -257,6 +257,31 @@ def engine_note_totals(
     return totals
 
 
+def rial_columns(note_cells: list[dict]) -> set[tuple[str, int]]:
+    """Return (sheet, col) pairs that are raw-rial duplicate columns (Q0-3).
+
+    A column holding any rial-scale value (|v| >= 1e9) is a raw-rial companion of
+    a visible MR column: every printed MR figure is < 1e9 (max BS total ~7.3e8).
+    These columns are dropped from headline (الف); headline (ب) keeps them.
+    """
+    cols: set[tuple[str, int]] = set()
+    for c in note_cells:
+        v = c["value"]
+        if isinstance(v, (int, float)) and abs(v) >= 1e9:
+            cols.add((c["sheet"], c["col"]))
+    return cols
+
+
+def note_cell_counts(
+    note_cells: list[dict], rial_cols: set[tuple[str, int]]
+) -> tuple[int, int]:
+    """Return (visible-MR count الف, all count ب) of non-#REF! note cells."""
+    numeric = [c for c in note_cells if not c["ref_error"]]
+    b = len(numeric)
+    a = sum(1 for c in numeric if (c["sheet"], c["col"]) not in rial_cols)
+    return a, b
+
+
 def classify(built, official) -> str:
     if built is None and official is None:
         return "MISSING_OFFICIAL"
@@ -285,6 +310,11 @@ def build_matrix(year: int) -> dict:
     rules = json.loads(
         (ROOT / "tools" / "golden_is_rules.json").read_text(encoding="utf-8")
     ).get(str(year), {})
+    note_source_doc = json.loads(
+        (ROOT / "tools" / "golden_note_source.json").read_text(encoding="utf-8")
+    ).get(str(year), {})
+    note_source = note_source_doc.get("note_source", {})
+    sheet_note = note_source_doc.get("sheet_note", {})
     with tempfile.TemporaryDirectory() as td:
         totals = engine_note_totals(year, section_map, Path(td), rules)
     # Statement cells: current-period main amount column, keyed by internal note.
@@ -316,26 +346,65 @@ def build_matrix(year: int) -> dict:
                     "official": official,
                     "status": status,
                     "cell": c["cell"],
+                    "source": note_source.get(
+                        note, note_source.get(str(c["printed_note"]), "?")
+                    ),
                 }
             )
     matched = sum(1 for r in rows if r["status"] == "MATCH")
     stmt_numeric = sum(1 for r in rows if r["official"] is not None)
-    note_numeric = sum(1 for c in golden["note_cells"] if not c["ref_error"])
     ref_errors = golden["counts"]["ref_errors"]
-    total_numeric = stmt_numeric + note_numeric
+
+    # Q0-3 (booklet 3.1): a raw-rial column holds at least one rial-scale value
+    # (|v| >= 1e9); every printed MR figure is < 1e9 (max BS total ~7.3e8). Such
+    # columns are duplicates of the visible MR columns and are dropped from
+    # headline (الف). Headline (ب) keeps every numeric cell.
+    rial_cols = rial_columns(golden["note_cells"])
+    note_cells_numeric = [c for c in golden["note_cells"] if not c["ref_error"]]
+    note_numeric_a, note_numeric_b = note_cell_counts(golden["note_cells"], rial_cols)
+    total_a = stmt_numeric + note_numeric_a
+    total_b = stmt_numeric + note_numeric_b
+
+    # Per-note-table summary (grouped by print page / sheet): source class +
+    # visible-MR (a) and all (b) cell counts. Note tables are MISSING_ENGINE until
+    # Q1+, so matched is 0 and pct 0; the denominator is now honest per note.
+    by_sheet: dict[str, dict[str, int]] = {}
+    for c in note_cells_numeric:
+        sh = c["sheet"]
+        entry = by_sheet.setdefault(sh, {"a": 0, "b": 0})
+        entry["b"] += 1
+        if (sh, c["col"]) not in rial_cols:
+            entry["a"] += 1
+    note_table_summary = []
+    for sh in sorted(by_sheet, key=lambda s: (len(s), s)):
+        note = sheet_note.get(sh, "?")
+        note_table_summary.append(
+            {
+                "sheet": sh,
+                "note": note,
+                "source": note_source.get(note, "?"),
+                "cells_a": by_sheet[sh]["a"],
+                "cells_b": by_sheet[sh]["b"],
+                "matched": 0,
+                "pct": 0.0,
+            }
+        )
+
     return {
         "year": year,
         "rows": rows,
         "statement_matched": matched,
         "statement_numeric": stmt_numeric,
-        "note_table_numeric": note_numeric,
+        "note_table_numeric": note_numeric_b,
+        "note_table_numeric_a": note_numeric_a,
         "note_table_matched": 0,
-        "total_numeric": total_numeric,
+        "note_table_summary": note_table_summary,
+        "total_numeric": total_b,
+        "total_numeric_a": total_a,
         "total_matched": matched,
         "ref_errors": ref_errors,
-        "headline_pct": round(100.0 * matched / total_numeric, 2)
-        if total_numeric
-        else 0.0,
+        "headline_pct": round(100.0 * matched / total_b, 2) if total_b else 0.0,
+        "headline_a_pct": round(100.0 * matched / total_a, 2) if total_a else 0.0,
         "source_sha256": golden["source_sha256"],
     }
 
@@ -352,21 +421,48 @@ def write_report(m: dict) -> Path:
         "> Booklet 3 §6. Headline = matched numeric cells ÷ total numeric cells (excl. `#REF!`).",
         f"> Source SHA-256: `{m['source_sha256']}`. Generated by `tools/golden_matrix.py --year {m['year']}`.",
         "",
-        f"## Headline: **{m['total_matched']} / {m['total_numeric']} = {m['headline_pct']}%**",
+        (
+            f"## Headline (الف) — visible MR cells (raw-rial duplicate columns dropped): "
+            f"**{m['total_matched']} / {m['total_numeric_a']} = {m['headline_a_pct']}%**"
+        ),
+        "",
+        (
+            f"## Headline (ب) — all numeric cells: "
+            f"**{m['total_matched']} / {m['total_numeric']} = {m['headline_pct']}%**"
+        ),
         "",
         f"- Statement cells matched: {m['statement_matched']} / {m['statement_numeric']}",
-        f"- Note-table cells: {m['note_table_matched']} / {m['note_table_numeric']} (MISSING_ENGINE — note engines land P2+)",
+        (
+            f"- Note-table cells (ب): {m['note_table_matched']} / {m['note_table_numeric']} "
+            f"(MISSING_ENGINE — note engines land Q1+)"
+        ),
+        f"- Note-table cells (الف, visible MR): {m['note_table_matched']} / {m['note_table_numeric_a']}",
         f"- `#REF!` cells excluded (REF_ERROR): {m['ref_errors']}",
         "",
         "## Statement cells (current period)",
         "",
-        "| Statement | Note (printed) | Built (M) | Official (M) | Status | Cell |",
-        "|---|---|---|---|---|---|",
+        "| Statement | Note (printed) | Source | Built (M) | Official (M) | Status | Cell |",
+        "|---|---|---|---|---|---|---|",
     ]
     for r in m["rows"]:
         lines.append(
-            f"| {r['statement']} | {r['note']} ({r['printed']}) | {r['built']} | "
-            f"{r['official']} | {r['status']} | {r['cell']} |"
+            f"| {r['statement']} | {r['note']} ({r['printed']}) | {r.get('source', '?')} | "
+            f"{r['built']} | {r['official']} | {r['status']} | {r['cell']} |"
+        )
+    lines += [
+        "",
+        "## Note-table cells per print page (Q0-3)",
+        "",
+        "> Source: L ledger / D derived / M manual / X text / B budget. Note tables are",
+        "> MISSING_ENGINE until Q1+, so matched = 0; (الف) drops raw-rial duplicate columns.",
+        "",
+        "| Sheet | Note | Source | Visible MR (الف) | All (ب) | Matched | % |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for s in m["note_table_summary"]:
+        lines.append(
+            f"| {s['sheet']} | {s['note']} | {s['source']} | {s['cells_a']} | "
+            f"{s['cells_b']} | {s['matched']} | {s['pct']} |"
         )
     lines += ["", "## Status counts (statement cells)", ""]
     for k in (
@@ -399,8 +495,10 @@ def main() -> None:
     m = build_matrix(args.year)
     out = write_report(m)
     print(
-        f"{args.year}: headline {m['total_matched']}/{m['total_numeric']} = {m['headline_pct']}% "
-        f"| statement {m['statement_matched']}/{m['statement_numeric']} | report {out.relative_to(ROOT)}"
+        f"{args.year}: (الف) visible-MR {m['total_matched']}/{m['total_numeric_a']} = "
+        f"{m['headline_a_pct']}% | (ب) all {m['total_matched']}/{m['total_numeric']} = "
+        f"{m['headline_pct']}% | statement {m['statement_matched']}/{m['statement_numeric']} "
+        f"| report {out.relative_to(ROOT)}"
     )
 
 
