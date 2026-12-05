@@ -14,6 +14,7 @@ from decimal import Decimal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from aram_backend.domain.adjustment import Adjustment
 from aram_backend.domain.money import round_half_up
 from aram_backend.models import (
     FinancialStatement,
@@ -25,6 +26,7 @@ from aram_backend.models import (
     StatementLine,
     StatementType,
 )
+from aram_backend.services.audit import append_entry
 
 _ZERO = Decimal(0)
 _MILLION = Decimal(1_000_000)
@@ -133,12 +135,19 @@ def build_statements(
     year_id: int,
     *,
     statement_types: tuple[str, ...] = RENDERED_STATEMENTS,
+    adjustments: tuple[Adjustment, ...] = (),
+    actor: str = "",
 ) -> BuildResult:
     """Build persisted, versioned statements for a Draft year.
 
     Aggregates the latest ledger import per mapped note, applies the display sign
     policy, and writes a new FinancialStatement version per requested type.
     Unmapped active accounts are surfaced (they block approval via preflight).
+
+    Documented ``adjustments`` (B1-03, K-3) are added to their target note's
+    presentation total in whole million-rial and recorded in the hash-chained
+    audit log; they are never estimates and must cite evidence. A target note
+    must already exist (a derived note is created with no ledger mapping).
     """
     year = session.get(FiscalYear, year_id)
     if year is None:
@@ -173,6 +182,26 @@ def build_statements(
                 f"note {note.note_number}: rounding_unit {unit!r} not in {sorted(ROUNDING_UNITS)}"
             )
         note_rounding[note.id] = unit
+
+    # Resolve documented adjustments to their target note (B1-03). The target
+    # must exist; a derived note (e.g. the tax charge) is created by the caller
+    # with no ledger mapping, so its base total is zero before the adjustment.
+    adj_by_note: dict[int, int] = {}
+    for adj in adjustments:
+        target = next(
+            (
+                n
+                for n in notes.values()
+                if n.note_number == adj.note_number
+                and str(n.configuration_json.get("statement") or "") == adj.statement
+            ),
+            None,
+        )
+        if target is None:
+            raise StatementBuildError(
+                f"adjustment target note {adj.note_number} ({adj.statement}) does not exist"
+            )
+        adj_by_note[target.id] = adj_by_note.get(target.id, 0) + adj.amount_mr
 
     # Basis is a property of the import, not of a row (ADR-032): if the source
     # supplies statement balances, that column is the statement figure and rows
@@ -255,6 +284,9 @@ def build_statements(
                 total = Decimal(note_display_mr.get(note.id, 0)) * _MILLION
             else:
                 total = note_totals.get(note.id, _ZERO)
+            # Documented adjustment (whole million-rial), applied to the
+            # presentation total after the display-line rounding (B1-03, K-3).
+            total += Decimal(adj_by_note.get(note.id, 0)) * _MILLION
             session.add(
                 StatementLine(
                     statement_id=statement.id,
@@ -265,6 +297,24 @@ def build_statements(
                 )
             )
         built.append(statement)
+
+    # Audit every adjustment applied to a built statement (who/when/why/evidence).
+    for adj in adjustments:
+        if adj.statement in statement_types:
+            append_entry(
+                session,
+                action="statement_adjustment",
+                actor=actor,
+                year_id=year_id,
+                payload={
+                    "note": adj.note_number,
+                    "statement": adj.statement,
+                    "amount_mr": adj.amount_mr,
+                    "kind": adj.kind,
+                    "reason": adj.reason,
+                    "evidence": adj.evidence,
+                },
+            )
 
     session.flush()
     return BuildResult(statements=tuple(built), unmapped_accounts=tuple(sorted(set(unmapped))))
