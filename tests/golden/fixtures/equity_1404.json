@@ -1,0 +1,107 @@
+{
+  "_comment": "Golden/demo equity roll-forward (Q4): opening components + documented movements transcribed from the official EQ statement + note 22. provenance=official_workbook_fixture is TEST/DEMO only. Net losses cross-checked to the IS build.",
+  "year": 1404,
+  "prior": 1403,
+  "provenance": "official_workbook_fixture",
+  "source": "data/official_statements/financial_1404.xlsx sheet 'حقوق مالكانه'",
+  "opening": {
+    "capital": 20000000,
+    "capital_reduction": 0,
+    "capital_increase": 14069826,
+    "legal_reserve": 1614,
+    "retained": -73020980,
+    "_evidence": "EQ R7 (مانده در 1403/01/01): c5=20000000 c9=14069826 c11=1614 c13=-73020980"
+  },
+  "movements": [
+    {
+      "label": "restatement_opening",
+      "deltas": {
+        "retained": -37205593
+      },
+      "reason": "اصلاح اشتباهات مانده افتتاحی زیان انباشته (note 22)",
+      "evidence": "EQ R8 c13=-37205593; note 22 sheet '29' R57 (1402 retained restatement)"
+    },
+    {
+      "label": "net_loss_prior",
+      "deltas": {
+        "retained": -28361429
+      },
+      "reason": "زیان خالص تجدید ارایه شده سال 1403",
+      "evidence": "EQ R13 c13=-28361429 (= as-reported -9454392 R11 + correction -18907037 R12); IS 1403 restated"
+    },
+    {
+      "label": "capital_increase",
+      "deltas": {
+        "capital": 14069826,
+        "capital_increase": -14069826
+      },
+      "reason": "افزایش سرمایه از محل افزایش سرمایه در جریان",
+      "evidence": "EQ R14 c5=+14069826 c9=-14069826"
+    },
+    {
+      "label": "capital_reduction",
+      "deltas": {
+        "capital": -14069826,
+        "retained": 14069826
+      },
+      "reason": "کاهش سرمایه و انتقال به زیان انباشته",
+      "evidence": "EQ R15 c5=-14069826 c13=+14069826"
+    },
+    {
+      "label": "net_loss_current",
+      "deltas": {
+        "retained": -79368898
+      },
+      "reason": "زیان خالص سال 1404",
+      "evidence": "EQ R18 c13=-79368898; IS 1404 net result (sum of IS notes)"
+    }
+  ],
+  "balance_rows": {
+    "opening": {
+      "row": 7
+    },
+    "restatement_opening": {
+      "row": 9
+    },
+    "capital_reduction": {
+      "row": 16
+    },
+    "net_loss_current": {
+      "row": 21
+    }
+  },
+  "official_balances": {
+    "7": {
+      "capital": 20000000,
+      "capital_reduction": 0,
+      "capital_increase": 14069826,
+      "legal_reserve": 1614,
+      "retained": -73020980,
+      "total": -38949540
+    },
+    "9": {
+      "capital": 20000000,
+      "capital_reduction": 0,
+      "capital_increase": 14069826,
+      "legal_reserve": 1614,
+      "retained": -110226573,
+      "total": -76155133
+    },
+    "16": {
+      "capital": 20000000,
+      "capital_reduction": 0,
+      "capital_increase": 0,
+      "legal_reserve": 1614,
+      "retained": -124518176,
+      "total": -104516562
+    },
+    "21": {
+      "capital": 20000000,
+      "capital_reduction": 0,
+      "capital_increase": 0,
+      "legal_reserve": 1614,
+      "retained": -203887074,
+      "total": -183885460
+    }
+  }
+}
