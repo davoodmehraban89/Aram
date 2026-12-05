@@ -41,6 +41,27 @@
       "derived": [
         {"row": 11, "of": [9, 10]}
       ]
+    },
+    "20": {
+      "sheet": "27", "current_col": 10, "prior_col": 12, "sign": -1, "residual": "largest_line",
+      "leaves": [
+        {"row": 25, "label": "ذخیره مزایان پایان خدمت کارکنان"},
+        {"row": 26, "label": "ذخیره تعهدات آتی در قبال کارکنان بازنشسته"}
+      ],
+      "derived": [
+        {"row": 27, "of": [25, 26]}
+      ]
+    },
+    "22": {
+      "sheet": "29", "current_col": 8, "prior_col": 10, "sign": -1,
+      "leaves": [
+        {"row": 19, "label": "پیش‌دریافت از مشتریان"},
+        {"row": 21, "label": "سایر پیش‌دریافت‌ها"}
+      ],
+      "derived": [
+        {"row": 20, "of": [19]},
+        {"row": 22, "of": [19, 21]}
+      ]
     }
   }
 }
