@@ -142,6 +142,9 @@ class ManualInput(TimestampMixin, YearOwnedMixin, Base):
     created_by: Mapped[str] = mapped_column(String(128), default="")
     approved_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
     version: Mapped[int] = mapped_column(Integer, default=1)
+    # Q2: official-workbook fixtures are TEST/DEMO only; real-mode year approval
+    # rejects them (services/manual_input.assert_no_fixture_inputs).
+    provenance: Mapped[str] = mapped_column(String(32), default="owner_document")
 
 
 class AuditEntry(Base):

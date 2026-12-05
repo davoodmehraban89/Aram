@@ -29,6 +29,13 @@ class ManualInputError(ValueError):
     """Raised when a manual-input operation is attempted on an invalid state."""
 
 
+#: Allowed provenance values (Q2). ``official_workbook_fixture`` is TEST/DEMO only.
+_PROVENANCES = frozenset({"owner_document", "signed_confirmation", "official_workbook_fixture"})
+
+#: Provenance that real-mode year approval rejects (golden/demo transcription).
+FIXTURE_PROVENANCE = "official_workbook_fixture"
+
+
 def _next_version(session: Session, year_id: int, key: str) -> int:
     current = session.scalar(
         select(func.max(ManualInput.version)).where(
@@ -48,8 +55,14 @@ def create_manual_input(
     created_by: str,
     value_mr: int | None = None,
     value_text: str | None = None,
+    provenance: str = "owner_document",
 ) -> ManualInput:
-    """Create a pending manual input (maker step). Exactly one value is required."""
+    """Create a pending manual input (maker step). Exactly one value is required.
+
+    ``provenance`` defaults to ``owner_document`` (real evidence). The value
+    ``official_workbook_fixture`` marks a golden/demo transcription that real-mode
+    year approval rejects (Q2); ``signed_confirmation`` is an owner attestation.
+    """
     year = session.get(FiscalYear, year_id)
     if year is None:
         raise ManualInputError(f"fiscal year {year_id} does not exist")
@@ -70,6 +83,8 @@ def create_manual_input(
         raise ManualInputError(f"manual input {key}: evidence citation required")
     if not created_by.strip():
         raise ManualInputError(f"manual input {key}: created_by (maker) required")
+    if provenance not in _PROVENANCES:
+        raise ManualInputError(f"manual input {key}: unknown provenance {provenance!r}")
 
     record = ManualInput(
         year_id=year_id,
@@ -81,6 +96,7 @@ def create_manual_input(
         status="pending",
         created_by=created_by.strip(),
         version=_next_version(session, year_id, key),
+        provenance=provenance,
     )
     session.add(record)
     session.flush()
@@ -168,10 +184,86 @@ def approved_inputs(session: Session, year_id: int) -> dict[str, int | str]:
     return out
 
 
+def load_manual_input_fixtures(
+    session: Session,
+    year_id: int,
+    entries: list[dict[str, object]],
+    *,
+    maker: str,
+    checker: str,
+) -> list[ManualInput]:
+    """Load golden/demo fixture inputs through the real two-person workflow (Q2).
+
+    Each entry is created ``pending`` by ``maker`` then approved by ``checker``
+    (who must differ — separation of duties). Entries default to the
+    ``official_workbook_fixture`` provenance, so a real year cannot be approved on
+    them. Returns the approved records in input order. This is the golden/demo
+    path only; it never bypasses the maker/checker rule.
+    """
+    maker = maker.strip()
+    checker = checker.strip()
+    if not maker or not checker:
+        raise ManualInputError("fixture load: maker and checker required")
+    if maker == checker:
+        raise ManualInputError("fixture load: maker and checker must differ (two-person rule)")
+    out: list[ManualInput] = []
+    for entry in entries:
+        key = str(entry["key"])
+        value_mr = entry.get("value_mr")
+        value_text = entry.get("value_text")
+        record = create_manual_input(
+            session,
+            year_id,
+            key=key,
+            reason=str(entry.get("reason", "official-workbook fixture (golden/demo)")),
+            evidence=str(entry.get("evidence", "official workbook")),
+            created_by=maker,
+            value_mr=int(value_mr) if isinstance(value_mr, int) else None,
+            value_text=str(value_text) if value_text is not None else None,
+            provenance=str(entry.get("provenance", FIXTURE_PROVENANCE)),
+        )
+        out.append(approve_manual_input(session, record.id, approved_by=checker))
+    return out
+
+
+def fixture_inputs(session: Session, year_id: int) -> list[ManualInput]:
+    """Approved inputs transcribed from the official workbook (TEST/DEMO only)."""
+    return list(
+        session.scalars(
+            select(ManualInput).where(
+                ManualInput.year_id == year_id,
+                ManualInput.status == "approved",
+                ManualInput.provenance == FIXTURE_PROVENANCE,
+            )
+        ).all()
+    )
+
+
+def assert_no_fixture_inputs(session: Session, year_id: int) -> None:
+    """Real-mode guard: reject year approval if any approved input is a fixture.
+
+    Booklet 3.1 §3 Q2: ``official_workbook_fixture`` inputs are golden/demo only.
+    A real year must not be approved on transcribed official figures — real owner
+    evidence (``owner_document`` / ``signed_confirmation``) is required. Raises
+    :class:`ManualInputError` listing the offending keys; never mutates state.
+    """
+    bad = fixture_inputs(session, year_id)
+    if bad:
+        keys = sorted({r.key for r in bad})
+        raise ManualInputError(
+            "real-mode approval rejected: official-workbook fixture inputs present "
+            f"(TEST/DEMO only); replace with real owner evidence: {keys}"
+        )
+
+
 __all__ = [
     "ManualInputError",
+    "FIXTURE_PROVENANCE",
     "create_manual_input",
     "approve_manual_input",
     "reject_manual_input",
     "approved_inputs",
+    "load_manual_input_fixtures",
+    "fixture_inputs",
+    "assert_no_fixture_inputs",
 ]
