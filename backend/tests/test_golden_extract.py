@@ -152,3 +152,72 @@ def test_golden_is_cells_present():
     assert is_main["8"] == 1543514
     assert is_main["9"] == -10601182
     assert is_main["20-3"] == -4697329
+
+
+# --- Q0-3: matrix redefinition (dual headline + per-note source) ---
+
+
+def _nc(sheet, col, value, ref_error=False):
+    return {"sheet": sheet, "col": col, "value": value, "ref_error": ref_error}
+
+
+def test_rial_columns_detects_rial_scale(gm):
+    cells = [
+        _nc("13", 13, 62814143),  # MR (< 1e9)
+        _nc("13", 23, 62814141756969),  # rial (>= 1e9)
+        _nc("14", 4, 979221),  # MR
+        _nc("14", 44, 979221631085),  # rial
+        _nc("14", 44, 5),  # same rial column, small row -> still rial column
+    ]
+    cols = gm.rial_columns(cells)
+    assert ("13", 23) in cols
+    assert ("14", 44) in cols
+    assert ("13", 13) not in cols
+    assert ("14", 4) not in cols
+
+
+def test_note_cell_counts_dual_headline(gm):
+    cells = [
+        _nc("13", 13, 62814143),
+        _nc("13", 23, 62814141756969),
+        _nc("14", 4, 979221),
+        _nc("14", 44, 979221631085),
+        _nc("13", 13, None, ref_error=True),  # #REF! excluded from both
+    ]
+    rial = gm.rial_columns(cells)
+    a, b = gm.note_cell_counts(cells, rial)
+    assert b == 4  # all non-REF numeric cells
+    assert a == 2  # only the two MR columns
+    assert a < b
+
+
+def test_rial_threshold_separates_mr_from_rial(gm):
+    # The largest official MR figure (BS assets ~7.3e8) stays below 1e9.
+    assert gm.rial_columns([_nc("x", 1, 733740637)]) == set()
+    assert gm.rial_columns([_nc("x", 1, 1_000_000_000)]) == {("x", 1)}
+
+
+def test_note_source_data_classes():
+    doc = json.loads((ROOT / "tools" / "golden_note_source.json").read_text(encoding="utf-8"))[
+        "1404"
+    ]
+    ns = doc["note_source"]
+    assert ns["6"] == "L" and ns["7"] == "L"  # pure-ledger expense notes
+    assert ns["22"] == "M"  # restatement = manual
+    assert ns["23"] == "D"  # ops cash reconciliation = derived
+    assert ns["26"] == "M"  # FX position = manual
+    assert doc["sheet_note"]["13"] == "7"  # tab 13 prints note 7
+
+
+def test_matrix_1404_dual_headline_numbers():
+    # Regression lock on the redefined denominators (Q0-3): visible-MR (الف)
+    # drops the raw-rial duplicate columns; all (ب) keeps them. Matched = 22.
+    golden = json.loads(
+        (ROOT / "tests" / "golden" / "official_1404.json").read_text(encoding="utf-8")
+    )
+    gm = _load("golden_matrix", ROOT / "tools" / "golden_matrix.py")
+    rial = gm.rial_columns(golden["note_cells"])
+    a, b = gm.note_cell_counts(golden["note_cells"], rial)
+    assert b == 5329
+    assert a == 3457
+    assert a < b
