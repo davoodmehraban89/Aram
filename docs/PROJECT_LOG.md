@@ -91,3 +91,12 @@ Entries before 2026-12-04 (Phase 1B through booklet-2 C0) are in [`PROJECT_LOG_p
 - **Cross-links verified:** closings 34,744,097 + 98,334,024 = 133,078,121 = BS note 20; net increases 10,258,658 / 28,620,356 = CF note 23 adjustments.
 - **Matrix 1404 before/after (Q5 part 2):** roll-forward cells **22→40/40 MATCH**; headline **(الف) 98→116/3485 = 3.33%**, **(ب) 115→133/5357 = 2.48%**; statement 28/28; identity PASS.
 - **Evidence:** `test_movement.py` 17 tests (+2 provisions cross-link tests); full backend **712 passed, cov 91%**; ruff+mypy clean. Next: Q5 PPE/intangible multi-column matrices, then Q6…Q8 without stopping.
+
+## 2026-12-05 — Q5 part 3: multi-column asset matrices (PPE 10-الف + intangible 11) → 334/334 — Q5 COMPLETE
+
+- Actor: Arena agent (B1 + T1). Base: live default `7977154` (PR #149, Q5 part 2). Protected trees unchanged; tag `v1.0.0` untouched.
+- **New engine:** `domain/asset_matrix.py` (AssetColumn/AssetBlock/AssetMatrixResult; per-class cost + accumulated-depreciation roll-forwards reusing MovementInput; book value = cost closing − dep closing; grand totals; all-column identity). `services/asset_matrix_build.py` audits every movement (`asset_movement_applied`). `tools/golden_asset_matrix.py` (+x).
+- **Fixture (TEST/DEMO):** `asset_matrices_1404.json` — PPE 12 classes (sheet 14) + intangible 2 classes (sheet 19), cost/dep blocks both years, official book values + totals. provenance official_workbook_fixture.
+- **Measurement:** **334/334 cells MATCH, all column identities PASS, grand totals PASS**. PPE total book current 536,767,714 == BS note 10; intangible total book current 242,194 == BS note 11.
+- **Matrix 1404 before/after (Q5 part 3):** headline **(الف) 116→403/3485 = 11.56%**, **(ب) 133→426/5357 = 7.95%**; statement 28/28. Injected via `_asset_matrix_note_cells` in golden_matrix.py.
+- **Evidence:** `test_asset_matrix.py` 13 tests; full backend **725 passed, cov 91%** (asset_matrix 100%); ruff + mypy domain/services Success (44 files). Next: Q6 related parties → Q7 → Q8 → P7–P9 without stopping.
