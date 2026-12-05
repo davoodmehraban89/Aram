@@ -214,7 +214,7 @@ see `docs/verification/FULL_STATEMENT_VERIFICATION_FA.md`.
 
 | Phase | Scope | Status |
 | --- | --- | --- |
-| P0 | A1-01…04 forensics; golden tool; B1-02 rounding; B1-03 adjustment layer → IS 6/6 + baseline matrix | **IN_PROGRESS** — A1-01…04 delivered (`docs/analysis/`), ADR-038 accepted; golden tool + B1-02/03 next |
+| P0 | A1-01…04 forensics; golden tool; B1-02 rounding; B1-03 adjustment layer → IS 6/6 + baseline matrix | **IN_PROGRESS** — A1-01…04 delivered (`docs/analysis/`), ADR-038 accepted; **golden tool delivered** (`tools/golden_extract.py` + `tools/golden_matrix.py`, `tests/golden/official_{1402,1403,1404}.json`, 16 tests); **1404 baseline measured = 17/5357 = 0.32%** (`docs/golden/MATRIX_1404.md`; BS 16/16 MATCH, IS 1/6, CF/EQ + note tables MISSING_ENGINE); B1-02/03 next |
 | P1 | B1-01 pack model; B1-04 multi-period/RestatementSet; F1-01 three-column statements | NOT_IMPLEMENTED |
 | P2…P9 | note engines K1–K9, EQ/CF, related parties, manual inputs, print doc, connectors, packaging, two-company Shadow Run | NOT_IMPLEMENTED |
 

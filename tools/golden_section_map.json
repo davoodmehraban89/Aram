@@ -1,0 +1,27 @@
+{
+  "_comment": "Note -> [statement, section] classification derived from the official statement layout (booklet 3 K-4/K-5). Data, not source code. Per-year because internal numbering differs (1402 uses 12/19/17). Sections drive the engine sign policy; the matrix compares per-note totals.",
+  "1404": {
+    "5": ["IS", "Revenue"], "6": ["IS", "Expenses"], "8": ["IS", "Expenses"], "9": ["IS", "Expenses"],
+    "10": ["BS", "Assets"], "11": ["BS", "Assets"], "12-1": ["BS", "Assets"], "12-2": ["BS", "Assets"],
+    "13": ["BS", "Assets"], "14": ["BS", "Assets"], "15": ["BS", "Assets"],
+    "16": ["BS", "Equity"], "17-1": ["BS", "Equity"], "17-2": ["BS", "Equity"], "18": ["BS", "Equity"],
+    "19-1": ["BS", "Liabilities"], "19-2": ["BS", "Liabilities"], "20": ["BS", "Liabilities"],
+    "21": ["BS", "Liabilities"], "22": ["BS", "Liabilities"]
+  },
+  "1403": {
+    "5": ["IS", "Revenue"], "6": ["IS", "Expenses"], "8": ["IS", "Expenses"], "9": ["IS", "Expenses"],
+    "10": ["BS", "Assets"], "11": ["BS", "Assets"], "12-1": ["BS", "Assets"], "12-2": ["BS", "Assets"],
+    "13": ["BS", "Assets"], "14": ["BS", "Assets"], "15": ["BS", "Assets"],
+    "16": ["BS", "Equity"], "17-1": ["BS", "Equity"], "17-2": ["BS", "Equity"], "18": ["BS", "Equity"],
+    "19-1": ["BS", "Liabilities"], "19-2": ["BS", "Liabilities"], "20": ["BS", "Liabilities"],
+    "21": ["BS", "Liabilities"], "22": ["BS", "Liabilities"]
+  },
+  "1402": {
+    "5": ["IS", "Revenue"], "6": ["IS", "Expenses"], "8": ["IS", "Expenses"], "9": ["IS", "Expenses"],
+    "10": ["BS", "Assets"], "11": ["BS", "Assets"], "12-1": ["BS", "Assets"], "12-2": ["BS", "Assets"],
+    "13": ["BS", "Assets"], "14": ["BS", "Assets"], "15": ["BS", "Assets"],
+    "16": ["BS", "Equity"], "17": ["BS", "Equity"], "18": ["BS", "Equity"],
+    "19-1": ["BS", "Liabilities"], "19-2": ["BS", "Liabilities"], "20": ["BS", "Liabilities"],
+    "21": ["BS", "Liabilities"], "22": ["BS", "Liabilities"]
+  }
+}
