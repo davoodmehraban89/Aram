@@ -73,3 +73,13 @@ Entries before 2026-12-04 (Phase 1B through booklet-2 C0) are in [`PROJECT_LOG_p
 - **Matrix integration:** `golden_matrix._cashflow_note_totals` injects the assembled CF per-note totals → matrix scores CF.
 - **Matrix 1404 before/after (Q4 part 2):** statement **22/28 → 28/28** (CF 0/6 → 6/6); headline **(الف) 81→87/3485 = 2.50%**, **(ب) 88→94/5357 = 1.75%**; CF subtotals + closing identity PASS. EQ 24/24 (part 1).
 - **Evidence:** `test_cashflow.py` 11 tests (sections + identity, empty lines, validation ×5, audited service, closing mismatch, fixture 6/6 + subtotals); full backend **695 passed, cov 91%** (cashflow 100%); ruff+mypy clean. Next: Q5 roll-forwards (notes 10-الف/11/19/20-1/dividends via MovementInput; 20-3 derived), then Q6…Q8 without stopping.
+
+## 2026-12-05 — Q5 part 1: MovementInput roll-forwards (tax + dividends) → 22/22
+
+- Actor: Arena agent (B1 + T1). Base: live default `e3f1449` (PR #147, Q4 part 2). Protected trees unchanged; tag `v1.0.0` untouched.
+- **Domain** `domain/movement.py`: single-column roll-forward — documented `MovementInput` (label/amount/reason/evidence), `roll_forward` running balances, `closing_balance`, `check_identity` (opening + Σmovements = closing), strict validation. Generalizes to per-line PPE/intangible/provision roll-forwards.
+- **Service** `services/movement_build.py`: `build_rollforward` audits each movement (`movement_applied`) + identity verdict.
+- **Fixture (TEST/DEMO, provenance official_workbook_fixture):** `rollforwards_1404.json` — tax payable (note 20-1, sheet 28: opening 4,285,509 + provision 4,697,329 − payment 149,426 = closing 8,833,412 = BS note 21; prior 1,363,294 → 4,285,509) + dividends payable (note 21, sheet 29: opening 301,280 − payment 301,280 = 0; prior 0 → 0), both years. `tools/golden_rollforward.py` → `docs/golden/ROLLFORWARD_1404.md`. Tax charge 4,697,329 = IS 20-3; payment 149,426 = CF 20-1 (cross-links).
+- **Matrix integration:** `golden_matrix._rollforward_note_cells` injects opening/movement/closing cells (both columns).
+- **Matrix 1404 before/after (Q5 part 1):** roll-forward cells **22/22 MATCH** (standalone); headline **(الف) 87→98/3485 = 2.81%**, **(ب) 94→115/5357 = 2.15%** (tax cols 11/13 are rial-flagged → counted in ب only); statement 28/28; identity PASS.
+- **Evidence:** `test_movement.py` 15 tests (tax/dividends roll-forwards, identity, validation ×4, audited service, closing mismatch, fixture integrity, tax closing == BS note 21); full backend **710 passed, cov 91%** (movement 100%); ruff+mypy clean. Next: Q5 multi-column roll-forwards (PPE 10-الف, intangible 11, provisions 19/20), then Q6…Q8 without stopping.

@@ -396,6 +396,32 @@ def _cashflow_note_totals(doc: dict) -> dict[str, int]:
     return out
 
 
+def _rollforward_note_cells(doc: dict) -> dict[tuple[str, int, int], int]:
+    """{(sheet,row,col): MR} for the documented single-column roll-forwards (Q5).
+
+    Opening/closing rows carry the running balance; movement rows carry the delta
+    (as printed officially). Both the current and prior columns are emitted.
+    """
+    from aram_backend.domain.movement import (
+        closing_balance,
+        parse_movements,
+        roll_forward,
+    )
+
+    out: dict[tuple[str, int, int], int] = {}
+    for rf in doc["rollforwards"]:
+        for period, col_key in (("current", "col_current"), ("prior", "col_prior")):
+            data = rf[period]
+            col = rf[col_key]
+            movements = parse_movements(data["movements"])
+            rows = roll_forward(data["opening"], movements)
+            out[(rf["sheet"], data["opening_row"], col)] = rows[0].balance_mr
+            for mv, row in zip(movements, data["movement_rows"], strict=True):
+                out[(rf["sheet"], row, col)] = mv.amount_mr
+            out[(rf["sheet"], data["closing_row"], col)] = closing_balance(rows)
+    return out
+
+
 def build_matrix(year: int) -> dict:
     golden = json.loads(
         (ROOT / "tests" / "golden" / f"official_{year}.json").read_text(
@@ -427,7 +453,16 @@ def build_matrix(year: int) -> dict:
     # ledger). Inject the assembled per-note CF totals so the matrix scores them.
     cf_path = ROOT / "tests" / "golden" / "fixtures" / f"cashflow_{year}.json"
     if cf_path.exists():
-        totals["CF"] = _cashflow_note_totals(json.loads(cf_path.read_text(encoding="utf-8")))
+        totals["CF"] = _cashflow_note_totals(
+            json.loads(cf_path.read_text(encoding="utf-8"))
+        )
+    # Q5: single-column roll-forwards (tax payable, dividends payable) are built
+    # from documented MovementInput; inject their opening/movement/closing cells.
+    rf_path = ROOT / "tests" / "golden" / "fixtures" / f"rollforwards_{year}.json"
+    if rf_path.exists():
+        built_note_cells.update(
+            _rollforward_note_cells(json.loads(rf_path.read_text(encoding="utf-8")))
+        )
     # Statement cells: current-period main amount column, keyed by internal note.
     rows = []
     for st in ("BS", "IS", "CF", "EQ"):
