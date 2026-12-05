@@ -34,6 +34,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend" / "src"))
 
 from aram_backend.database import build_engine, ensure_triggers
+from aram_backend.domain.adjustment import parse_adjustments
 from aram_backend.domain.hierarchy import canonical_full_code, ledger_to_pilot
 from aram_backend.domain.normalization import normalize_fa
 from aram_backend.ingestion import register_source_document
@@ -168,6 +169,7 @@ def engine_note_totals(
             s, year_id=yid, source_document_id=sd.id, records=records, import_version=1
         )
         nm = source_note_codes(src, year, split=rules.get("split_by_kol", {}))
+        created: set[str] = set()
         for note, codes in sorted(nm.items()):
             cls = section_map.get(note)
             if cls is None:
@@ -185,6 +187,7 @@ def engine_note_totals(
             )
             s.add(nd)
             s.flush()
+            created.add(note)
             for code in sorted(codes):
                 s.add(
                     MappingRule(
@@ -195,8 +198,34 @@ def engine_note_totals(
                         mapping_type="closing",
                     )
                 )
+        # Derived notes (e.g. the tax charge 20-3) have no ledger rows; create
+        # them with no mapping so a documented adjustment can set their value.
+        for note, cls in rules.get("notes", {}).items():
+            if note in created:
+                continue
+            st, sec = cls
+            s.add(
+                NoteDefinition(
+                    year_id=yid,
+                    note_number=note,
+                    title=f"note {note}",
+                    configuration_json={
+                        "statement": st,
+                        "section": sec,
+                        "rounding_unit": rounding.get(note, "total"),
+                    },
+                )
+            )
+            created.add(note)
         s.flush()
-        build_statements(s, yid, statement_types=("BS", "IS", "CF", "EQ"))
+        adjustments = parse_adjustments(rules.get("adjustments", []))
+        build_statements(
+            s,
+            yid,
+            statement_types=("BS", "IS", "CF", "EQ"),
+            adjustments=adjustments,
+            actor="golden-measurement",
+        )
         notes = {n.id: n for n in s.scalars(select(NoteDefinition))}
         for code in ("BS", "IS", "CF", "EQ"):
             st = s.scalar(
