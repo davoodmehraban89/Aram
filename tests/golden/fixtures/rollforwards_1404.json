@@ -1,0 +1,160 @@
+{
+  "_comment": "Golden/demo single-column roll-forwards (Q5): tax payable (note 20-1) + dividends payable (note 21), both years. provenance=official_workbook_fixture TEST/DEMO only. Generated from the official workbook; closing cross-checked to BS note 21 / dividends.",
+  "year": 1404,
+  "provenance": "official_workbook_fixture",
+  "source": "data/official_statements/financial_1404.xlsx",
+  "rollforwards": [
+    {
+      "key": "tax_payable",
+      "note": "20-1",
+      "sheet": "28",
+      "col_current": 11,
+      "col_prior": 13,
+      "current": {
+        "opening": 4285509,
+        "closing": 8833412,
+        "opening_row": 7,
+        "closing_row": 11,
+        "movements": [
+          {
+            "label": "ذخیره مالیات عملکرد سال جاری",
+            "amount_mr": 0,
+            "reason": "ذخیره مالیات عملکرد سال جاری",
+            "evidence": "title28 R8C11=0"
+          },
+          {
+            "label": "ذخیره مالیات عملکرد سال‌های قبل",
+            "amount_mr": 4697329,
+            "reason": "ذخیره مالیات عملکرد سال‌های قبل",
+            "evidence": "title28 R9C11=4697329"
+          },
+          {
+            "label": "پرداخت مالیات عملکرد سال‌های قبل",
+            "amount_mr": -149426,
+            "reason": "پرداخت مالیات عملکرد سال‌های قبل",
+            "evidence": "title28 R10C11=-149426"
+          }
+        ],
+        "movement_rows": [
+          8,
+          9,
+          10
+        ]
+      },
+      "prior": {
+        "opening": 1363294,
+        "closing": 4285509,
+        "opening_row": 7,
+        "closing_row": 11,
+        "movements": [
+          {
+            "label": "ذخیره مالیات عملکرد سال جاری",
+            "amount_mr": 0,
+            "reason": "ذخیره مالیات عملکرد سال جاری",
+            "evidence": "title28 R8C13=0"
+          },
+          {
+            "label": "ذخیره مالیات عملکرد سال‌های قبل",
+            "amount_mr": 0,
+            "reason": "ذخیره مالیات عملکرد سال‌های قبل",
+            "evidence": "title28 R9C13=0"
+          },
+          {
+            "label": "پرداخت/ذخیره مالیات",
+            "amount_mr": 2922215,
+            "reason": "پرداخت/ذخیره مالیات",
+            "evidence": "title28 R10C13=2922215"
+          }
+        ],
+        "movement_rows": [
+          8,
+          9,
+          10
+        ]
+      }
+    },
+    {
+      "key": "dividends_payable",
+      "note": "21",
+      "sheet": "29",
+      "col_current": 8,
+      "col_prior": 10,
+      "current": {
+        "opening": 301280,
+        "closing": 0,
+        "opening_row": 9,
+        "closing_row": 14,
+        "movements": [
+          {
+            "label": "احتساب سود سهام سال 1399",
+            "amount_mr": 0,
+            "reason": "احتساب سود سهام سال 1399",
+            "evidence": "title29 R10C8=0"
+          },
+          {
+            "label": "احتساب سود سهام سال 1400",
+            "amount_mr": 0,
+            "reason": "احتساب سود سهام سال 1400",
+            "evidence": "title29 R11C8=0"
+          },
+          {
+            "label": "پرداخت توسط شرکت ملی گاز به نیابت",
+            "amount_mr": -301280,
+            "reason": "پرداخت توسط شرکت ملی گاز به نیابت",
+            "evidence": "title29 R12C8=-301280"
+          },
+          {
+            "label": "اصلاح اشتباه",
+            "amount_mr": 0,
+            "reason": "اصلاح اشتباه",
+            "evidence": "title29 R13C8=0"
+          }
+        ],
+        "movement_rows": [
+          10,
+          11,
+          12,
+          13
+        ]
+      },
+      "prior": {
+        "opening": 0,
+        "closing": 0,
+        "opening_row": 9,
+        "closing_row": 14,
+        "movements": [
+          {
+            "label": "احتساب سود سهام سال 1399",
+            "amount_mr": 0,
+            "reason": "احتساب سود سهام سال 1399",
+            "evidence": "title29 R10C10=0"
+          },
+          {
+            "label": "احتساب سود سهام سال 1400",
+            "amount_mr": 0,
+            "reason": "احتساب سود سهام سال 1400",
+            "evidence": "title29 R11C10=0"
+          },
+          {
+            "label": "پرداخت توسط شرکت ملی گاز به نیابت",
+            "amount_mr": 0,
+            "reason": "پرداخت توسط شرکت ملی گاز به نیابت",
+            "evidence": "title29 R12C10=0"
+          },
+          {
+            "label": "اصلاح اشتباه",
+            "amount_mr": 0,
+            "reason": "اصلاح اشتباه",
+            "evidence": "title29 R13C10=0"
+          }
+        ],
+        "movement_rows": [
+          10,
+          11,
+          12,
+          13
+        ]
+      }
+    }
+  ]
+}
