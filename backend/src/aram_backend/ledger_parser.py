@@ -36,6 +36,7 @@ class LedgerRecord:
     closing: Decimal
     statement_balance: Decimal | None = None
     source_note: str = ""
+    source_detail_note: str = ""
 
 
 @dataclass(frozen=True)
@@ -69,6 +70,8 @@ _STATEMENT_BALANCE_HEADER = "مانده صورت مالی"
 # The source ledger assigns a note per ROW, not per account: one account can
 # feed two different notes. Preserving it keeps that split (R3, ADR-032).
 _SOURCE_NOTE_HEADER = "یادداشت کل"
+# Detail-note (یادداشت جزء): the disclosure display line a row belongs to (Q1).
+_SOURCE_DETAIL_NOTE_HEADER = "یادداشت جزء"
 
 _CSV_ENCODINGS = ("utf-8-sig", "utf-8", "cp1256")
 
@@ -219,6 +222,7 @@ def _build_record(values, indexes, kol_index, row_number) -> LedgerRecord:
         debit=_required_decimal(value("debit"), row_number, "Debit"),
         credit=_required_decimal(value("credit"), row_number, "Credit"),
         closing=_required_decimal(value("closing"), row_number, "CLOSING"),
+        source_detail_note=_detail_note(values, indexes),
     )
 
 
@@ -272,6 +276,8 @@ def _build_record_tolerant(
         if raw_note is not None:
             source_note = normalize_fa(str(raw_note)).strip()
 
+    source_detail_note = _detail_note(values, indexes)
+
     record = LedgerRecord(
         row_number=row_number,
         account_code=account_code,
@@ -293,8 +299,20 @@ def _build_record_tolerant(
         closing=closing,
         statement_balance=statement_balance,
         source_note=source_note,
+        source_detail_note=source_detail_note,
     )
     return record, None
+
+
+def _detail_note(values, indexes) -> str:
+    """Read the row's detail-note (یادداشت جزء) label, normalized; "" if absent."""
+    i = indexes.get(normalize_fa(_SOURCE_DETAIL_NOTE_HEADER))
+    if i is None or i >= len(values):
+        return ""
+    raw = values[i]
+    if raw is None:
+        return ""
+    return normalize_fa(str(raw)).strip()
 
 
 def _required_text(value: object, row_number: int, field: str) -> str:

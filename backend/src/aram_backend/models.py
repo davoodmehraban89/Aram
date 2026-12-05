@@ -298,6 +298,11 @@ class LedgerBalance(TimestampMixin, YearOwnedMixin, Base):
     # Note assigned by the source row itself (R3): one account may feed several
     # notes, so the row's own assignment must survive the import.
     source_note: Mapped[str] = mapped_column(String(32), default="", server_default="")
+    # Detail-note (یادداشت جزء) the source row assigns: the disclosure display
+    # line this row belongs to (Q1, booklet 3.1). Grouping key for note tables.
+    source_detail_note: Mapped[str] = mapped_column(
+        String(256), default="", server_default=""
+    )
     entry_type: Mapped[str] = mapped_column(String(32), default="")
 
 
