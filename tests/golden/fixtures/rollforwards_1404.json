@@ -1,5 +1,5 @@
 {
-  "_comment": "Golden/demo single-column roll-forwards (Q5): tax payable (note 20-1) + dividends payable (note 21), both years. provenance=official_workbook_fixture TEST/DEMO only. Generated from the official workbook; closing cross-checked to BS note 21 / dividends.",
+  "_comment": "Golden/demo single-column roll-forwards (Q5): tax payable (20-1), dividends payable (21), employee end-of-service + retirement provisions (note 20/19-1/19-2), both years. provenance=official_workbook_fixture TEST/DEMO only. Closings cross-checked to BS note 20/21 and CF note 23 adjustments.",
   "year": 1404,
   "provenance": "official_workbook_fixture",
   "source": "data/official_statements/financial_1404.xlsx",
@@ -153,6 +153,130 @@
           11,
           12,
           13
+        ]
+      }
+    },
+    {
+      "key": "employee_end_of_service",
+      "note": "20",
+      "sheet": "27",
+      "col_current": 10,
+      "col_prior": 12,
+      "current": {
+        "opening": 24485439,
+        "closing": 34744097,
+        "opening_row": 31,
+        "closing_row": 35,
+        "movements": [
+          {
+            "label": "پرداخت شده طی سال",
+            "amount_mr": -5114284,
+            "reason": "پرداخت شده طی سال",
+            "evidence": "title27 R32C10=-5114284"
+          },
+          {
+            "label": "ذخیره تأمین شده",
+            "amount_mr": 15100067,
+            "reason": "ذخیره تأمین شده",
+            "evidence": "title27 R33C10=15100067"
+          },
+          {
+            "label": "انتقال ذخیره بابت کارکنان انتقالی",
+            "amount_mr": 272875,
+            "reason": "انتقال ذخیره بابت کارکنان انتقالی",
+            "evidence": "title27 R34C10=272875"
+          }
+        ],
+        "movement_rows": [
+          32,
+          33,
+          34
+        ]
+      },
+      "prior": {
+        "opening": 18512332,
+        "closing": 24485439,
+        "opening_row": 31,
+        "closing_row": 35,
+        "movements": [
+          {
+            "label": "پرداخت شده طی سال",
+            "amount_mr": -2258898,
+            "reason": "پرداخت شده طی سال",
+            "evidence": "title27 R32C12=-2258898"
+          },
+          {
+            "label": "ذخیره تأمین شده",
+            "amount_mr": 8449248,
+            "reason": "ذخیره تأمین شده",
+            "evidence": "title27 R33C12=8449248"
+          },
+          {
+            "label": "انتقال ذخیره بابت کارکنان انتقالی",
+            "amount_mr": -217243,
+            "reason": "انتقال ذخیره بابت کارکنان انتقالی",
+            "evidence": "title27 R34C12=-217243"
+          }
+        ],
+        "movement_rows": [
+          32,
+          33,
+          34
+        ]
+      }
+    },
+    {
+      "key": "retirement_obligations",
+      "note": "20",
+      "sheet": "27",
+      "col_current": 10,
+      "col_prior": 12,
+      "current": {
+        "opening": 69713668,
+        "closing": 98334024,
+        "opening_row": 42,
+        "closing_row": 45,
+        "movements": [
+          {
+            "label": "پرداخت شده طی سال",
+            "amount_mr": -15608067,
+            "reason": "پرداخت شده طی سال",
+            "evidence": "title27 R43C10=-15608067"
+          },
+          {
+            "label": "ذخیره تأمین شده",
+            "amount_mr": 44228423,
+            "reason": "ذخیره تأمین شده",
+            "evidence": "title27 R44C10=44228423"
+          }
+        ],
+        "movement_rows": [
+          43,
+          44
+        ]
+      },
+      "prior": {
+        "opening": 59131964,
+        "closing": 69713668,
+        "opening_row": 42,
+        "closing_row": 45,
+        "movements": [
+          {
+            "label": "پرداخت شده طی سال",
+            "amount_mr": -3268723,
+            "reason": "پرداخت شده طی سال",
+            "evidence": "title27 R43C12=-3268723"
+          },
+          {
+            "label": "ذخیره تأمین شده",
+            "amount_mr": 13850427,
+            "reason": "ذخیره تأمین شده",
+            "evidence": "title27 R44C12=13850427"
+          }
+        ],
+        "movement_rows": [
+          43,
+          44
         ]
       }
     }

@@ -154,3 +154,28 @@ class TestFixtureIntegrity:
         rows = roll_forward(tax["current"]["opening"], movements)
         # BS note 21 (tax payable) current = 8,833,412
         assert closing_balance(rows) == 8_833_412
+
+    def test_provisions_closings_match_bs_note20(self):
+        doc = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        eos = next(rf for rf in doc["rollforwards"] if rf["key"] == "employee_end_of_service")
+        ret = next(rf for rf in doc["rollforwards"] if rf["key"] == "retirement_obligations")
+        eos_close = closing_balance(
+            roll_forward(eos["current"]["opening"], parse_movements(eos["current"]["movements"]))
+        )
+        ret_close = closing_balance(
+            roll_forward(ret["current"]["opening"], parse_movements(ret["current"]["movements"]))
+        )
+        # BS note 20 (employee provisions) = 34,744,097 + 98,334,024 = 133,078,121
+        assert eos_close == 34_744_097
+        assert ret_close == 98_334_024
+        assert eos_close + ret_close == 133_078_121
+
+    def test_provisions_net_increase_matches_cf_note23(self):
+        doc = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        eos = next(rf for rf in doc["rollforwards"] if rf["key"] == "employee_end_of_service")
+        ret = next(rf for rf in doc["rollforwards"] if rf["key"] == "retirement_obligations")
+        # CF note 23 adjustments: net increase = closing - opening
+        eos_inc = eos["current"]["closing"] - eos["current"]["opening"]
+        ret_inc = ret["current"]["closing"] - ret["current"]["opening"]
+        assert eos_inc == 10_258_658  # CF R11 employee provisions increase
+        assert ret_inc == 28_620_356  # CF R12 retirement obligations increase

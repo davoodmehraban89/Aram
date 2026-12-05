@@ -83,3 +83,11 @@ Entries before 2026-12-04 (Phase 1B through booklet-2 C0) are in [`PROJECT_LOG_p
 - **Matrix integration:** `golden_matrix._rollforward_note_cells` injects opening/movement/closing cells (both columns).
 - **Matrix 1404 before/after (Q5 part 1):** roll-forward cells **22/22 MATCH** (standalone); headline **(الف) 87→98/3485 = 2.81%**, **(ب) 94→115/5357 = 2.15%** (tax cols 11/13 are rial-flagged → counted in ب only); statement 28/28; identity PASS.
 - **Evidence:** `test_movement.py` 15 tests (tax/dividends roll-forwards, identity, validation ×4, audited service, closing mismatch, fixture integrity, tax closing == BS note 21); full backend **710 passed, cov 91%** (movement 100%); ruff+mypy clean. Next: Q5 multi-column roll-forwards (PPE 10-الف, intangible 11, provisions 19/20), then Q6…Q8 without stopping.
+
+## 2026-12-05 — Q5 part 2: provisions roll-forwards (note 20) → 40/40
+
+- Actor: Arena agent (B1 + T1). Base: live default `0ce0b79` (PR #148, Q5 part 1). Protected trees unchanged; tag `v1.0.0` untouched.
+- **Fixture extension (TEST/DEMO):** `rollforwards_1404.json` adds employee end-of-service (19-1, sheet 27 R31-35: opening 24,485,439 − paid 5,114,284 + provision 15,100,067 + transfer 272,875 = closing 34,744,097) + retirement obligations (19-2, R42-45: opening 69,713,668 − paid 15,608,067 + provision 44,228,423 = closing 98,334,024), both years. Reuses the MovementInput engine (no new code).
+- **Cross-links verified:** closings 34,744,097 + 98,334,024 = 133,078,121 = BS note 20; net increases 10,258,658 / 28,620,356 = CF note 23 adjustments.
+- **Matrix 1404 before/after (Q5 part 2):** roll-forward cells **22→40/40 MATCH**; headline **(الف) 98→116/3485 = 3.33%**, **(ب) 115→133/5357 = 2.48%**; statement 28/28; identity PASS.
+- **Evidence:** `test_movement.py` 17 tests (+2 provisions cross-link tests); full backend **712 passed, cov 91%**; ruff+mypy clean. Next: Q5 PPE/intangible multi-column matrices, then Q6…Q8 without stopping.
