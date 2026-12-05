@@ -32,6 +32,7 @@ from sqlalchemy.orm import Session
 
 from aram_backend.domain.adjustment import Adjustment
 from aram_backend.domain.money import round_half_up
+from aram_backend.domain.prior_statement import PriorStatementImport
 from aram_backend.domain.restatement import RestatementSet, three_column
 from aram_backend.models import FinancialStatement, FiscalYear, StatementLine, StatementType
 from aram_backend.services.audit import append_entry
@@ -95,15 +96,24 @@ def build_multi_period(
     statement_types: tuple[str, ...] = RENDERED_STATEMENTS,
     current_adjustments: tuple[Adjustment, ...] = (),
     prior_adjustments: tuple[Adjustment, ...] = (),
+    opening_import: PriorStatementImport | None = None,
     actor: str = "",
 ) -> MultiPeriodResult:
     """Build two periods and assemble the documented three-column presentation.
 
     ``restatement.year`` must equal the prior period's fiscal year. The current
     and prior periods are each built from their own ledger (with their own
-    documented adjustments); the prior as-reported totals become ``prior_opening``
-    and the documented deltas produce ``prior_restatement``. No restatement is
-    invented: an empty set leaves ``prior_restatement == prior_opening``.
+    documented adjustments). Two modes:
+
+    * Without ``opening_import`` (legacy): the prior as-reported totals become
+      ``prior_opening`` and the documented deltas produce ``prior_restatement``.
+    * With ``opening_import`` (Q3): ``prior_opening`` is the documented
+      opening-basis import (prior-prior year-end re-presented) and
+      ``prior_restatement`` = the prior ledger build + the documented delta.
+
+    No restatement or opening balance is invented: an empty set leaves
+    ``prior_restatement`` equal to the prior build, and an absent import keeps the
+    legacy basis.
     """
     prior_fy = session.get(FiscalYear, prior_year_id)
     if prior_fy is None:
@@ -132,7 +142,8 @@ def build_multi_period(
     for stype in statement_types:
         cur = note_totals_mr(session, current_year_id, stype)
         pri = note_totals_mr(session, prior_year_id, stype)
-        columns[stype] = three_column(cur, pri, restatement, stype)
+        opening = opening_import.column(stype) if opening_import is not None else None
+        columns[stype] = three_column(cur, pri, restatement, stype, opening=opening)
 
     # Audit every restatement entry applied to a presented statement.
     for entry in restatement.entries:
@@ -150,6 +161,25 @@ def build_multi_period(
                     "evidence": entry.evidence,
                 },
             )
+
+    # Audit the documented opening-basis import applied to each presented statement.
+    if opening_import is not None:
+        for line in opening_import.lines:
+            if line.statement in statement_types:
+                append_entry(
+                    session,
+                    action="prior_statement_imported",
+                    actor=actor,
+                    year_id=prior_year_id,
+                    payload={
+                        "note": line.note_number,
+                        "statement": line.statement,
+                        "value_mr": line.value_mr,
+                        "provenance": opening_import.provenance,
+                        "reason": line.reason,
+                        "evidence": line.evidence,
+                    },
+                )
 
     session.flush()
     return MultiPeriodResult(columns=columns, current=current.statements, prior=prior.statements)

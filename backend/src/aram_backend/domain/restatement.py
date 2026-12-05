@@ -42,10 +42,16 @@ class RestatementEntry:
 
 @dataclass(frozen=True)
 class RestatementSet:
-    """The documented restatement of a prior period."""
+    """The documented restatement of a prior period.
+
+    ``provenance`` defaults to ``owner_document`` (real evidence). The golden/demo
+    transcription uses ``official_workbook_fixture`` (TEST/DEMO only); a real year
+    requires real owner restatement evidence (Q2/Q3).
+    """
 
     year: int
     entries: tuple[RestatementEntry, ...] = ()
+    provenance: str = "owner_document"
 
     def delta_for(self, note_number: str, statement: str) -> int:
         return sum(
@@ -85,7 +91,9 @@ def parse_restatement_set(raw: dict[str, Any]) -> RestatementSet:
     entries_raw = raw.get("entries", [])
     _require(isinstance(entries_raw, list), "restatement: entries must be a list")
     entries = tuple(_parse_entry(e) for e in entries_raw)
-    return RestatementSet(year=year, entries=entries)
+    provenance = str(raw.get("provenance", "owner_document")).strip()
+    _require(bool(provenance), "restatement: provenance required")
+    return RestatementSet(year=year, entries=entries, provenance=provenance)
 
 
 def three_column(
@@ -93,24 +101,52 @@ def three_column(
     prior: dict[str, int],
     restatement: RestatementSet,
     statement: str,
+    *,
+    opening: dict[str, int] | None = None,
 ) -> dict[str, dict[str, int | None]]:
     """Combine current + prior totals with the restatement into three columns.
 
-    ``current``/``prior`` map note_number -> million-rial total. For each note in
-    either period: ``prior_opening`` is the prior as-reported total,
-    ``prior_restatement`` = prior_opening + the documented delta, and ``current``
-    is the reporting-period total (None when the note is absent that period).
+    ``current``/``prior`` map note_number -> million-rial total (``prior`` is the
+    prior period's own ledger build). Two modes:
+
+    * **Legacy** (``opening is None``): ``prior_opening`` is the prior as-reported
+      build and ``prior_restatement`` = that + the documented delta.
+    * **Imported opening** (Q3, ``opening`` provided): ``prior_opening`` is the
+      documented opening-basis import (the prior-prior period as re-presented,
+      e.g. official 1402 restated), independent of the prior ledger build;
+      ``prior_restatement`` = the prior ledger build + the documented delta. A
+      note established by the opening import but absent from the prior build
+      rests on a zero base (its restated value is the delta alone). This keeps the
+      two comparative columns on their correct, separate bases (booklet 3.1 §3 Q3).
+
+    ``current`` is the reporting-period total (None when absent that period).
     """
     _require(statement in STATEMENT_TYPES, f"three_column: bad statement {statement!r}")
-    notes = sorted(set(current) | set(prior))
-    out: dict[str, dict[str, int | None]] = {}
+    if opening is None:
+        notes = sorted(set(current) | set(prior))
+        out: dict[str, dict[str, int | None]] = {}
+        for note in notes:
+            opening_val = prior.get(note)
+            restated = (
+                None
+                if opening_val is None
+                else opening_val + restatement.delta_for(note, statement)
+            )
+            out[note] = {
+                "current": current.get(note),
+                "prior_restatement": restated,
+                "prior_opening": opening_val,
+            }
+        return out
+    notes = sorted(set(current) | set(prior) | set(opening))
+    out = {}
     for note in notes:
-        opening = prior.get(note)
-        restated = None if opening is None else opening + restatement.delta_for(note, statement)
+        base = prior.get(note)
+        restated = (base if base is not None else 0) + restatement.delta_for(note, statement)
         out[note] = {
             "current": current.get(note),
             "prior_restatement": restated,
-            "prior_opening": opening,
+            "prior_opening": opening.get(note),
         }
     return out
 
