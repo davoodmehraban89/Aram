@@ -1,0 +1,1 @@
+{"_comment": "Company-specific identifiers that must NEVER appear in product source (backend/src, frontend/src). They belong only in packs/ and the database. Test data, not product code. Booklet 2 ب‌1 / booklet 3 B1-01.", "company_fragments": ["انتقال گاز", "گاز ایران", "داده پردازان"], "account_codes": ["718291", "811104", "811225", "388519"]}
