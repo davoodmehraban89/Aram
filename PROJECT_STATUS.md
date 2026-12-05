@@ -10,7 +10,7 @@
 - **Release tag `v1.0.0`** points to `46253c94405abd065dfc5e8cf080b295cb83cde4` (owner-authorized, created pre-mission). The implementation author does not tag (§19); no further tagging without owner directive.
 - Post-merge CI on the accepted head: [Backend CI #47137691800](https://github.com/davoodmehraban89/Aram/actions/runs/47137691800) ✅ and [Frontend CI #47137691857](https://github.com/davoodmehraban89/Aram/actions/runs/47137691857) ✅.
 - Product objective: a controlled, auditable accounting and financial-statement workflow that preserves canonical source data.
-- Authoritative work orders: booklet 1 v1.0 ([`docs/booklet/BOOKLET_v1.0.md`](docs/booklet/BOOKLET_v1.0.md), ADR-025) and **booklet 2 v2.0** ([`docs/booklet/BOOKLET_v2.0.md`](docs/booklet/BOOKLET_v2.0.md), ADR-027 — course correction + general-platform architecture; supersedes conflicting parts of booklet 1). Integrity anchored by SHA-256 in [`docs/booklet/MANIFEST.json`](docs/booklet/MANIFEST.json). **Governing now: booklet 2.1** (owner message 2026-12-04; no markdown copy is committed because the agent holds no byte-exact original — the owner's text is authoritative, see `MANIFEST.json`). It closes only the remaining gaps and takes precedence over booklets 2 and 1, whose other sections stay valid. Work is split into **R1…R6**, one PR each, ≤1,500 lines excluding tests/data; security/control defects may not be deferred.
+- Authoritative work orders: booklet 1 v1.0 ([`docs/booklet/BOOKLET_v1.0.md`](docs/booklet/BOOKLET_v1.0.md), ADR-025) and **booklet 2 v2.0** ([`docs/booklet/BOOKLET_v2.0.md`](docs/booklet/BOOKLET_v2.0.md), ADR-027 — course correction + general-platform architecture; supersedes conflicting parts of booklet 1). Integrity anchored by SHA-256 in [`docs/booklet/MANIFEST.json`](docs/booklet/MANIFEST.json). **Governing now: booklet 2.1** (owner message 2026-12-04; no markdown copy is committed because the agent holds no byte-exact original — the owner's text is authoritative, see `MANIFEST.json`). It closes only the remaining gaps and takes precedence over booklets 2 and 1, whose other sections stay valid. Work is split into **R1…R6**, one PR each, ≤1,500 lines excluding tests/data; security/control defects may not be deferred. **Governing now: booklet 3 v1.0** (owner message 13 آذر 1405 / 2026-12-03; ADR-038) — statements & notes as versioned packs, phases **P0…P9**, cell-by-cell golden matrix as the only progress metric; supersedes conflicting parts of booklets 2/2.1, whose other sections stay valid. R1–R6 remain complete; booklet 3 builds the full product on top.
 
 - **Agent operations — five-role orchestration (ADR-033, 2026-12-04):** M0 manager + A1 Analyst / B1 Backend / F1 Frontend / D1 DevOps / T1 Independent Tester; auto-discovered through the `AGENTS.md` pointer; entry point `docs/agent-orchestration/MASTER_ORCHESTRATION_PROMPT.md`, per-role prompts `docs/agent-orchestration/AGENT_PROMPTS.md`. Orchestration adds operating procedure only — it never overrides `AGENTS.md`, `docs/ACCEPTANCE_POLICY.md`, or the booklets; a T1 verdict is verification evidence, not acceptance. **ADR-034 (2026-12-04):** the owner delegated integration to the executing agent — merge after T1 PASS + green CI on the real head (squash, into `source-data-cleanup`); tagging/releases remain owner actions.
 
@@ -188,15 +188,42 @@ head **`86fb4ee21d1d985363de16e93aa6616487a22cf0`** (`source-data-cleanup`).
 | Release-state decision | **RECORDED** | ADR-037: tagging/Release/preservation-branch remain owner actions; C10 GA needs a 2nd company + owner signature |
 
 **R3/R5 determination:** the IS residue (notes 6/7 rounding, 8/9 ±1,111,554
-reclassification, 20-3 absent from source) and the six C-01 rows are **source-data /
-owner-decision items, not code defects**; no value, mapping, tolerance, or second
-company was invented. Fiscal 1404 stays **UNAPPROVABLE** (fail-closed gate verified).
+reclassification) and the six C-01 rows are **source-data / owner-decision items,
+not code defects**; no value, mapping, tolerance, or second company was invented.
+Fiscal 1404 stays **UNAPPROVABLE** (fail-closed gate verified). **Correction
+(ADR-038 / booklet 3 K-1):** the earlier "20-3 absent from source" claim is
+**withdrawn** — the tax charge 4,697,329,586,452 rial exists at `source_1404.xlsx`
+row 121669 (mislabeled note 13); 20-3 is a derived note. The 6/7 gap is a
+display-line rounding policy and 8/9 a statement-level reclass — engine
+capabilities (B1-02/03), not source defects. See `docs/analysis/IS_RESIDUE.md`.
 
 **Remaining = owner publication/signature acts only** (prepared, not pending
 verification): publish `v1.0.0` as pre-release; create `experiment/browser-edition`
 @ `46253c9` (blocked for the agent by the single-branch constraint); resolve/waive
 R3/R5; process a second company's real period; complete C8/C9 packaging/SBOM/signing;
 **sign C10**. See ADR-037 + `docs/release/RELEASE_CHECKLIST_v1.0.0.md`.
+
+## Booklet 3 — product build (P0…P9), ADR-038
+
+Booklet 3 v1.0 (owner, 2026-12-03) is the governing work order: build the 4
+statements + notes 1–29 + optional budget from versioned **packs**, measured by a
+cell-by-cell **golden matrix** (matched ÷ numeric cells, excl. `#REF!`). Full
+reproduction confirmed the current engine is a note-total mapper (CF/EQ 0 lines,
+BS unbalanced without retained earnings, no note tables, no restatement layer) —
+see `docs/verification/FULL_STATEMENT_VERIFICATION_FA.md`.
+
+| Phase | Scope | Status |
+| --- | --- | --- |
+| P0 | A1-01…04 forensics; golden tool; B1-02 rounding; B1-03 adjustment layer → IS 6/6 + baseline matrix | **IN_PROGRESS** — A1-01…04 delivered (`docs/analysis/`), ADR-038 accepted; golden tool + B1-02/03 next |
+| P1 | B1-01 pack model; B1-04 multi-period/RestatementSet; F1-01 three-column statements | NOT_IMPLEMENTED |
+| P2…P9 | note engines K1–K9, EQ/CF, related parties, manual inputs, print doc, connectors, packaging, two-company Shadow Run | NOT_IMPLEMENTED |
+
+**A1 forensic corrections accepted (booklet 3 §2, evidence `docs/analysis/`):**
+K-1 type-o labels unreliable (tax 20-3 present at row 121669); K-2 display-line
+rounding (COGS exact at row level, SG&A needs 11 nature lines); K-3 statement-level
+8/9 reclass (official IS col 11); K-4 internal→printed note map is pack data;
+K-5 only 20 numeric ledger labels (notes 1–4/7/23–29 are derived/manual/budget).
+Restatement (+174,783,840 M assets) is owner input, absent from every ledger.
 
 ## Known gaps feeding the C-phases (honest residual risks)
 
