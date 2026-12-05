@@ -14,6 +14,7 @@ from decimal import Decimal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from aram_backend.domain.money import round_half_up
 from aram_backend.models import (
     FinancialStatement,
     FiscalYear,
@@ -26,6 +27,18 @@ from aram_backend.models import (
 )
 
 _ZERO = Decimal(0)
+_MILLION = Decimal(1_000_000)
+
+# Display-line rounding unit (booklet 3 K-2, B1-02; ADR-038/039). A note's
+# statement presentation is the sum of its display lines, each rounded half-up
+# to million rial *before* summing. ``rounding_unit`` is pack data per note:
+#   "row"   — each contributing ledger row is a display line (e.g. a cost-of-sales
+#             composition whose 41 rows are the 41 printed lines); the note total
+#             is sum(round_half_up(row / 1e6)) and is stored as whole million-rial.
+#   "total" — the note total is a single display line (default; balance-sheet
+#             notes); the exact rial sum is stored and rounded once at export.
+# The unit is never guessed by the engine; absent it defaults to "total".
+ROUNDING_UNITS = frozenset({"row", "total"})
 
 # Display sign policy (ADR-013/018). Closing is debit-positive.
 SECTION_POLICY: dict[str, dict[str, int]] = {
@@ -149,10 +162,17 @@ def build_statements(
     # NOT pre-signed: applying the section sign to it reproduces the official
     # balance sheet 16/16, while treating it as pre-signed flipped 7 BS notes.
     note_sign: dict[int, int] = {}
+    note_rounding: dict[int, str] = {}
     for note in notes.values():
         stype_code = str(note.configuration_json.get("statement") or "")
         section = str(note.configuration_json.get("section") or "")
         note_sign[note.id] = SECTION_POLICY.get(stype_code, {}).get(section, 1)
+        unit = str(note.configuration_json.get("rounding_unit") or "total")
+        if unit not in ROUNDING_UNITS:
+            raise StatementBuildError(
+                f"note {note.note_number}: rounding_unit {unit!r} not in {sorted(ROUNDING_UNITS)}"
+            )
+        note_rounding[note.id] = unit
 
     # Basis is a property of the import, not of a row (ADR-032): if the source
     # supplies statement balances, that column is the statement figure and rows
@@ -160,6 +180,10 @@ def build_statements(
     has_statement_balances = any(b.statement_balance is not None for b in balances)
 
     note_totals: dict[int, Decimal] = {}
+    # For "row"-unit notes: the running sum of per-row rounded million-rial
+    # display lines (K-2). Kept separate from the exact rial sum so drill-down
+    # lineage still reports the unrounded source figures.
+    note_display_mr: dict[int, int] = {}
     unmapped: list[str] = []
     for balance in balances:
         targets = account_to_notes.get(balance.account_full_code, [])
@@ -183,6 +207,11 @@ def build_statements(
         for note_id in scoped:
             contribution = note_sign.get(note_id, 1) * figure
             note_totals[note_id] = note_totals.get(note_id, _ZERO) + contribution
+            if note_rounding.get(note_id) == "row":
+                # Round this display line half-up to million rial, then sum (K-2).
+                note_display_mr[note_id] = note_display_mr.get(note_id, 0) + int(
+                    round_half_up(contribution / _MILLION, 0)
+                )
 
     built: list[FinancialStatement] = []
     for stype_code in statement_types:
@@ -218,8 +247,14 @@ def build_statements(
                     f"note {note.note_number}: section '{section}' has no sign policy for {stype_code}"
                 )
             # note_totals already carries the presentation sign (applied once,
-            # during accumulation, to whichever figure the row provides).
-            total = note_totals.get(note.id, _ZERO)
+            # during accumulation, to whichever figure the row provides). For a
+            # "row"-unit note the presentation total is the sum of per-line rounded
+            # million-rial figures (K-2), stored as whole million-rial so the export
+            # round is a no-op; "total"-unit notes keep the exact rial sum.
+            if note_rounding.get(note.id) == "row":
+                total = Decimal(note_display_mr.get(note.id, 0)) * _MILLION
+            else:
+                total = note_totals.get(note.id, _ZERO)
             session.add(
                 StatementLine(
                     statement_id=statement.id,
@@ -299,4 +334,5 @@ __all__ = [
     "SECTION_LABELS_FA",
     "RENDERED_STATEMENTS",
     "ALL_STATEMENTS",
+    "ROUNDING_UNITS",
 ]
