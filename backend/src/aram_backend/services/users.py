@@ -55,11 +55,30 @@ def _aware(value: datetime) -> datetime:
     return value if value.tzinfo is not None else value.replace(tzinfo=UTC)
 
 
+def _encode_password(password: str) -> bytes:
+    """Encode a password strictly, failing closed on malformed Unicode.
+
+    A JSON request body can carry a lone surrogate (e.g. ``"\\ud800"``); Python
+    keeps it in the ``str`` and ``str.encode("utf-8")`` then raises
+    ``UnicodeEncodeError``, which would surface as an unhandled 500. Reject it as
+    invalid input instead (port of the PR #92 hardening to the current PBKDF2
+    path; the old ``password_security.py`` module no longer exists). No silent
+    replacement/ignoring of characters — that could merge distinct passwords.
+    """
+    if not isinstance(password, str):
+        raise UserError("گذرواژه نامعتبر است.")
+    try:
+        return password.encode("utf-8")
+    except UnicodeEncodeError as exc:
+        raise UserError("گذرواژه نامعتبر است.") from exc
+
+
 def hash_password(password: str, salt: str, rounds: int = PBKDF2_ROUNDS) -> str:
     """PBKDF2-HMAC-SHA256. ``salt`` is hex, decoded exactly as in Phase 7 so that
-    pre-R1 hashes stay verifiable and are upgraded on first login."""
+    pre-R1 hashes stay verifiable and are upgraded on first login. Malformed
+    Unicode is rejected via :func:`_encode_password` (never a 500)."""
     return hashlib.pbkdf2_hmac(
-        "sha256", password.encode("utf-8"), bytes.fromhex(salt), rounds
+        "sha256", _encode_password(password), bytes.fromhex(salt), rounds
     ).hex()
 
 
@@ -116,6 +135,15 @@ def create_user(
 def authenticate(session: Session, *, username: str, password: str) -> User:
     """Verify credentials, enforcing lockout; return the user or raise UserError."""
     now = datetime.now(UTC)
+    # Fail closed on malformed Unicode with the *generic* login error (no 500,
+    # no oracle): a lone-surrogate password must not crash the timing-equalization
+    # path below nor reveal whether the account exists.
+    if not isinstance(password, str):
+        raise UserError(_GENERIC_LOGIN_ERROR)
+    try:
+        password.encode("utf-8")
+    except UnicodeEncodeError as exc:
+        raise UserError(_GENERIC_LOGIN_ERROR) from exc
     user = _find(session, username.strip())
     if user is None:
         hash_password(password, _TIMING_SALT)

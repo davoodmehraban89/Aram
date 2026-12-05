@@ -1,4 +1,9 @@
-from fastapi import APIRouter, Depends, FastAPI
+from typing import Any
+
+from fastapi import APIRouter, Depends, FastAPI, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 
 from aram_backend import __version__
 from aram_backend.admin_api import launch_router
@@ -27,6 +32,33 @@ app.include_router(auth_router)
 app.include_router(statement_router)
 app.include_router(admin_router)
 
+
+def _strip_surrogates(value: Any) -> Any:
+    """Drop lone surrogates so a validation-error response is always encodable.
+
+    FastAPI's default 422 echoes the rejected input; a lone surrogate (e.g. from a
+    malformed-Unicode password, PR #92) cannot be encoded to UTF-8 and would turn
+    the 422 into a 500. Remove them from any string echoed back.
+    """
+    if isinstance(value, str):
+        return value.encode("utf-8", "ignore").decode("utf-8")
+    if isinstance(value, dict):
+        return {key: _strip_surrogates(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_strip_surrogates(item) for item in value]
+    return value
+
+
+@app.exception_handler(RequestValidationError)
+def _validation_error_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+    # Fail closed (422) on malformed request input — including lone-surrogate
+    # strings — without echoing unencodable data that would raise a 500.
+    return JSONResponse(
+        status_code=422,
+        content={"detail": _strip_surrogates(jsonable_encoder(exc.errors()))},
+    )
+
+
 schema_router = APIRouter(
     prefix="/api/v1/schema",
     tags=["schema"],
@@ -41,17 +73,43 @@ def health() -> HealthResponse:
 
 @schema_router.get("/entities", response_model=SchemaCatalog)
 def schema_entities() -> SchemaCatalog:
-    return SchemaCatalog(entities=[
-        EntityDescriptor(name="Company", table="companies", purpose="Legal/reporting entity"),
-        EntityDescriptor(name="FiscalYear", table="fiscal_years", purpose="Isolated approval and lock boundary"),
-        EntityDescriptor(name="SourceDocument", table="source_documents", purpose="Immutable source metadata"),
-        EntityDescriptor(name="AccountVersion", table="account_versions", purpose="Year-specific account versions"),
-        EntityDescriptor(name="MappingRule", table="mapping_rules", purpose="Versioned note mapping proposals/rules"),
-        EntityDescriptor(name="NoteDefinition", table="note_definitions", purpose="Versioned disclosure definitions"),
-        EntityDescriptor(name="NoteRow", table="note_rows", purpose="Ordered disclosure rows"),
-        EntityDescriptor(name="FinancialStatement", table="financial_statements", purpose="Versioned primary statements"),
-        EntityDescriptor(name="StatementLine", table="statement_lines", purpose="Ordered statement lines"),
-    ])
+    return SchemaCatalog(
+        entities=[
+            EntityDescriptor(name="Company", table="companies", purpose="Legal/reporting entity"),
+            EntityDescriptor(
+                name="FiscalYear",
+                table="fiscal_years",
+                purpose="Isolated approval and lock boundary",
+            ),
+            EntityDescriptor(
+                name="SourceDocument", table="source_documents", purpose="Immutable source metadata"
+            ),
+            EntityDescriptor(
+                name="AccountVersion",
+                table="account_versions",
+                purpose="Year-specific account versions",
+            ),
+            EntityDescriptor(
+                name="MappingRule",
+                table="mapping_rules",
+                purpose="Versioned note mapping proposals/rules",
+            ),
+            EntityDescriptor(
+                name="NoteDefinition",
+                table="note_definitions",
+                purpose="Versioned disclosure definitions",
+            ),
+            EntityDescriptor(name="NoteRow", table="note_rows", purpose="Ordered disclosure rows"),
+            EntityDescriptor(
+                name="FinancialStatement",
+                table="financial_statements",
+                purpose="Versioned primary statements",
+            ),
+            EntityDescriptor(
+                name="StatementLine", table="statement_lines", purpose="Ordered statement lines"
+            ),
+        ]
+    )
 
 
 @schema_router.get("/enums", response_model=EnumCatalog)
