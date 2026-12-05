@@ -23,6 +23,7 @@ from aram_backend.domain.controls import (
 from aram_backend.models import FiscalYear, FiscalYearStatus
 from aram_backend.services.audit import append_entry
 from aram_backend.services.control_context import build_control_context, load_mappings, load_rows
+from aram_backend.services.manual_input import ManualInputError, assert_no_fixture_inputs
 
 
 class ApprovalError(ValueError):
@@ -52,6 +53,22 @@ def approve_year(session: Session, year_id: int, *, actor: str = "") -> Approval
         raise ApprovalError(f"fiscal year {year_id} does not exist")
     if year.status != FiscalYearStatus.DRAFT:
         raise ApprovalError(f"only a Draft year can be approved (current: {year.status.value})")
+
+    # Q2 hard gate: a real year must not be approved on official-workbook fixture
+    # inputs (golden/demo transcription). Real owner evidence is required. The
+    # refusal is audited like a control block; no state changes.
+    try:
+        assert_no_fixture_inputs(session, year_id)
+    except ManualInputError as exc:
+        append_entry(
+            session,
+            action="approve",
+            actor=actor,
+            year_id=year_id,
+            payload={"approved": False, "reason": "official_workbook_fixture_present"},
+        )
+        session.flush()
+        raise ApprovalError(str(exc)) from exc
 
     rows = load_rows(session, year_id)
     mappings = load_mappings(session, year_id)
