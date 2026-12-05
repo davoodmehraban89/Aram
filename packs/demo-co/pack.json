@@ -1,0 +1,69 @@
+{
+  "schema": "aram.pack/v1",
+  "pack_id": "demo-co",
+  "version": "1.0.0",
+  "company_label": "Synthetic Demo Company (fictional, tests only)",
+  "statements": [
+    {
+      "statement": "BS",
+      "title": "Statement of Financial Position",
+      "periods": ["current", "prior_restatement", "prior_opening"],
+      "rows": [
+        {"order": 0, "label": "Non-current assets", "note": {"internal": "10", "printed": "10"}},
+        {"order": 1, "label": "Current assets", "note": {"internal": "15", "printed": "15"}},
+        {"order": 2, "label": "Total assets", "is_total": true, "sums": ["10", "15"]},
+        {"order": 3, "label": "Equity", "note": {"internal": "16", "printed": "16"}},
+        {"order": 4, "label": "Liabilities", "note": {"internal": "19", "printed": "18"}},
+        {"order": 5, "label": "Total equity and liabilities", "is_total": true, "sums": ["16", "19"]}
+      ]
+    },
+    {
+      "statement": "IS",
+      "title": "Statement of Profit or Loss",
+      "periods": ["current", "prior_restatement"],
+      "rows": [
+        {"order": 0, "label": "Revenue", "note": {"internal": "5", "printed": "5"}},
+        {"order": 1, "label": "Cost of sales", "note": {"internal": "6", "printed": "6"}},
+        {"order": 2, "label": "Gross profit", "is_total": true, "sums": ["5", "6"]},
+        {"order": 3, "label": "Administrative expenses", "note": {"internal": "7", "printed": "7"}},
+        {"order": 4, "label": "Profit for the year", "is_total": true, "sums": ["5", "6", "7"]}
+      ]
+    },
+    {
+      "statement": "CF",
+      "title": "Statement of Cash Flows",
+      "periods": ["current", "prior_restatement"],
+      "rows": [
+        {"order": 0, "label": "Cash from operations", "note": {"internal": "23", "printed": "23"}},
+        {"order": 1, "label": "Cash from investing", "note": {"internal": "24", "printed": "24"}},
+        {"order": 2, "label": "Net change in cash", "is_total": true, "sums": ["23", "24"]}
+      ]
+    },
+    {
+      "statement": "EQ",
+      "title": "Statement of Changes in Equity",
+      "periods": ["current", "prior_restatement"],
+      "rows": [
+        {"order": 0, "label": "Share capital", "note": {"internal": "16", "printed": "16"}},
+        {"order": 1, "label": "Retained earnings", "note": {"internal": "18", "printed": "17"}},
+        {"order": 2, "label": "Total equity", "is_total": true, "sums": ["16", "18"]}
+      ]
+    }
+  ],
+  "notes": [
+    {"printed": "5", "title": "Revenue", "kind": "K1", "source": "L", "statement": "IS", "internal_ids": ["5"], "lines": ["Product sales", "Service income"]},
+    {"printed": "6", "title": "Cost of sales", "kind": "K1", "source": "L", "statement": "IS", "internal_ids": ["6"], "lines": ["Materials", "Labour", "Overhead"]},
+    {"printed": "7", "title": "Administrative expenses", "kind": "K1", "source": "L", "statement": "IS", "internal_ids": ["7"], "lines": ["Salaries", "Rent", "Depreciation", "Other"]},
+    {"printed": "10", "title": "Property, plant and equipment", "kind": "K2", "source": "L", "statement": "BS", "internal_ids": ["10"], "lines": ["Land", "Buildings", "Equipment"]},
+    {"printed": "15", "title": "Cash and cash equivalents", "kind": "K1", "source": "L", "statement": "BS", "internal_ids": ["15"], "lines": ["Bank", "Cash on hand"]},
+    {"printed": "16", "title": "Share capital", "kind": "K4", "source": "X", "statement": "BS", "internal_ids": ["16"], "lines": []},
+    {"printed": "17", "title": "Retained earnings", "kind": "K2", "source": "D", "statement": "EQ", "internal_ids": ["18"], "lines": ["Opening", "Profit for the year", "Closing"]},
+    {"printed": "18", "title": "Trade and other payables", "kind": "K3", "source": "L", "statement": "BS", "internal_ids": ["19"], "lines": ["Trade payables", "Accruals"]},
+    {"printed": "23", "title": "Cash generated from operations", "kind": "K5", "source": "D", "statement": "CF", "internal_ids": ["23"], "lines": ["Profit before tax", "Adjustments", "Working capital changes"]},
+    {"printed": "24", "title": "Investing activities", "kind": "K5", "source": "D", "statement": "CF", "internal_ids": ["24"], "lines": ["Purchase of PPE", "Proceeds from disposal"]}
+  ],
+  "internal_to_printed": {
+    "5": "5", "6": "6", "7": "7", "10": "10", "15": "15",
+    "16": "16", "18": "17", "19": "18", "23": "23", "24": "24"
+  }
+}
