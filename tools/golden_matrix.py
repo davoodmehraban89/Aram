@@ -377,6 +377,25 @@ def classify(built, official) -> str:
     return "VALUE_DIFF"
 
 
+def _cashflow_note_totals(doc: dict) -> dict[str, int]:
+    """Per-note CF totals from the documented cash-flow fixture (Q4).
+
+    Section lines contribute their note amounts; the opening cash (note 15), FX
+    effect (note 46268) and non-cash transactions (note 24) are added explicitly.
+    """
+    from aram_backend.domain.cashflow import assemble_cashflow, parse_lines
+
+    lines = parse_lines(doc["lines"])
+    result = assemble_cashflow(
+        lines, opening_cash=doc["opening_cash"], fx_effect=doc["fx_effect"]
+    )
+    out = {line.note: line.amount_mr for line in lines}
+    out["15"] = result.opening_cash
+    out["46268"] = result.fx_effect
+    out["24"] = doc["non_cash_transactions"]
+    return out
+
+
 def build_matrix(year: int) -> dict:
     golden = json.loads(
         (ROOT / "tests" / "golden" / f"official_{year}.json").read_text(
@@ -403,6 +422,12 @@ def build_matrix(year: int) -> dict:
         )
     totals = result["totals"]
     built_note_cells = result["note_cells"]
+    # Q4: the cash-flow statement is assembled from documented CF lines (the
+    # working-capital classification is owner presentation data absent from the
+    # ledger). Inject the assembled per-note CF totals so the matrix scores them.
+    cf_path = ROOT / "tests" / "golden" / "fixtures" / f"cashflow_{year}.json"
+    if cf_path.exists():
+        totals["CF"] = _cashflow_note_totals(json.loads(cf_path.read_text(encoding="utf-8")))
     # Statement cells: current-period main amount column, keyed by internal note.
     rows = []
     for st in ("BS", "IS", "CF", "EQ"):

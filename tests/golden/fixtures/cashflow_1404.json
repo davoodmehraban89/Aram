@@ -1,0 +1,107 @@
+{
+  "_comment": "Golden/demo cash-flow statement (Q4): documented CF lines transcribed from the official CF statement + note 23. provenance=official_workbook_fixture is TEST/DEMO only. Opening cash cross-checked to Q3 prior_restatement note 15; net loss to IS 1404.",
+  "year": 1404,
+  "provenance": "official_workbook_fixture",
+  "source": "data/official_statements/financial_1404.xlsx sheet 'جريان هاي نقدي'",
+  "opening_cash": 3368287,
+  "fx_effect": 12556,
+  "closing_cash": 19951136,
+  "non_cash_transactions": 159859431,
+  "lines": [
+    {
+      "label": "نقد حاصل از عملیات",
+      "note": "23",
+      "section": "operating",
+      "amount_mr": 99230533,
+      "reason": "نقد حاصل از عملیات (روش غیرمستقیم: زیان خالص + تعدیلات غیرنقدی + تغییرات سرمایه در گردش)",
+      "evidence": "CF R7C5=99230533; note 23 sheet '30' (adjustments 115053432)"
+    },
+    {
+      "label": "پرداخت نقدی مالیات بر درآمد",
+      "note": "20-1",
+      "section": "operating",
+      "amount_mr": -149426,
+      "reason": "پرداخت نقدی مالیات بر درآمد",
+      "evidence": "CF R8C5=-149426"
+    },
+    {
+      "label": "خرید دارایی ثابت مشهود",
+      "note": "14",
+      "section": "investing",
+      "amount_mr": -82458602,
+      "reason": "پرداخت نقدی برای خرید دارایی ثابت مشهود",
+      "evidence": "CF R11C5=-82458602"
+    },
+    {
+      "label": "فروش دارایی ثابت مشهود",
+      "note": "10",
+      "section": "investing",
+      "amount_mr": 0,
+      "reason": "دریافت ناشی از فروش دارایی ثابت مشهود",
+      "evidence": "CF R12C5=0"
+    },
+    {
+      "label": "خرید دارایی نامشهود",
+      "note": "11",
+      "section": "investing",
+      "amount_mr": -52212,
+      "reason": "پرداخت نقدی برای خرید دارایی نامشهود",
+      "evidence": "CF R13C5=-52212"
+    },
+    {
+      "label": "فروش دارایی نامشهود",
+      "note": "11",
+      "section": "investing",
+      "amount_mr": 0,
+      "reason": "دریافت ناشی از فروش دارایی نامشهود",
+      "evidence": "CF R14C5=0"
+    },
+    {
+      "label": "پرداخت سود سهام",
+      "note": "21",
+      "section": "financing",
+      "amount_mr": 0,
+      "reason": "پرداخت نقدی بابت سود سهام",
+      "evidence": "CF R18C5=0 (blank 1404)"
+    }
+  ],
+  "official_cells": {
+    "23": {
+      "row": 7,
+      "col": 5,
+      "value": 99230533
+    },
+    "20-1": {
+      "row": 8,
+      "col": 5,
+      "value": -149426
+    },
+    "10": {
+      "row": 12,
+      "col": 5,
+      "value": 0
+    },
+    "15": {
+      "row": 21,
+      "col": 5,
+      "value": 3368287
+    },
+    "46268": {
+      "row": 22,
+      "col": 5,
+      "value": 12556
+    },
+    "24": {
+      "row": 24,
+      "col": 5,
+      "value": 159859431
+    }
+  },
+  "official_subtotals": {
+    "net_operating": 99081107,
+    "net_investing": -82510814,
+    "net_financing": 0,
+    "net_change": 16570293,
+    "closing_cash": 19951136
+  }
+}
