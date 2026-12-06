@@ -103,22 +103,50 @@ class TestAllFourStatements:
         }
 
 
+def _golden_matrix_module():
+    """Import ``tools/golden_matrix.py`` by path.
+
+    The tool lives at the repository root and is executed as a script, so it is
+    not on ``sys.path`` when pytest runs from ``backend/``. Importing it by file
+    location keeps the provenance tests runnable in both invocations instead of
+    passing only in whichever directory happens to have the root on the path.
+    """
+    import importlib.util
+    import sys
+
+    path = _REPO_ROOT / "tools" / "golden_matrix.py"
+    if not path.exists():
+        pytest.skip("tools/golden_matrix.py absent")
+    name = "golden_matrix_under_test"
+    if name in sys.modules:
+        return sys.modules[name]
+    spec = importlib.util.spec_from_file_location(name, path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.path.insert(0, str(_REPO_ROOT))
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        if str(_REPO_ROOT) in sys.path:
+            sys.path.remove(str(_REPO_ROOT))
+    sys.modules[name] = module
+    return module
+
+
 class TestNoteCellProvenance:
     """The matrix must not conflate derived cells with transcribed fixtures."""
 
     def test_fixture_injection_is_a_merge_not_a_replacement(self) -> None:
-        from tools.golden_matrix import _inject_fixture_cells
-
+        gm = _golden_matrix_module()
         target = {("12", 10, 11): 45955180}
-        _inject_fixture_cells(target, {("34", 12, 4): 20654})
+        gm._inject_fixture_cells(target, {("34", 12, 4): 20654})
         assert target[("12", 10, 11)] == 45955180
         assert target[("34", 12, 4)] == 20654
 
     def test_empty_fixture_leaves_target_untouched(self) -> None:
-        from tools.golden_matrix import _inject_fixture_cells
-
+        gm = _golden_matrix_module()
         target = {("12", 10, 11): 1}
-        _inject_fixture_cells(target, {})
+        gm._inject_fixture_cells(target, {})
         assert target == {("12", 10, 11): 1}
 
     def test_report_separates_derived_from_transcribed(self) -> None:
