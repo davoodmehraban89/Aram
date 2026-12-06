@@ -513,3 +513,80 @@ class TestColsFanOut:
         res = build_note_table(session, fy.id, "6", layout, sign=1)
         assert res.cells[(12, 9)] == res.cells[(10, 9)] + res.cells[(11, 9)]
         assert res.cells[(12, 11)] == res.cells[(10, 11)] + res.cells[(11, 11)]
+
+
+class TestSignDrivenAndMultiNoteColumns:
+    """Note 27-3: a signed party balance picks its column, from several notes."""
+
+    def test_positive_and_negative_roles_split_one_balance(self, session):
+        fy, src = _year(session)
+        _row(session, fy, src, "19001", "پیمانکاران جاری", 5_000_000_000_000, 1)
+        _note_map(session, fy, "13", ["19001"])
+        layout = {
+            "sheet": "34",
+            "current_col": 11,
+            "prior_col": -1,
+            "leaves": [
+                {
+                    "row": 10,
+                    "label": "پیمانکاران جاری",
+                    "cols": {"4": "positive", "5": "negative"},
+                }
+            ],
+        }
+        res = build_note_table(session, fy.id, "13", layout, sign=1)
+        assert res.cells[(10, 4)] == 5_000_000  # positive -> receivable column
+        assert res.cells[(10, 5)] == 0
+
+    def test_negative_balance_lands_in_the_payable_column(self, session):
+        fy, src = _year(session)
+        _row(session, fy, src, "19001", "پیمانکاران جاری", -5_000_000_000_000, 1)
+        _note_map(session, fy, "13", ["19001"])
+        layout = {
+            "sheet": "34",
+            "current_col": 11,
+            "prior_col": -1,
+            "leaves": [
+                {
+                    "row": 10,
+                    "label": "پیمانکاران جاری",
+                    "cols": {"4": "positive", "5": "negative"},
+                }
+            ],
+        }
+        res = build_note_table(session, fy.id, "13", layout, sign=1)
+        assert res.cells[(10, 4)] == 0
+        assert res.cells[(10, 5)] == -5_000_000
+
+    def test_source_notes_draws_from_several_ledger_notes(self, session):
+        fy, src = _year(session)
+        # The same party code carries a receivable on note 12-1 and nothing on
+        # 19-1; the printed note must still find it.
+        session.add(
+            LedgerBalance(
+                year_id=fy.id,
+                source_document_id=src.id,
+                source_sheet="Source",
+                source_row=1,
+                import_version=1,
+                account_full_code="19001",
+                account_name="حساب 19001",
+                opening=Decimal(0),
+                debit=Decimal(0),
+                credit=Decimal(0),
+                closing=Decimal(7_000_000_000_000),
+                statement_balance=Decimal(7_000_000_000_000),
+                source_note="12-1",
+                source_detail_note="پیمانکاران جاری",
+            )
+        )
+        layout = {
+            "sheet": "34",
+            "current_col": 4,
+            "prior_col": -1,
+            "group_by": "label",
+            "source_notes": ["12-1", "19-1"],
+            "leaves": [{"row": 10, "label": "پیمانکاران جاری"}],
+        }
+        res = build_note_table(session, fy.id, "27-3", layout, sign=1)
+        assert res.cells[(10, 4)] == 7_000_000

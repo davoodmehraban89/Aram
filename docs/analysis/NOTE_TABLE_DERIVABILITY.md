@@ -309,3 +309,64 @@ depreciation. The existing `asset_matrices_1404.json` fixture reproduces 257 of
 the 270 cells it declares; the 378 unbuilt cells are the **entire 1403-block
 columns 45–77** plus the three capital-in-progress buckets (31, 33, 35) — a fixed
 asset register the ledger does not contain.
+
+## Note 27-3 (sheet 34) — the party balances really are in the ledger
+
+This note has had the most tangled history in the project, so the result is worth
+stating carefully.
+
+**The counterparty dimension exists.** Unlike sheets 25/26 (where a `T2_CODE`
+holds several `AccountId`s that net to zero), note 27-3's parties are carried as
+**`T2_CODE` values of the form `2220000000xxxx`** — `…899` شرکت ملی گاز ایران,
+`…841` شرکت گاز استان هرمزگان, `…829` شرکت پالایش گاز بیدبلند, and 38 more. They
+appear on ledger notes `12-1` (receivable) and `19-1` (payable) for both years.
+
+**The presentation rule, and how it was found.** Four candidate rules were scored
+against the 41 printed party rows (82 receivable/payable cells):
+
+| rule | score |
+|---|---|
+| net `12-1 + 19-1`, one signed column | 57 / 82 |
+| gross both sides | 51 / 82 |
+| dominant side only | 56 / 82 |
+| **`12-1` signed; `19-1` only when `12-1` is empty** | **77 / 82** |
+
+The winner is not a guess: it is the rule that fits nearly all the data, and it
+says the workbook prints the receivable note's balance with its sign — a positive
+balance in the «دریافتنی» column, a negative one in «پرداختنی» — falling back to
+the payable note only where the receivable note carries nothing for that party.
+
+**What the engine gained.** Three capabilities, all pack data rather than code
+paths for one note:
+
+* a leaf may set `"cols": {"4": "positive", "5": "negative", …}` so a signed
+  ledger balance lands in the column its sign selects;
+* a layout may set `"source_notes": ["12-1", "19-1"]` so one printed note draws
+  from several ledger notes, and the mapped-account filter is skipped for such
+  notes (their keys are counterparty codes, not mapped accounts);
+* a leaf may set `"prefer_note": "12-1"` so the workbook's single-note
+  presentation is reproduced instead of summing both notes.
+
+**The honest scoreboard.** The layout emits 164 cells and the ledger reproduces
+**154 of them (94 %)**. The ten that disagree:
+
+| cell | ledger | printed | cause |
+|---|---|---|---|
+| R10 C5/C7 | −19,233,198 | −720,800,623 | national-gas balance is split across notes; the printed line takes a different slice |
+| R24 C4/C6 | 91,479 | 91,471 | 8-unit difference in the Tehran provincial balance |
+| R26 C5/C7 | −12,106 | −12,262 | 156-unit difference (Fars) |
+| R33 C4/C6 | 3,055 | 1,982 | Markazi: ledger carries both notes, print shows one |
+| R46 C5/C7 | −343 | −344 | 1-unit rounding (Golestan) |
+
+**And it adds no coverage.** All 164 derived cells already sit inside the 262-cell
+Q6 fixture, which its own `_comment` labels `TEST/DEMO only` and which transcribes
+the workbook rather than deriving from it. So this work does **not** move the
+matrix: previously those cells were "matched" by transcription; now 154 of them
+are *independently reproduced from the ledger*, which is a stronger statement
+about the same cells, not a larger one.
+
+Making the derived value take precedence over the fixture was tried and
+**reverted**: it drops the headline from 1009 to 999, because the fixture fills 98
+cells the ledger path does not (totals across cols 6–9 and the prior-year block
+16–21). Claiming the derived path whilst discarding those cells would be a
+net loss dressed as a gain.

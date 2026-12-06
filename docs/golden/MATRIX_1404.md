@@ -86,6 +86,21 @@
 | 39 | 1 | X/M/L | 134 | 180 | 0 | 0 | 0.0 | 0.0 |
 | 36-37 | budget | B | 501 | 602 | 0 | 0 | 0.0 | 0.0 |
 
+### How the two match columns differ
+
+`Matched الف` counts only cells in columns the headline keeps, so a sheet
+whose matching cells sit in a raw-rial duplicate column reports 0 there even
+when it builds them. `Matched ب` counts every non-#REF! cell and is the
+honest read on what a note table reproduces.
+
+The classification is coarse: a column is dropped from (الف) when any cell
+in it is rial-scale. On this workbook 70 columns carry both scales (1,703
+cells) - sheet 28 (note 20, tax payable) is one, where the roll-forward rows
+7-11 print in million rial but rows 20-21 beneath them print in rial in the
+same column. The headline denominator is not changed: narrowing the drop
+rule to a per-cell test would add 779 cells, which would be moving the
+target rather than hitting it.
+
 ## Status counts (statement cells)
 
 - MATCH: 28
@@ -103,19 +118,3 @@ the row's own note. Cells the file cannot supply stay unmatched — no tolerance
 no interpolation: ROUND/SIGN_ONLY are classified, not passed, and a note whose
 presentation split (cost nature, period movement, ageing bucket, per-counterparty
 group view) is absent is reported as such in docs/analysis/NOTE_TABLE_DERIVABILITY.md.
-
-### How the two match columns differ
-
-`Matched الف` counts only cells in columns the headline keeps, so a sheet whose
-matching cells sit in a raw-rial duplicate column reports `0` there even when it
-builds them. `Matched ب` counts every non-`#REF!` cell and is the honest read on
-what a note table reproduces.
-
-The classification itself is coarse: a column is dropped from (الف) when **any**
-cell in it is rial-scale. On this workbook 70 columns carry both a rial-scale
-value and million-rial values, affecting 1,703 cells — sheet 28 (`20`, tax
-payable) is one, where the roll-forward rows 7–11 print in million rial but rows
-20–21 beneath them print in rial in the same column. The headline denominator is
-**not** changed here: narrowing the drop rule to a per-cell test would add 779
-cells and would be moving the target, not hitting it. The per-sheet table now
-shows both counts so the difference is visible rather than hidden.
