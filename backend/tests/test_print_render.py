@@ -139,13 +139,6 @@ def test_word_render_rejects_payload_without_sections():
         render_word({"statements": [], "notes": []})
 
 
-def _api_login(client) -> dict[str, str]:
-    from tests.conftest import make_user
-
-    token = make_user(client, "prep", "preparer")
-    return {"Authorization": f"Bearer {token}"}
-
-
 def test_export_endpoint_serves_word_docx(api_client):
     """The product route serves .docx (Q8/D1-01) with the correct media type."""
     override = api_client.app.dependency_overrides[get_session]
@@ -156,7 +149,8 @@ def test_export_endpoint_serves_word_docx(api_client):
         session.commit()
     finally:
         generator.close()
-    headers = _api_login(api_client)
+    # api_client is already logged in as the bootstrapped admin
+    headers: dict[str, str] = {}
     resp = api_client.get(f"/api/v1/years/{year_id}/statements/export?format=docx", headers=headers)
     assert resp.status_code == 200, resp.text
     assert resp.headers["content-type"].startswith(
@@ -200,7 +194,8 @@ def test_export_endpoint_serves_print_workbook(api_client):
         session.commit()
     finally:
         generator.close()
-    headers = _api_login(api_client)
+    # api_client is already logged in as the bootstrapped admin
+    headers: dict[str, str] = {}
     resp = api_client.get(
         f"/api/v1/years/{year_id}/statements/export?format=xlsx-print", headers=headers
     )
@@ -217,6 +212,7 @@ def test_export_endpoint_rejects_unknown_format(api_client):
         session.commit()
     finally:
         generator.close()
-    headers = _api_login(api_client)
+    # api_client is already logged in as the bootstrapped admin
+    headers: dict[str, str] = {}
     resp = api_client.get(f"/api/v1/years/{year_id}/statements/export?format=pdf", headers=headers)
     assert resp.status_code == 422
