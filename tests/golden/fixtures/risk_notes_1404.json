@@ -1,0 +1,300 @@
+{
+  "_comment": "Golden/demo financial-risk notes (Q7): 25-5 liquidity maturity (sheet 32 R10-13), 26 currency exposure (sheet 32 R20-23), 25-4 credit risk receivables (sheet 31 R14-49). provenance=official_workbook_fixture TEST/DEMO only. Liquidity row total = sum(buckets); grand total = sum(rows). Cross-checks to BS payables/receivables.",
+  "provenance": "official_workbook_fixture",
+  "year": 1404,
+  "liquidity": {
+    "sheet": "32",
+    "note": "25-5",
+    "rows": [
+      {
+        "row": 10,
+        "label": "پرداختنی‌های تجاری",
+        "buckets": [
+          0,
+          0,
+          98422378,
+          630414220,
+          0
+        ],
+        "total_mr": 728836598
+      },
+      {
+        "row": 11,
+        "label": "سایر پرداختنی‌ها",
+        "buckets": [
+          0,
+          0,
+          46819598,
+          0,
+          0
+        ],
+        "total_mr": 46819598
+      },
+      {
+        "row": 12,
+        "label": "مالیات پرداختنی",
+        "buckets": [
+          8833412,
+          0,
+          0,
+          0,
+          0
+        ],
+        "total_mr": 8833412
+      }
+    ],
+    "total": {
+      "row": 13,
+      "buckets": [
+        8833412,
+        0,
+        145241976,
+        630414220,
+        0
+      ],
+      "total_mr": 784489608
+    }
+  },
+  "currency": {
+    "sheet": "32",
+    "note": "26",
+    "rows": [
+      {
+        "row": 20,
+        "label": "موجودی نقد",
+        "eur": 14696.11,
+        "usd": 302
+      },
+      {
+        "row": 21,
+        "label": "جمع دارایی‌های پولی ارزی",
+        "eur": 14696.11,
+        "usd": 302
+      },
+      {
+        "row": 22,
+        "label": "معادل ریالی دارایی‌ها پولی ارزی در تاریخ 1404/12/29 (میلیون ریال)",
+        "eur": 23159,
+        "usd": 413
+      },
+      {
+        "row": 23,
+        "label": "معادل ریالی خالص دارایی‌های پولی ارزی در تاریخ 1403/12/30 (میلیون ریال)",
+        "eur": 10558,
+        "usd": 207
+      }
+    ]
+  },
+  "credit_risk": {
+    "sheet": "31",
+    "note": "25-4",
+    "rows": [
+      {
+        "row": 14,
+        "code": "22200000000803",
+        "name": "شركت گازاستان تهران",
+        "total_mr": 91471,
+        "past_due_mr": 91471,
+        "impairment_mr": 0
+      },
+      {
+        "row": 15,
+        "code": "22200000000802",
+        "name": "شركت گازاستان اصفهان",
+        "total_mr": 36119,
+        "past_due_mr": 36119,
+        "impairment_mr": 0
+      },
+      {
+        "row": 16,
+        "code": "22200000000830",
+        "name": "مجتمع گاز پارس جنوبي",
+        "total_mr": 33190,
+        "past_due_mr": 33190,
+        "impairment_mr": 0
+      },
+      {
+        "row": 17,
+        "code": "22200000000841",
+        "name": "شركت گاز استان هرمزگان",
+        "total_mr": 20654,
+        "past_due_mr": 20654,
+        "impairment_mr": 0
+      },
+      {
+        "row": 18,
+        "code": "22200000000839",
+        "name": "شركت گاز استان بوشهر",
+        "total_mr": 17592,
+        "past_due_mr": 17592,
+        "impairment_mr": 0
+      },
+      {
+        "row": 19,
+        "code": "22200000000832",
+        "name": "شركت پالايش گاز پارسيان",
+        "total_mr": 11646,
+        "past_due_mr": 11646,
+        "impairment_mr": 0
+      },
+      {
+        "row": 20,
+        "code": "22200000000804",
+        "name": "شركت گازاستان خراسان رضوي",
+        "total_mr": 6805,
+        "past_due_mr": 6805,
+        "impairment_mr": 0
+      },
+      {
+        "row": 21,
+        "code": "22200000000831",
+        "name": "شركت پالايش گاز ايلام",
+        "total_mr": 8730,
+        "past_due_mr": 8730,
+        "impairment_mr": 0
+      },
+      {
+        "row": 22,
+        "code": "22200000000817",
+        "name": "شركت گازاستان سمنان",
+        "total_mr": 8386,
+        "past_due_mr": 8386,
+        "impairment_mr": 0
+      },
+      {
+        "row": 23,
+        "code": "22200000000809",
+        "name": "شركت گاز استان مازندران",
+        "total_mr": 11785,
+        "past_due_mr": 11785,
+        "impairment_mr": 0
+      },
+      {
+        "row": 24,
+        "code": "22200000000815",
+        "name": "شركت گازاستان قم",
+        "total_mr": 7018,
+        "past_due_mr": 7018,
+        "impairment_mr": 0
+      },
+      {
+        "row": 25,
+        "code": "22200000000819",
+        "name": "شركت گازاستان زنجان",
+        "total_mr": 7007,
+        "past_due_mr": 7007,
+        "impairment_mr": 0
+      },
+      {
+        "row": 26,
+        "code": "22200000000820",
+        "name": "شركت گازاستان كردستان",
+        "total_mr": 5451,
+        "past_due_mr": 5451,
+        "impairment_mr": 0
+      },
+      {
+        "row": 27,
+        "code": "22200000000838",
+        "name": "شركت گازاستان خراسان جنوبي",
+        "total_mr": 5041,
+        "past_due_mr": 5041,
+        "impairment_mr": 0
+      },
+      {
+        "row": 28,
+        "code": "22200000000810",
+        "name": "شركت گازاستان گيلان",
+        "total_mr": 3522,
+        "past_due_mr": 3522,
+        "impairment_mr": 0
+      },
+      {
+        "row": 29,
+        "code": "22200000000813",
+        "name": "شركت گازاستان چهارمحال و بختياري",
+        "total_mr": 3468,
+        "past_due_mr": 3468,
+        "impairment_mr": 0
+      },
+      {
+        "row": 30,
+        "code": "22200000000818",
+        "name": "شركت گازاستان قزوين",
+        "total_mr": 2383,
+        "past_due_mr": 2383,
+        "impairment_mr": 0
+      },
+      {
+        "row": 31,
+        "code": "22200000000840",
+        "name": "شركت گازاستان سيستان وبلوچستان",
+        "total_mr": 1910,
+        "past_due_mr": 1910,
+        "impairment_mr": 0
+      },
+      {
+        "row": 32,
+        "code": "22200000000812",
+        "name": "شركت گاز استان مركزي",
+        "total_mr": 1982,
+        "past_due_mr": 1982,
+        "impairment_mr": 0
+      },
+      {
+        "row": 33,
+        "code": "22200000000808",
+        "name": "شركت گازاستان آذربايجان شرقي",
+        "total_mr": 1161,
+        "past_due_mr": 1161,
+        "impairment_mr": 0
+      },
+      {
+        "row": 34,
+        "code": "22200000000821",
+        "name": "شركت گازاستان لرستان",
+        "total_mr": 1064,
+        "past_due_mr": 1064,
+        "impairment_mr": 0
+      },
+      {
+        "row": 35,
+        "code": "22200000000835",
+        "name": "شركت گازاستان ايلام",
+        "total_mr": 991,
+        "past_due_mr": 991,
+        "impairment_mr": 0
+      },
+      {
+        "row": 36,
+        "code": "22200000000823",
+        "name": "شركت گازاستان اردبيل",
+        "total_mr": 525,
+        "past_due_mr": 525,
+        "impairment_mr": 0
+      },
+      {
+        "row": 37,
+        "code": "22464674571970",
+        "name": "شركت مهندسي هيربد نيرو",
+        "total_mr": 1162056,
+        "past_due_mr": 1162056,
+        "impairment_mr": 0
+      },
+      {
+        "row": 38,
+        "code": "",
+        "name": "سایر مشتریان",
+        "total_mr": 120714,
+        "past_due_mr": 120714,
+        "impairment_mr": 0
+      }
+    ],
+    "total": {
+      "row": 49,
+      "total_mr": 1570671,
+      "past_due_mr": 1570671,
+      "impairment_mr": 0
+    }
+  }
+}
