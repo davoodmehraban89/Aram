@@ -210,3 +210,41 @@ rather than papered over with a special case.
 
 Sheet 12 goes from 0 matched cells to 66, moving the 1404 headline from
 **943/3485 (الف) · 966/5357 (ب)** to **1009/3485 · 1032/5357**.
+
+## Note 10-10 (sheet 16) — needs a project dimension the ledger does not carry
+
+Sheet 16 lists «صورت ریز پروژه‌های طرح بهینه‌سازی تاسیسات» as 10 column pairs:
+completion percentage and accumulated expenditure for each of 1404/1403/1402/
+1401/1400, with a project number per line (32,418,012; 32,419,202; …) and a
+per-region breakdown.
+
+The source ledger has 27 columns: `یادداشت کل`, `شرح کل`, `یادداشت جزء`,
+`جاری/سرمایه‌ای`, `حساب`, `نوع`, `year`, `kol`, `KOL_NAME`, `AccountId`,
+`ACCOUNT_NAME`, `T1…T4` code/name, `OPENING`, `Debit`, `Credit`,
+`PERIODTURNOVER`, `CLOSING`, `طبقه‌بندی`, `مانده صورت مالی`. **None of them is a
+project number.** Checking directly: `T4_CODE` holds 63 distinct values, all of
+them account codes (`4301`, `4302`, `440301`, …), and `32418012` — the first
+project number printed on the sheet — appears nowhere in the ledger.
+
+The 233 rial-scale cells on this sheet are therefore owner input: the project
+register (project id → region → cost centre → completion %) is a workbook the
+general ledger does not include. No layout was attempted.
+
+## Reporting artefact: rial-duplicate classification is column-wide
+
+`rial_columns()` drops a column from headline (الف) when **any** cell in it is
+rial-scale. That is sound for the sheets it was designed for, where a printed
+million-rial column sits beside its raw-rial companion, but it over-reaches on
+this workbook: 70 columns hold both scales, 1,703 cells in total.
+
+Sheet 28 is the clean example. Rows 7–11 (the tax roll-forward) print million
+rial in columns 11 and 13; rows 20–21 of the *same* columns print rial
+(`121,229,170,094`). The roll-forward fixture reproduces all 10 of its cells
+exactly, yet the per-sheet table showed `0` because the column had been dropped
+from (الف).
+
+The table now reports both `Matched الف` and `Matched ب`. The headline denominator
+is deliberately left alone: re-cutting the drop rule to a per-cell test would add
+779 cells to (الف) and would be changing the goalposts rather than meeting them.
+The honest reading is that the current per-sheet `%` column understates several
+sheets (28 shows 0.0 % الف against 3.9 % ب; 34 shows 41.7 % ب against 89.4 % الف).

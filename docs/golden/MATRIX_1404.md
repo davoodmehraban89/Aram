@@ -15,7 +15,7 @@
 ## Statement cells (current period)
 
 | Statement | Note (printed) | Source | Built (M) | Official (M) | Status | Cell |
-|---|---|---|---|---|---|---|
+|---|---|---|---|---|---|---|---|---|
 | BS | 10 (10) | L/M | 673740637 | 673740637 | MATCH | وضعيت مالي!R10C6 |
 | BS | 11 (11) | L | 242194 | 242194 | MATCH | وضعيت مالي!R11C6 |
 | BS | 12-2 (12) | L | 8310168 | 8310168 | MATCH | وضعيت مالي!R12C6 |
@@ -51,40 +51,40 @@
 > matched only when the built value equals the printed one exactly; (الف) drops
 > raw-rial duplicate columns.
 
-| Sheet | Note | Source | Visible MR (الف) | All (ب) | Matched | % |
-|---|---|---|---|---|---|---|
-| 6 | 1 | X/M/L | 16 | 16 | 12 | 75.0 |
-| 7 | 2 | X | 2 | 2 | 0 | 0.0 |
-| 9 | 3 | X/M | 2 | 2 | 0 | 0.0 |
-| 10 | 5 | L/M | 28 | 69 | 0 | 0.0 |
-| 11 | 5-1 | ? | 121 | 212 | 0 | 0.0 |
-| 12 | 6 | L | 142 | 155 | 66 | 46.5 |
-| 13 | 7 | L | 116 | 135 | 0 | 0.0 |
-| 14 | 10 | L/M | 332 | 648 | 251 | 75.6 |
-| 15 | 10-1 | L | 0 | 5 | 0 | 0.0 |
-| 16 | 10-10 | L/M | 692 | 1030 | 0 | 0.0 |
-| 17 | 10-11 | L/X | 56 | 103 | 6 | 10.7 |
-| 18 | 10-13 | L | 43 | 57 | 28 | 65.1 |
-| 19 | 11 | L | 50 | 73 | 36 | 72.0 |
-| 20 | 12 | L | 126 | 171 | 17 | 13.5 |
-| 21 | 12-1 | L | 15 | 15 | 12 | 80.0 |
-| 22 | 13 | L | 52 | 101 | 39 | 75.0 |
-| 23 | 15 | L | 10 | 19 | 6 | 60.0 |
-| 24 | 18 | L | 37 | 61 | 19 | 51.4 |
-| 25 | 18-1 | L | 56 | 79 | 0 | 0.0 |
-| 26 | 18-1 | L | 77 | 126 | 0 | 0.0 |
-| 27 | 18-2 | L | 62 | 96 | 24 | 38.7 |
-| 28 | 20 | L/D/M | 74 | 254 | 0 | 0.0 |
-| 29 | 21 | L/M | 93 | 136 | 19 | 20.4 |
-| 30 | 23 | D | 51 | 52 | 0 | 0.0 |
-| 31 | 25-4 | L/M | 119 | 144 | 77 | 64.7 |
-| 32 | 25-5 | D/M | 35 | 35 | 32 | 91.4 |
-| 33 | 27 | L/M | 87 | 87 | 46 | 52.9 |
-| 34 | 27-3 | L/M | 293 | 629 | 262 | 89.4 |
-| 35 | 28 | M | 34 | 34 | 29 | 85.3 |
-| 38 | budget | B | 1 | 1 | 0 | 0.0 |
-| 39 | 1 | X/M/L | 134 | 180 | 0 | 0.0 |
-| 36-37 | budget | B | 501 | 602 | 0 | 0.0 |
+| Sheet | Note | Source | Visible MR (الف) | All (ب) | Matched الف | Matched ب | % الف | % ب |
+|---|---|---|---|---|---|---|---|---|
+| 6 | 1 | X/M/L | 16 | 16 | 12 | 12 | 75.0 | 75.0 |
+| 7 | 2 | X | 2 | 2 | 0 | 0 | 0.0 | 0.0 |
+| 9 | 3 | X/M | 2 | 2 | 0 | 0 | 0.0 | 0.0 |
+| 10 | 5 | L/M | 28 | 69 | 0 | 0 | 0.0 | 0.0 |
+| 11 | 5-1 | ? | 121 | 212 | 0 | 0 | 0.0 | 0.0 |
+| 12 | 6 | L | 142 | 155 | 66 | 66 | 46.5 | 42.6 |
+| 13 | 7 | L | 116 | 135 | 0 | 0 | 0.0 | 0.0 |
+| 14 | 10 | L/M | 332 | 648 | 251 | 257 | 75.6 | 39.7 |
+| 15 | 10-1 | L | 0 | 5 | 0 | 0 | 0.0 | 0.0 |
+| 16 | 10-10 | L/M | 692 | 1030 | 0 | 0 | 0.0 | 0.0 |
+| 17 | 10-11 | L/X | 56 | 103 | 6 | 6 | 10.7 | 5.8 |
+| 18 | 10-13 | L | 43 | 57 | 28 | 28 | 65.1 | 49.1 |
+| 19 | 11 | L | 50 | 73 | 36 | 36 | 72.0 | 49.3 |
+| 20 | 12 | L | 126 | 171 | 17 | 17 | 13.5 | 9.9 |
+| 21 | 12-1 | L | 15 | 15 | 12 | 12 | 80.0 | 80.0 |
+| 22 | 13 | L | 52 | 101 | 39 | 46 | 75.0 | 45.5 |
+| 23 | 15 | L | 10 | 19 | 6 | 6 | 60.0 | 31.6 |
+| 24 | 18 | L | 37 | 61 | 19 | 19 | 51.4 | 31.1 |
+| 25 | 18-1 | L | 56 | 79 | 0 | 0 | 0.0 | 0.0 |
+| 26 | 18-1 | L | 77 | 126 | 0 | 0 | 0.0 | 0.0 |
+| 27 | 18-2 | L | 62 | 96 | 24 | 24 | 38.7 | 25.0 |
+| 28 | 20 | L/D/M | 74 | 254 | 0 | 10 | 0.0 | 3.9 |
+| 29 | 21 | L/M | 93 | 136 | 19 | 19 | 20.4 | 14.0 |
+| 30 | 23 | D | 51 | 52 | 0 | 0 | 0.0 | 0.0 |
+| 31 | 25-4 | L/M | 119 | 144 | 77 | 77 | 64.7 | 53.5 |
+| 32 | 25-5 | D/M | 35 | 35 | 32 | 32 | 91.4 | 91.4 |
+| 33 | 27 | L/M | 87 | 87 | 46 | 46 | 52.9 | 52.9 |
+| 34 | 27-3 | L/M | 293 | 629 | 262 | 262 | 89.4 | 41.7 |
+| 35 | 28 | M | 34 | 34 | 29 | 29 | 85.3 | 85.3 |
+| 38 | budget | B | 1 | 1 | 0 | 0 | 0.0 | 0.0 |
+| 39 | 1 | X/M/L | 134 | 180 | 0 | 0 | 0.0 | 0.0 |
+| 36-37 | budget | B | 501 | 602 | 0 | 0 | 0.0 | 0.0 |
 
 ## Status counts (statement cells)
 
@@ -103,3 +103,19 @@ the row's own note. Cells the file cannot supply stay unmatched — no tolerance
 no interpolation: ROUND/SIGN_ONLY are classified, not passed, and a note whose
 presentation split (cost nature, period movement, ageing bucket, per-counterparty
 group view) is absent is reported as such in docs/analysis/NOTE_TABLE_DERIVABILITY.md.
+
+### How the two match columns differ
+
+`Matched الف` counts only cells in columns the headline keeps, so a sheet whose
+matching cells sit in a raw-rial duplicate column reports `0` there even when it
+builds them. `Matched ب` counts every non-`#REF!` cell and is the honest read on
+what a note table reproduces.
+
+The classification itself is coarse: a column is dropped from (الف) when **any**
+cell in it is rial-scale. On this workbook 70 columns carry both a rial-scale
+value and million-rial values, affecting 1,703 cells — sheet 28 (`20`, tax
+payable) is one, where the roll-forward rows 7–11 print in million rial but rows
+20–21 beneath them print in rial in the same column. The headline denominator is
+**not** changed here: narrowing the drop rule to a per-cell test would add 779
+cells and would be moving the target, not hitting it. The per-sheet table now
+shows both counts so the difference is visible rather than hidden.
