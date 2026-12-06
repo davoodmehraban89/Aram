@@ -62,7 +62,7 @@ class Connector:
     connector_id: str
     version: str
     company_label: str
-    account_key_prefix: str
+    account_tag_prefix: str
     notes: tuple[ConnectorNote, ...]
     internal_to_printed: dict[str, str]
     statements: tuple[dict[str, Any], ...]
@@ -100,7 +100,7 @@ def parse_connector(data: dict[str, Any]) -> Connector:
     _require(bool(version), "connector: version required")
     company_label = str(data.get("company_label", "")).strip()
     _require(bool(company_label), "connector: company_label required")
-    account_key_prefix = str(data.get("account_key_prefix", "")).strip()
+    account_tag_prefix = str(data.get("account_tag_prefix", "")).strip()
 
     raw_notes = data.get("notes")
     _require(
@@ -227,7 +227,7 @@ def parse_connector(data: dict[str, Any]) -> Connector:
         connector_id=connector_id,
         version=version,
         company_label=company_label,
-        account_key_prefix=account_key_prefix,
+        account_tag_prefix=account_tag_prefix,
         notes=tuple(notes),
         internal_to_printed=internal_to_printed,
         statements=tuple(statements),

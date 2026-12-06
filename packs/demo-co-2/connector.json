@@ -3,7 +3,7 @@
   "connector_id": "demo-co-2",
   "version": "1.0.0",
   "company_label": "شرکت نمونه دوم (غیرواقعی؛ فقط برای آزمون)",
-  "account_key_prefix": "AR2-",
+  "account_tag_prefix": "AR2-",
   "notes": [
     {
       "external_id": "AR2-REV",
