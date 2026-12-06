@@ -137,6 +137,8 @@ export interface AnalysisView {
     section_totals?: Record<string, number>
     lines?: { label: string; note: string; section: string; amount_mr: number }[]
     rows?: { label: string; balances: Record<string, number>; total: number }[]
+    provenance?: string
+    [key: string]: unknown
   }
 }
 

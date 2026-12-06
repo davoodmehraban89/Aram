@@ -173,3 +173,15 @@ Entries before 2026-12-04 (Phase 1B through booklet-2 C0) are in [`PROJECT_LOG_p
 - **Evidence:** `test_print_render.py` **20 tests** (was 11) — shaping, embedded font (`FontFile2`), `%PDF`/`%%EOF` validity, multi-page pagination, wrapping, rows without values, loud failure without the font, and the HTTP route with media type. `print_render.py` **98%**. Full backend **797 passed, cov 92%** (domain 98%); frontend **108 passed**, branches 88.49%, lint/tsc/build OK; ruff + mypy Success (54 files).
 - **Matrix:** unchanged (الف) 895/3485 = 25.68%, (ب) 918/5357 = 17.14%, 28/28.
 - Next: remaining F1 note panels, then P7–P9.
+
+## 2026-12-06 — Q8 part 4: owner-gated note panels behind an explicit demo window (F1-02)
+
+- Actor: Arena agent (B1 + T1), session `arena/094f314c-aram`. Base: live default `6b52026` (PR #157, Q8 part 3). Protected trees unchanged; tag `v1.0.0` untouched.
+- **Scope:** the six notes whose inputs exist only in the official workbook (classification **O** in `UNDERIVABLE_CELLS.md` — roll-forward, asset matrix, related-party, risk, disclosure, PPE sub-notes) are now viewable from the product **without** pretending they are real-document figures.
+- **Mechanism:** `services/analysis_view.py` gains `OwnerGatedInputs(provenance, …)`; `_owner_gated_view` runs the Q5–Q7 service and returns the key figures + identity verdict. A **non-demo provenance is refused** with `AnalysisViewError` (owner approval is ADR-043, never a fixture); absent inputs stay `available: false` with a reason.
+- **API:** `GET /years/{id}/analysis?keys=…&demo=true` loads the shipped TEST/DEMO fixtures; without `demo` the honest empty state is returned. Every owner-gated payload carries its `provenance`.
+- **UI:** `AnalysisPanel` gains a «نمای نمایشی یادداشت‌های مالک» toggle with a TEST/DEMO warning, per-note key figures, and an explicit «این اعداد مبنای سند رسمی نیستند» banner.
+- **Two defects found and fixed while testing:** `getattr(inputs, unknown_key)` raised `AttributeError` (now `AnalysisViewError`), and the demo loader read the risk fixture as a list instead of `{rows: […]}`.
+- **Evidence:** `test_analysis_view.py` **24 tests** (was 12): every owner-gated key, provenance refusal, unknown-key guard, present-input-but-absent-block, and both HTTP modes (demo supplies labelled fixtures reproducing the measured totals; default fabricates nothing). Full backend **809 passed, cov 92%**; frontend **110 passed**, branches **86.99%** ≥ 85%, lint/tsc/build OK; ruff + mypy Success (54 files).
+- **Matrix:** unchanged (الف) 895/3485 = 25.68%, (ب) 918/5357 = 17.14%, 28/28 — no figure claimed twice, none invented.
+- Next: P7–P9 (connector + second company, Windows packaging, two-company shadow run).

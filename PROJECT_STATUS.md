@@ -300,3 +300,13 @@ The implementation author does **not** merge or tag (§19 / booklet 2 §16). Tag
 - Backend **797 passed cov 92%** (domain 98%, print_render 98%); frontend **108 passed**,
   branches 88.49%. Matrix unchanged: 895/3485, 918/5357, 28/28.
 - Next: remaining F1 note panels, then P7–P9.
+
+## Q8 part 4 (this PR) — owner-gated note panels with an explicit demo window
+
+- Six owner-gated notes (roll-forward, asset matrix, related-party, risk, disclosure, PPE sub-notes)
+  are viewable in the product **only** through `demo=true`, which loads the shipped TEST/DEMO
+  fixtures and labels every payload with its provenance; a non-demo provenance is refused.
+- Without `demo` the API returns the honest empty state — never a fabricated note.
+- Backend **809 passed cov 92%**; frontend **110 passed** branches 86.99%. Matrix unchanged.
+- **Q8 complete** (UI + print: Word, print-Excel, PDF, bundled Vazirmatn, analysed statements,
+  owner-gated panels). Next: **P7–P9**.
