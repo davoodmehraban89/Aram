@@ -93,6 +93,12 @@ def assemble_cashflow(
     """
     totals = {s: 0 for s in SECTIONS}
     for line in lines:
+        # An unknown section is a structural defect, never a silent KeyError or a
+        # dropped line (missing is not zero — §8 rule 13).
+        if line.section not in totals:
+            raise CashflowError(
+                f"cash-flow line {line.label!r}: section {line.section!r} not in {list(SECTIONS)}"
+            )
         totals[line.section] += line.amount_mr
     net_change = totals["operating"] + totals["investing"] + totals["financing"]
     closing = net_change + fx_effect + opening_cash

@@ -148,3 +148,15 @@ Entries before 2026-12-04 (Phase 1B through booklet-2 C0) are in [`PROJECT_LOG_p
 - **Evidence:** `test_print_render.py` 11 tests (font presence/TTF magic, structure numbering, dangling/empty rejection, valid RTL docx, loud failure without font, letterhead/RTL/font workbook, and the two HTTP routes). `print_render.py` 97% and `statement_export.py` 97% line+branch coverage. Frontend `vitest` **100 passed**, `tsc --noEmit` clean, `vite build` OK. Full backend **775 passed, cov 91%**; ruff clean; mypy domain+services Success (53 files).
 - **Matrix:** unchanged at **(الف) 895/3485 = 25.68%**, **(ب) 918/5357 = 17.14%**, statement 28/28 — Q8 is presentation-only (no new note cells claimed; no figure derived twice).
 - Next: Q8 part 2 (F1-01…06 UI surface + PDF renderer), then P7–P9.
+
+## 2026-12-06 — Q8 part 2: analysed statements in the product path (F1-02)
+
+- Actor: Arena agent (B1 + T1), session `arena/094f314c-aram`. Base: live default `7ecd826` (PR #155, Q8 part 1). Protected trees unchanged; tag `v1.0.0` untouched.
+- **Problem closed:** the Q4–Q7 engines (cash flow, equity roll-forward, asset matrices, roll-forwards, related-party, risk, disclosure, PPE sub-notes) were reachable only from the golden tools — `RENDERED_STATEMENTS` persisted BS/IS and the product UI showed nothing else.
+- **New service:** `services/analysis_view.py` — `build_analysis_views(...)` runs the documented engines and returns `AnalysisView(key, available, reason, identity_ok, payload)`. Nothing is fabricated: absent owner input yields `available=False` with a reason and `identity_ok=None` (not a false pass). Read-only: no statement is written, no year mutated; unknown keys raise.
+- **API:** `GET /years/{id}/analysis?keys=cashflow,equity` — one entry per requested analysis, 422 on unknown keys.
+- **UI:** `AnalysisPanel` section (labelled «صورت‌های تحلیلی») with identity verdicts and the documented-inputs reason; wired into `App`.
+- **Domain defect found and fixed:** `assemble_cashflow` raised a bare `KeyError` for a line whose section was not operating/investing/financing. It now raises `CashflowError` naming the section (missing is not zero); regression test added.
+- **Evidence:** `test_analysis_view.py` 11 tests (service + both HTTP routes), `test_cashflow.py` +1 regression. `analysis_view.py` 98% coverage. Full backend **788 passed, cov 92%**; domain **98%**; ruff + mypy domain/services Success (54 files). Frontend **103 passed** (18 files), `tsc --noEmit` clean, `vite build` OK.
+- **Matrix:** unchanged (الف) 895/3485 = 25.68%, (ب) 918/5357 = 17.14%, 28/28 — Q8 part 2 is presentation + wiring; no new note cells claimed.
+- Next: Q8 part 3 (PDF renderer, remaining F1 surface: notes/movements/asset/related-party/risk/disclosure sub-note panels), then P7–P9.

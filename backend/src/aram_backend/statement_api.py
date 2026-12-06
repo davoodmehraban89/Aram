@@ -31,6 +31,7 @@ from aram_backend.models import (
     User,
     UserRole,
 )
+from aram_backend.services.analysis_view import AnalysisViewError, build_analysis_views
 from aram_backend.services.approval import ApprovalError, approve_year
 from aram_backend.services.control_context import build_control_context, load_mappings, load_rows
 from aram_backend.services.ledger_import import import_ledger_balances
@@ -333,6 +334,39 @@ def list_statements(year_id: int, session: Session = Depends(get_session)) -> di
             }
         )
     return {"statements": payload, "section_labels_fa": SECTION_LABELS_FA}
+
+
+@router.get("/years/{year_id}/analysis")
+def analysis_views(
+    year_id: int,
+    keys: str = "cashflow,equity",
+    session: Session = Depends(get_session),
+) -> dict:
+    """Analysed statements as a read-only view (F1-02).
+
+    Returns one entry per requested analysis. Without documented owner inputs the
+    engines cannot run, so an entry is reported ``available: false`` with a reason
+    — never as a zero figure (missing is not zero, §8 rule 13).
+    """
+    _year_or_404(session, year_id)
+    requested = tuple(k.strip() for k in keys.split(",") if k.strip())
+    try:
+        views = build_analysis_views(session, year_id, keys=requested)
+    except AnalysisViewError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {
+        "year_id": year_id,
+        "views": [
+            {
+                "key": view.key,
+                "available": view.available,
+                "reason": view.reason,
+                "identity_ok": view.identity_ok,
+                "payload": view.payload,
+            }
+            for view in views
+        ],
+    }
 
 
 @router.get("/years/{year_id}/statements/export")

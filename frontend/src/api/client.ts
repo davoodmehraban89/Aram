@@ -1,4 +1,5 @@
 import type {
+  AnalysisResult,
   ApproveResult,
   BuildResult,
   CompanyResult,
@@ -109,6 +110,9 @@ export const api = {
   buildStatements: (yearId: number) => request<BuildResult>(`/years/${yearId}/statements/build`, { method: 'POST' }),
 
   listStatements: (yearId: number) => request<StatementsResult>(`/years/${yearId}/statements`),
+
+  analysis: (yearId: number, keys?: string) =>
+    request<AnalysisResult>(`/years/${yearId}/analysis${keys ? `?keys=${encodeURIComponent(keys)}` : ''}`),
 
   drillDown: (lineId: number) => request<DrillDownResult>(`/statement-lines/${lineId}/drilldown`),
 
