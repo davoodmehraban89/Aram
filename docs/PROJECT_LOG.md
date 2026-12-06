@@ -109,3 +109,12 @@ Entries before 2026-12-04 (Phase 1B through booklet-2 C0) are in [`PROJECT_LOG_p
 - **Measurement:** **350/350 cells MATCH**; per-party net exact (0 mismatches); net grand totals reconcile with documented residuals nr +1 / np +1. Transferred assets total 159,859,431 == CF note 24; services 231,338,520.
 - **Matrix 1404 before/after (Q6):** headline **(الف) 403→711/3485 = 20.4%**, **(ب) 426→734/5357 = 13.7%**; statement 28/28. Injected via `_related_party_note_cells`.
 - **Evidence:** `test_related_party.py` 12 tests; full backend **737 passed, cov 91%** (related_party 100%); ruff + mypy domain/services Success (46 files). Next: Q7 remaining notes/texts → Q8 UI/print → P7–P9 without stopping.
+
+## 2026-12-06 — Q7 part 1: financial-risk notes (25-5 / 25-4 / 26) → 110/110
+
+- Actor: Arena agent (B1 + T1). Base: live default `061e45f` (PR #151, Q6). Protected trees unchanged; tag `v1.0.0` untouched.
+- **New engine:** `domain/risk_notes.py` (MaturityRow/MaturityTable with row-total + grand-total + bucket identities; CreditRiskRow aggregation; check_maturity). `services/risk_notes_build.py` audits every row. `tools/golden_risk_notes.py` (+x).
+- **Fixture (TEST/DEMO):** `risk_notes_1404.json` — liquidity 3 rows (sheet 32 R10-13), credit risk 25 rows (sheet 31 R14-49), currency 4 rows (sheet 32 R20-23). provenance official_workbook_fixture.
+- **Measurement:** **110/110 cells MATCH, liquidity identities PASS**. Liquidity grand total 784,489,608; tax row 8,833,412 == BS note 21; credit total 1,570,671.
+- **Matrix 1404 before/after (Q7 part 1):** headline **(الف) 711→820/3485 = 23.53%**, **(ب) 734→843/5357 = 15.74%**; statement 28/28. Injected via `_risk_note_cells`.
+- **Evidence:** `test_risk_notes.py` 11 tests; full backend **748 passed, cov 91%** (risk_notes 100%); ruff + mypy domain/services Success (48 files). Next: Q7 text-note underivability proof + PPE sub-notes, then Q8 UI/print → P7–P9.

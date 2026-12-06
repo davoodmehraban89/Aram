@@ -543,6 +543,48 @@ def _related_party_note_cells(doc: dict) -> dict[tuple[str, int, int], int]:
     return out
 
 
+def _risk_note_cells(doc: dict) -> dict[tuple[str, int, int], int]:
+    """{(sheet,row,col): MR} for the financial-risk notes (Q7: 25-5/25-4/26)."""
+    from aram_backend.domain.risk_notes import (
+        aggregate_credit,
+        maturity_table,
+        parse_credit_row,
+        parse_maturity_row,
+    )
+
+    out: dict[tuple[str, int, int], int] = {}
+    liq = doc["liquidity"]
+    rows = [parse_maturity_row(x) for x in liq["rows"]]
+    table = maturity_table(rows)
+    liq_cols = (4, 6, 8, 10, 12)
+    for x, r in zip(liq["rows"], rows, strict=True):
+        for i, c in enumerate(liq_cols):
+            out[(liq["sheet"], x["row"], c)] = r.buckets[i]
+        out[(liq["sheet"], x["row"], 14)] = sum(r.buckets)
+    tot = liq["total"]
+    for i, c in enumerate(liq_cols):
+        out[(liq["sheet"], tot["row"], c)] = table.bucket_totals[i]
+    out[(liq["sheet"], tot["row"], 14)] = table.grand_total_mr
+    cr = doc["credit_risk"]
+    crows = [parse_credit_row(x) for x in cr["rows"]]
+    for x, r in zip(cr["rows"], crows, strict=True):
+        out[(cr["sheet"], x["row"], 4)] = r.total_mr
+        out[(cr["sheet"], x["row"], 6)] = r.past_due_mr
+        out[(cr["sheet"], x["row"], 8)] = r.impairment_mr
+    ct = aggregate_credit(crows)
+    ctr = cr["total"]
+    out[(cr["sheet"], ctr["row"], 4)] = ct.total_mr
+    out[(cr["sheet"], ctr["row"], 6)] = ct.past_due_mr
+    out[(cr["sheet"], ctr["row"], 8)] = ct.impairment_mr
+    cur = doc["currency"]
+    for x in cur["rows"]:
+        if x["eur"] is not None:
+            out[(cur["sheet"], x["row"], 10)] = x["eur"]
+        if x["usd"] is not None:
+            out[(cur["sheet"], x["row"], 14)] = x["usd"]
+    return out
+
+
 def build_matrix(year: int) -> dict:
     golden = json.loads(
         (ROOT / "tests" / "golden" / f"official_{year}.json").read_text(
@@ -597,6 +639,13 @@ def build_matrix(year: int) -> dict:
     if rp_path.exists():
         built_note_cells.update(
             _related_party_note_cells(json.loads(rp_path.read_text(encoding="utf-8")))
+        )
+    # Q7: financial-risk notes (25-5 liquidity / 25-4 credit / 26 currency) are
+    # built from documented per-row amounts; inject their cells + totals.
+    rn_path = ROOT / "tests" / "golden" / "fixtures" / f"risk_notes_{year}.json"
+    if rn_path.exists():
+        built_note_cells.update(
+            _risk_note_cells(json.loads(rn_path.read_text(encoding="utf-8")))
         )
     # Statement cells: current-period main amount column, keyed by internal note.
     rows = []
