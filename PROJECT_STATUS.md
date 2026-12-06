@@ -322,3 +322,17 @@ The implementation author does **not** merge or tag (§19 / booklet 2 §16). Tag
   consistent and fully data-described.
 - Backend **834 passed cov 92%** (domain 98%). Matrix unchanged: 895/3485, 918/5357, 28/28.
 - **Priority chain Q1→Q8 + P7–P9 delivered.**
+
+## Q10 (this PR) — note tables the ledger can actually supply
+
+- Found the real join key: the ledger's «یادداشت کل» / «یادداشت جزء» columns, not the printed
+  account codes (the ledger has **no** `21xx` account at all — 396 distinct `8xxx` values).
+- Fixed three measurement defects: note bleeding between 12-1/12-2 (one account feeds both notes),
+  a missing `per_line` rounding policy for worksheets filled cell by cell (note 18-1), and label
+  resolution across the sources' inconsistent whitespace and ambiguous «سایر» prefix.
+- New pack layouts for printed notes **18-1** (sheet 24), **12-1** (20) and **12-2** (21).
+- **Matrix 1404:** **(الف) 895 → 943 / 3485 = 27.06%**, **(ب) 918 → 966 / 5357 = 18.03%**;
+  statement **28/28** unchanged; ROUND / SIGN_ONLY / VALUE_DIFF 0.
+- Backend **841 passed** (note-table build 8 → 15 tests); ruff/format clean; secret gate 0 new.
+- Remaining unmatched note cells are owner-only splits, each with a query recorded in
+  `docs/analysis/NOTE_TABLE_DERIVABILITY.md` — no blanket boundary claimed.

@@ -13,6 +13,8 @@ from __future__ import annotations
 
 from decimal import Decimal
 
+from sqlalchemy import select
+
 from aram_backend.ingestion import register_source_document
 from aram_backend.models import (
     Company,
@@ -217,3 +219,155 @@ class TestPriorYear:
         assert res.cells[(12, 11)] == 4_672_823
         assert res.cells[(12, 13)] == 2_829_255
         assert res.cells[(19, 13)] == 2_829_255
+
+
+class TestPerLineRounding:
+    """``residual: per_line`` — the official column filled one cell at a time.
+
+    Note 18-1 (sheet 24) proves the workbook was filled per cell: it prints
+    58,654,446.996 as 58,654,447 and 1,027,747.255 as 1,027,747, which no
+    residual-preserving policy can reproduce. Its subtotals are not the sum of
+    the printed leaves either — they are the half-up round of the subtotal's own
+    exact figure.
+    """
+
+    def test_leaves_keep_their_own_half_up_round(self, session):
+        fy, src = _year(session)
+        # .996 rounds up, .255 rounds down: a largest_remainder policy would move
+        # one of these to make the pair sum to the rounded total (2,000,000).
+        _row(session, fy, src, "21001", "الف", 58_654_446_996_000, 1)
+        _row(session, fy, src, "21002", "ب", 1_027_747_255_000, 2)
+        _note_map(session, fy, "18-1", ["21001", "21002"])
+        layout = {
+            "sheet": "24",
+            "current_col": 9,
+            "sign": 1,
+            "residual": "per_line",
+            "leaves": [
+                {"row": 10, "label": "الف"},
+                {"row": 21, "label": "ب"},
+            ],
+        }
+        res = build_note_table(session, fy.id, "18-1", layout, sign=1)
+        assert res.cells[(10, 9)] == 58_654_447
+        assert res.cells[(21, 9)] == 1_027_747
+
+    def test_subtotal_rounds_its_own_exact_sum_not_the_printed_leaves(self, session):
+        fy, src = _year(session)
+        # Leaves print 90,386,404 + 3,236,728 + 4,799,247 = 98,422,379, but the
+        # subtotal's own exact sum is 98,422,378.231 → prints 98,422,378.
+        _row(session, fy, src, "21001", "الف", 90_386_404_006_000, 1)
+        _row(session, fy, src, "21002", "ب", 3_236_727_694_000, 2)
+        _row(session, fy, src, "21003", "ج", 4_799_246_531_000, 3)
+        _note_map(session, fy, "18-1", ["21001", "21002", "21003"])
+        layout = {
+            "sheet": "24",
+            "current_col": 9,
+            "residual": "per_line",
+            "leaves": [
+                {"row": 10, "label": "الف"},
+                {"row": 11, "label": "ب"},
+                {"row": 12, "label": "ج"},
+            ],
+            "derived": [{"row": 14, "of": [10, 11, 12]}],
+        }
+        res = build_note_table(session, fy.id, "18-1", layout, sign=1)
+        assert res.cells[(10, 9)] == 90_386_404
+        assert res.cells[(14, 9)] == 98_422_378
+        # The printed leaves genuinely do not add up to the printed subtotal.
+        assert res.cells[(10, 9)] + res.cells[(11, 9)] + res.cells[(12, 9)] == 98_422_379
+
+    def test_default_policy_still_allocates_the_residual(self, session):
+        fy, src = _year(session)
+        _row(session, fy, src, "21001", "الف", 58_654_446_996_000, 1)
+        _row(session, fy, src, "21002", "ب", 1_027_747_255_000, 2)
+        _note_map(session, fy, "18-1", ["21001", "21002"])
+        layout = {
+            "sheet": "24",
+            "current_col": 9,
+            "leaves": [{"row": 10, "label": "الف"}, {"row": 21, "label": "ب"}],
+            "derived": [{"row": 23, "of": [10, 21]}],
+        }
+        res = build_note_table(session, fy.id, "18-1", layout, sign=1)
+        target = res.cells[(23, 9)]
+        assert res.cells[(10, 9)] + res.cells[(21, 9)] == target
+
+
+class TestWhitespaceInsensitiveLabels:
+    def test_double_space_in_the_ledger_label_still_resolves(self, session):
+        fy, src = _year(session)
+        # Ledger pads with a double space; the official row prints a single one.
+        _row(session, fy, src, "21001", "اشخاص وابسته-  شركت ملي", 90_386_403_000_000, 1)
+        _note_map(session, fy, "18-1", ["21001"])
+        layout = {
+            "sheet": "24",
+            "current_col": 9,
+            "leaves": [{"row": 10, "label": "اشخاص وابسته- شركت ملي"}],
+        }
+        res = build_note_table(session, fy.id, "18-1", layout, sign=1)
+        assert res.cells[(10, 9)] == 90_386_403
+        assert res.unmatched_groups == ()
+
+    def test_short_label_prefers_the_exact_group_over_a_longer_prefix(self, session):
+        fy, src = _year(session)
+        # «سایر» must resolve to «سایر», not to «سایر مشتریان» (both exist).
+        _row(session, fy, src, "21001", "سایر مشتریان", 1_282_770_000_000, 1)
+        _row(session, fy, src, "21002", "سایر", 258_203_000_000, 2)
+        _note_map(session, fy, "18-1", ["21001", "21002"])
+        layout = {
+            "sheet": "20",
+            "current_col": 8,
+            "residual": "per_line",
+            "leaves": [
+                {"row": 12, "label": "سایر مشتریان"},
+                {"row": 21, "label": "سایر"},
+            ],
+        }
+        res = build_note_table(session, fy.id, "18-1", layout, sign=1)
+        assert res.cells[(12, 8)] == 1_282_770
+        assert res.cells[(21, 8)] == 258_203
+
+
+class TestSourceNoteIsolation:
+    def test_rows_of_another_note_do_not_leak_into_the_group(self, session):
+        """One account feeds two notes; each note keeps its own rows.
+
+        Five receivable accounts carry both long-term loans (12-2) and a
+        short-term employee balance (12-1). Grouping on the label alone folded
+        12-2's «سایر» (119,187) into 12-1's «سایر» (258,203) → 377,390.
+        """
+        fy, src = _year(session)
+        _row(session, fy, src, "21001", "سایر", 258_203_000_000, 1)
+        _row(session, fy, src, "21001", "سایر", 119_187_000_000, 2)
+        # Tag the second row with its own source note.
+        from aram_backend.models import LedgerBalance
+
+        second = session.scalars(select(LedgerBalance).where(LedgerBalance.source_row == 2)).one()
+        second.source_note = "12-2"
+        first = session.scalars(select(LedgerBalance).where(LedgerBalance.source_row == 1)).one()
+        first.source_note = "12-1"
+        session.flush()
+        _note_map(session, fy, "12-1", ["21001"])
+        _note_map(session, fy, "12-2", ["21001"])
+        layout = {
+            "sheet": "20",
+            "current_col": 8,
+            "residual": "per_line",
+            "leaves": [{"row": 21, "label": "سایر"}],
+        }
+        res = build_note_table(session, fy.id, "12-1", layout, sign=1)
+        assert res.cells[(21, 8)] == 258_203
+
+    def test_untagged_rows_are_kept(self, session):
+        """A blank source note must not silently drop the row."""
+        fy, src = _year(session)
+        _row(session, fy, src, "21001", "سایر", 258_203_000_000, 1)
+        _note_map(session, fy, "12-1", ["21001"])
+        layout = {
+            "sheet": "20",
+            "current_col": 8,
+            "residual": "per_line",
+            "leaves": [{"row": 21, "label": "سایر"}],
+        }
+        res = build_note_table(session, fy.id, "12-1", layout, sign=1)
+        assert res.cells[(21, 8)] == 258_203

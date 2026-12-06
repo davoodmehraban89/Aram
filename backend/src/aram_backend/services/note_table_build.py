@@ -78,12 +78,29 @@ def _note_accounts(session: Session, year_id: int, note_number: str) -> set[str]
     return {r.account_code for r in rules}
 
 
-def _group_rial(rows: list[LedgerBalance], accounts: set[str], sign: int) -> dict[str, Decimal]:
-    """Sum presentation-sign × statement-basis rial per normalized detail-note."""
+def _group_rial(
+    rows: list[LedgerBalance],
+    accounts: set[str],
+    sign: int,
+    *,
+    note: str | None = None,
+) -> dict[str, Decimal]:
+    """Sum presentation-sign × statement-basis rial per normalized detail-note.
+
+    When ``note`` is given, only rows whose own source note (the ledger's
+    «یادداشت کل» column) is that note are counted. One account can feed several
+    notes — five receivable accounts carry both long-term loans (12-2) and a
+    short-term employee balance (12-1) — so grouping on the detail-note label
+    alone would fold one note's balance into the other's «سایر» line. Rows whose
+    source note is blank are kept: the column is optional in the source file.
+    """
     has_sb = any(b.statement_balance is not None for b in rows)
     groups: dict[str, Decimal] = {}
     for b in rows:
         if b.account_full_code not in accounts:
+            continue
+        source_note = (b.source_note or "").strip()
+        if note is not None and source_note and source_note != note.strip():
             continue
         figure = (b.statement_balance or _ZERO) if has_sb else b.closing
         label = normalize_fa(b.source_detail_note or "").strip()
@@ -94,7 +111,20 @@ def _group_rial(rows: list[LedgerBalance], accounts: set[str], sign: int) -> dic
 
 
 def _allocate(values: list[Decimal], policy: str) -> list[Decimal]:
-    """Round million-rial lines so they sum to the rounded total (Q0-1 policy)."""
+    """Round million-rial lines so they sum to the rounded total (Q0-1 policy).
+
+    ``largest_remainder`` (default) and ``largest_line`` both force the printed
+    lines to sum to the rounded note total, distributing the integer residual
+    (ADR-045). ``per_line`` rounds every line on its own and lets the printed
+    lines sum to whatever they sum to: some official notes are evidently filled
+    from a worksheet that rounds each cell independently (note 18-1 rounds
+    58,654,446.996 up to 58,654,447 and 1,027,747.255 down to 1,027,747, which no
+    residual-preserving policy can reproduce). Choosing it is pack data per note,
+    never a fallback: a note keeps the mandated residual policy unless its own
+    layout says the official column was filled cell by cell.
+    """
+    if policy == "per_line":
+        return [round_half_up(v) for v in values]
     if policy == "largest_line":
         rounded = [round_half_up(v) for v in values]
         target = round_half_up(sum(values, _ZERO))
@@ -107,15 +137,47 @@ def _allocate(values: list[Decimal], policy: str) -> list[Decimal]:
     return allocate_remainder(values, sum(values, _ZERO))
 
 
+def _squeeze(label: str) -> str:
+    """Collapse whitespace runs (including the ZWNJ) to one ASCII space.
+
+    The official workbook and the ledger both separate words inconsistently —
+    e.g. the ledger prints «اشخاص وابسته-  شركت ملي گاز ايران» with a double
+    space where the official note prints a single one, and either side may use
+    the Persian half-space (U+200C) for the same word break. ``normalize_fa``
+    keeps those characters (they are linguistically meaningful), so label
+    equality for *row resolution* needs a whitespace-insensitive view.
+    """
+    return " ".join(normalize_fa(label).replace("\u200c", " ").split())
+
+
+def _leaf_exact_by_row(
+    leaves: list[dict[str, Any]], leaf_rial: list[Decimal]
+) -> dict[int, Decimal]:
+    """Map each declared leaf row to its exact (unrounded) rial figure."""
+    return {int(leaf["row"]): rial for leaf, rial in zip(leaves, leaf_rial, strict=True)}
+
+
 def _match_group(groups: dict[str, Decimal], label: str) -> str | None:
     """Find the detail-note group matching an official row label (normalized)."""
     target = normalize_fa(label).strip()
     if target in groups:
         return target
+    # Whitespace-insensitive match: the two sources pad and split words
+    # differently. Only accept it when exactly one group squeezes to the target.
+    squeezed = _squeeze(target)
+    exact = [k for k in groups if _squeeze(k) == squeezed]
+    if len(exact) == 1:
+        return exact[0]
     # Prefix match: official labels are sometimes truncated vs the ledger label.
+    # Prefer the shortest candidate: a row printed as «سایر» must resolve to the
+    # group labelled «سایر», not to a longer one such as «سایر مشتریان» that
+    # merely shares the prefix (both exist in the same note).
     candidates = [k for k in groups if k.startswith(target) or target.startswith(k)]
     if len(candidates) == 1:
         return candidates[0]
+    shortest = [k for k in candidates if len(k) == min(len(c) for c in candidates)]
+    if len(shortest) == 1:
+        return shortest[0]
     return None
 
 
@@ -135,13 +197,13 @@ def build_note_table(
     """
     accounts = _note_accounts(session, year_id, note_number)
     rows = _latest_rows(session, year_id)
-    groups = _group_rial(rows, accounts, sign)
+    groups = _group_rial(rows, accounts, sign, note=note_number)
 
     prior_groups: dict[str, Decimal] = {}
     if prior_year_id is not None:
         p_accounts = _note_accounts(session, prior_year_id, note_number)
         p_rows = _latest_rows(session, prior_year_id)
-        prior_groups = _group_rial(p_rows, p_accounts, sign)
+        prior_groups = _group_rial(p_rows, p_accounts, sign, note=note_number)
 
     leaves = layout.get("leaves", [])
     current_col = int(layout["current_col"])
@@ -165,8 +227,9 @@ def build_note_table(
 
     # Residual allocation (Q0-1): convert exact rial to million rial, then round
     # the lines so they sum to the rounded note total. ``residual`` selects the
-    # policy: "largest_remainder" (default, fair) or "largest_line" (the dominant
-    # line absorbs the residual, as the official cash note presents bank).
+    # policy: "largest_remainder" (default, fair), "largest_line" (the dominant
+    # line absorbs the residual, as the official cash note presents bank), or
+    # "per_line" (each leaf keeps its own half-up round; see ``_allocate``).
     residual = layout.get("residual", "largest_remainder")
     leaf_mr = [v / _MILLION for v in leaf_rial]
     cur_mr = _allocate(leaf_mr, residual)
@@ -201,14 +264,38 @@ def build_note_table(
                 cells[(r, c)] = int(pv)
 
     # Derived rows: sum of declared leaf/derived rows (current + prior).
+    #
+    # Under ``per_line`` the official column was filled cell by cell, so a
+    # subtotal is NOT the sum of the printed leaves — it is the half-up round of
+    # the subtotal's own exact rial figure (note 18-1 prints 90,386,404 +
+    # 3,236,728 + 4,799,247 = 98,422,379 on the lines but 98,422,378 as their
+    # subtotal, because the subtotal's raw 98,422,378.231 rounds down). Summing
+    # the rounded leaves would print a subtotal the workbook does not show.
+    def _raw_of(of_rows: list[int], exact: dict[int, Decimal]) -> Decimal:
+        """Exact rial of a derived row, summing the raw figures it declares."""
+        return sum((exact.get(x, _ZERO) for x in of_rows), _ZERO)
+
+    row_current_raw = _leaf_exact_by_row(leaves, leaf_rial)
+    row_prior_raw = _leaf_exact_by_row(leaves, leaf_prior_rial)
+    per_line = residual == "per_line"
     for der in layout.get("derived", []):
         r = int(der["row"])
         of = [int(x) for x in der["of"]]
-        dcv = sum(row_current.get(x, 0) for x in of)
+        if per_line:
+            raw = _raw_of(of, row_current_raw)
+            dcv = int(round_half_up(raw / _MILLION))
+            row_current_raw[r] = raw
+        else:
+            dcv = sum(row_current.get(x, 0) for x in of)
         cells[(r, current_col)] = dcv
         row_current[r] = dcv
         if prior_col >= 0 and prior_groups:
-            dpv = sum(row_prior.get(x, 0) for x in of)
+            if per_line:
+                praw = _raw_of(of, row_prior_raw)
+                dpv = int(round_half_up(praw / _MILLION))
+                row_prior_raw[r] = praw
+            else:
+                dpv = sum(row_prior.get(x, 0) for x in of)
             cells[(r, prior_col)] = dpv
             row_prior[r] = dpv
         for col, mode in layout.get("mirror_cols", {}).items():
