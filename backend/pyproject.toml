@@ -15,6 +15,7 @@ dependencies = [
   "uvicorn[standard]>=0.34,<1",
   "openpyxl>=3.1,<4",
   "python-multipart>=0.0.18,<1",
+  "python-docx>=1.1,<2",
 ]
 
 [project.optional-dependencies]
@@ -34,6 +35,9 @@ ci = [
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+aram_backend = ["assets/fonts/*.ttf", "assets/fonts/OFL.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -62,7 +66,7 @@ module = "aram_backend.domain.*"
 strict = true
 
 [[tool.mypy.overrides]]
-module = ["openpyxl.*", "hypothesis.*"]
+module = ["openpyxl.*", "hypothesis.*", "docx.*"]
 ignore_missing_imports = true
 
 [tool.coverage.run]

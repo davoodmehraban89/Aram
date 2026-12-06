@@ -68,6 +68,12 @@ export default function StatementView({ yearId, refreshKey }: Props) {
         <button type="button" onClick={() => void api.downloadStatements(yearId, 'json')} disabled={busy}>
           خروجی JSON
         </button>
+        <button type="button" onClick={() => void api.downloadStatements(yearId, 'docx')} disabled={busy}>
+          خروجی Word
+        </button>
+        <button type="button" onClick={() => void api.downloadStatements(yearId, 'xlsx-print')} disabled={busy}>
+          خروجی چاپی اکسل
+        </button>
         <div className="tabs">
           {['BS', 'IS', 'CF', 'EQ'].map((t) => (
             <button
