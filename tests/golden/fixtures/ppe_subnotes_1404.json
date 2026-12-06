@@ -1,0 +1,126 @@
+{
+  "_comment": "Golden/demo PPE sub-notes (Q7 part 3): 10-13 capital items in warehouse per region (sheet 18 R10-23; subtotal+transit=total) + 10-11 legal ownership (sheet 17 R8-10). Classification O (official-present, owner-provided region/legal breakdown absent from ledger; owner-gated real mode ADR-043). provenance=official_workbook_fixture TEST/DEMO only.",
+  "provenance": "official_workbook_fixture",
+  "year": 1404,
+  "warehouse": {
+    "sheet": "18",
+    "note": "10-13",
+    "regions": [
+      {
+        "row": 10,
+        "code": "71",
+        "label": "منطقه هشت ",
+        "current": 2344355,
+        "prior": 3937289
+      },
+      {
+        "row": 11,
+        "code": "76",
+        "label": "منطقه سه ",
+        "current": 2298403,
+        "prior": 2243149
+      },
+      {
+        "row": 12,
+        "code": "72",
+        "label": "منطقه پنج ",
+        "current": 1318094,
+        "prior": 1023429
+      },
+      {
+        "row": 13,
+        "code": "75",
+        "label": "منطقه يك ",
+        "current": 1238608,
+        "prior": 1020736
+      },
+      {
+        "row": 14,
+        "code": "73",
+        "label": "منطقه دو ",
+        "current": 2100670,
+        "prior": 772257
+      },
+      {
+        "row": 15,
+        "code": "87",
+        "label": "منطقه نه ",
+        "current": 585958,
+        "prior": 430801
+      },
+      {
+        "row": 16,
+        "code": "74",
+        "label": "منطقه هفت",
+        "current": 591635,
+        "prior": 410925
+      },
+      {
+        "row": 17,
+        "code": "77",
+        "label": "منطقه چهار ",
+        "current": 420933,
+        "prior": 390763
+      },
+      {
+        "row": 18,
+        "code": "89",
+        "label": "منطقه ده",
+        "current": 591959,
+        "prior": 346077
+      },
+      {
+        "row": 19,
+        "code": "78",
+        "label": "منطقه شش",
+        "current": 415276,
+        "prior": 311449
+      },
+      {
+        "row": 20,
+        "code": "70",
+        "label": "ستاد ",
+        "current": 1245548,
+        "prior": 177558
+      }
+    ],
+    "subtotal": {
+      "row": 21,
+      "current": 13151439,
+      "prior": 11064433
+    },
+    "transit": {
+      "row": 22,
+      "current": 306865,
+      "prior": 276746
+    },
+    "total": {
+      "row": 23,
+      "current": 13458304,
+      "prior": 11341179
+    }
+  },
+  "ownership": {
+    "sheet": "17",
+    "note": "10-11",
+    "rows": [
+      {
+        "row": 8,
+        "label": "زمین و ایستگاه",
+        "current": 7607368.259523,
+        "prior": 7607368.259523
+      },
+      {
+        "row": 9,
+        "label": "ساختمان",
+        "current": 48399.19499,
+        "prior": 48399.19499
+      }
+    ],
+    "total": {
+      "row": 10,
+      "current": 7655767.454512999,
+      "prior": 7655767.454512999
+    }
+  }
+}

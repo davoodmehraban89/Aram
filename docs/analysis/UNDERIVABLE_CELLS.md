@@ -121,3 +121,31 @@ as `official_workbook_fixture` (TEST/DEMO) by `tools/golden_disclosure_notes.py`
 and scored by the matrix; real-mode `approve_year` rejects that provenance
 (ADR-043), so the owner re-supplies them via two-person `ManualInput`. They are
 **not** truly underivable (U); no blanket owner-boundary claim is made.
+
+## Witness Q7b — PPE sub-notes 10-10 / 10-12 / 10-1…4 are O, not U
+
+Query (ledger schema, Witness 1): no project-progress, completion-percentage,
+estimated-operation-date, legal-ownership-status, or capital-prepayment-by-vendor
+column exists. The ledger carries only aggregated rial balances per account.
+
+Query (official workbook `financial_1404.xlsx`):
+
+- **Note 10-10 project schedule, sheet `16`** (692 visible-MR / 1030 all cells):
+  per-project rows print درصد تکمیل (completion %, float, e.g. R10 100 / R11 51.25),
+  برآورد تاریخ بهره‌برداری (estimated operation date, text), and برآورد مخارج
+  تکمیل (estimated completion cost). These are **owner project-management data**
+  present in the official workbook but with no ledger representation → **O**.
+- **Note 10-12 capital prepayments, sheet `17` R15+**: per-vendor prepayment
+  balances (مپنا 2,819,887 | 1,652,393; …). The vendor-level capital-prepayment
+  split is an owner presentation breakdown; the ledger holds only the aggregate
+  prepayment balance → **O**.
+- **Notes 10-1…10-4, sheet `15`**: narrative disclosures (PPE insurance coverage,
+  receipts from NIGC, transfer descriptions) — text, classification **X/O**.
+
+The two clean numeric PPE sub-notes that ARE tabulated with total identities —
+**10-13 warehouse capital** (sheet 18, subtotal + transit = total 13,458,304) and
+**10-11 legal ownership** (sheet 17, Σassets = 7,655,767) — are imported as
+`official_workbook_fixture` (TEST/DEMO) by `tools/golden_ppe_subnotes.py` and scored
+by the matrix; they remain **O** (owner-gated in real mode, ADR-043). The project
+schedule (10-10) and prepayment (10-12) cells stay owner-supplied; no blanket
+owner-boundary (U) claim is made for any of them.

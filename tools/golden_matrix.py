@@ -620,6 +620,39 @@ def _disclosure_note_cells(doc: dict) -> dict[tuple[str, int, int], int]:
     return out
 
 
+def _ppe_subnote_cells(doc: dict) -> dict[tuple[str, int, int], int]:
+    """{(sheet,row,col): MR} for PPE sub-notes (Q7: 10-13 warehouse / 10-11 ownership)."""
+    from aram_backend.domain.ppe_subnotes import (
+        ownership_total,
+        parse_ownership_row,
+        parse_region,
+        warehouse_table,
+    )
+
+    out: dict[tuple[str, int, int], int] = {}
+    wh = doc["warehouse"]
+    regions = [parse_region(x) for x in wh["regions"]]
+    table = warehouse_table(regions, wh["transit"]["current"], wh["transit"]["prior"])
+    for x, r in zip(wh["regions"], regions, strict=True):
+        out[(wh["sheet"], x["row"], 4)] = r.current
+        out[(wh["sheet"], x["row"], 6)] = r.prior
+    out[(wh["sheet"], wh["subtotal"]["row"], 4)] = table.subtotal_current
+    out[(wh["sheet"], wh["subtotal"]["row"], 6)] = table.subtotal_prior
+    out[(wh["sheet"], wh["transit"]["row"], 4)] = table.transit_current
+    out[(wh["sheet"], wh["transit"]["row"], 6)] = table.transit_prior
+    out[(wh["sheet"], wh["total"]["row"], 4)] = table.total_current
+    out[(wh["sheet"], wh["total"]["row"], 6)] = table.total_prior
+    own = doc["ownership"]
+    orows = [parse_ownership_row(x) for x in own["rows"]]
+    for x, r in zip(own["rows"], orows, strict=True):
+        out[(own["sheet"], x["row"], 6)] = r.current
+        out[(own["sheet"], x["row"], 8)] = r.prior
+    oc, op = ownership_total(orows)
+    out[(own["sheet"], own["total"]["row"], 6)] = oc
+    out[(own["sheet"], own["total"]["row"], 8)] = op
+    return out
+
+
 def build_matrix(year: int) -> dict:
     golden = json.loads(
         (ROOT / "tests" / "golden" / f"official_{year}.json").read_text(
@@ -688,6 +721,13 @@ def build_matrix(year: int) -> dict:
     if dn_path.exists():
         built_note_cells.update(
             _disclosure_note_cells(json.loads(dn_path.read_text(encoding="utf-8")))
+        )
+    # Q7: PPE sub-notes (10-13 warehouse capital / 10-11 legal ownership,
+    # classification O) are documented owner breakdowns; inject their cells.
+    ps_path = ROOT / "tests" / "golden" / "fixtures" / f"ppe_subnotes_{year}.json"
+    if ps_path.exists():
+        built_note_cells.update(
+            _ppe_subnote_cells(json.loads(ps_path.read_text(encoding="utf-8")))
         )
     # Statement cells: current-period main amount column, keyed by internal note.
     rows = []
