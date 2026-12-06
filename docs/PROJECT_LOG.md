@@ -127,3 +127,12 @@ Entries before 2026-12-04 (Phase 1B through booklet-2 C0) are in [`PROJECT_LOG_p
 - **Fixture (TEST/DEMO):** `disclosure_notes_1404.json`. **42/42 cells MATCH, identities PASS**; headcount total 5464/5475; tax grand total 49,046,774.
 - **Matrix 1404 before/after (Q7 part 2):** headline **(الف) 820→861/3485 = 24.71%**, **(ب) 843→884/5357 = 16.5%**; statement 28/28. Injected via `_disclosure_note_cells`.
 - **Evidence:** `test_disclosure_notes.py` 9 tests; full backend **757 passed, cov 91%** (disclosure_notes 100%); ruff + mypy Success (50 files). Next: Q7 PPE sub-notes, then Q8 UI/print → P7–P9.
+
+## 2026-12-06 — Q7 part 3: PPE sub-notes (10-13 warehouse / 10-11 ownership) → 34/34
+
+- Actor: Arena agent (B1 + T1). Base: live default `ca711f5` (PR #153, Q7 part 2). Protected trees unchanged; tag `v1.0.0` untouched.
+- **New engine:** `domain/ppe_subnotes.py` (WarehouseTable subtotal = Σregions, total = subtotal + transit; ownership_total = Σrows; check_warehouse). `services/ppe_subnotes_build.py` audits every region. `tools/golden_ppe_subnotes.py` (+x).
+- **§0.1 compliance:** `UNDERIVABLE_CELLS.md` Witness Q7b — 10-10 project schedule (692 cells, completion %/dates/estimates), 10-12 capital prepayments (per-vendor), 10-1…4 text all proven classification **O** (no project-progress/legal-ownership/prepayment-vendor column in ledger; official-present), owner-gated real mode. No U claim.
+- **Fixture (TEST/DEMO):** `ppe_subnotes_1404.json`. **34/34 cells MATCH, warehouse identities PASS**; warehouse total 13,458,304; ownership total 7,655,767.
+- **Matrix 1404 before/after (Q7 part 3):** headline **(الف) 861→895/3485 = 25.68%**, **(ب) 884→918/5357 = 17.14%**; statement 28/28. Injected via `_ppe_subnote_cells`.
+- **Evidence:** `test_ppe_subnotes.py` 7 tests; full backend **764 passed, cov 91%** (ppe_subnotes 100%); ruff + mypy Success (52 files). Q7 core numeric notes complete. Next: Q8 UI/print → P7–P9.
