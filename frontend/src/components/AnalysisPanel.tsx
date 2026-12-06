@@ -13,8 +13,14 @@ const LABELS: Record<string, string> = {
   equity: 'تغییرات حقوق مالکانه',
 }
 
+function verdictText(identityOk: boolean | null): string {
+  if (identityOk === true) return 'کنترل جمع‌بندی برقرار است'
+  if (identityOk === false) return 'کنترل جمع‌بندی برقرار نیست'
+  return 'کنترل جمع‌بندی ارزیابی نشده'
+}
+
 /**
- * Read-only view of the analysed statements (F1-02).
+ * Read-only view of the analysed statements (booklet 3.1 §3 Q8 part 2 / F1-02).
  *
  * An analysed statement needs documented owner inputs (cash-flow line
  * classification, equity movements). Until those are supplied the engine must not
@@ -42,7 +48,7 @@ export default function AnalysisPanel({ yearId, refreshKey }: Props) {
   return (
     <section className="card">
       <h2>صورت‌های تحلیلی</h2>
-      {error && <p className="error">{error}</p>}
+      {error !== null && <p className="error">{error}</p>}
       {views.map((view) => (
         <div key={view.key} className="analysis">
           <h3>{LABELS[view.key] ?? view.key}</h3>
@@ -51,11 +57,7 @@ export default function AnalysisPanel({ yearId, refreshKey }: Props) {
           ) : (
             <>
               <p className={view.identity_ok === false ? 'error' : 'muted'}>
-                {view.identity_ok === false
-                  ? 'کنترل جمع‌بندی برقرار نیست'
-                  : view.identity_ok === true
-                    ? 'کنترل جمع‌بندی برقرار است'
-                    : 'کنترل جمع‌بندی ارزیابی نشده'}
+                {verdictText(view.identity_ok)}
               </p>
               {view.key === 'cashflow' && (
                 <ul>

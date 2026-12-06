@@ -80,3 +80,58 @@ describe('AnalysisPanel', () => {
     await waitFor(() => expect(screen.getByText('boom')).toBeInTheDocument())
   })
 })
+
+  it('marks a failed identity check and falls back for an unevaluated verdict', async () => {
+    vi.mocked(api.analysis).mockResolvedValue({
+      year_id: 1,
+      views: [
+        {
+          key: 'cashflow',
+          available: true,
+          reason: '',
+          identity_ok: false,
+          payload: { net_operating: 1, net_investing: 0, net_financing: 0, net_change: 1, closing_cash: 1 },
+        },
+        { key: 'equity', available: true, reason: '', identity_ok: null, payload: {} },
+      ],
+    })
+    render(<AnalysisPanel yearId={1} refreshKey={0} />)
+    await waitFor(() => expect(screen.getByText('کنترل جمع‌بندی برقرار نیست')).toBeInTheDocument())
+    expect(screen.getByText('کنترل جمع‌بندی ارزیابی نشده')).toBeInTheDocument()
+  })
+
+  it('falls back to the raw key label and an empty equity table', async () => {
+    vi.mocked(api.analysis).mockResolvedValue({
+      year_id: 1,
+      views: [{ key: 'other', available: true, reason: '', identity_ok: true, payload: {} }],
+    })
+    render(<AnalysisPanel yearId={1} refreshKey={0} />)
+    await waitFor(() => expect(screen.getByText('other')).toBeInTheDocument())
+    expect(screen.getByText('کنترل جمع‌بندی برقرار است')).toBeInTheDocument()
+  })
+
+  it('stringifies a non-ApiError failure', async () => {
+    vi.mocked(api.analysis).mockImplementationOnce(() => Promise.reject(new Error('network')))
+    render(<AnalysisPanel yearId={1} refreshKey={0} />)
+    await waitFor(() => expect(screen.getByText(/Error: network/)).toBeInTheDocument())
+  })
+
+  it('renders zero-safe placeholders when a payload field is absent', async () => {
+    vi.mocked(api.analysis).mockResolvedValue({
+      year_id: 1,
+      views: [{ key: 'cashflow', available: true, reason: '', identity_ok: true, payload: {} }],
+    })
+    render(<AnalysisPanel yearId={1} refreshKey={0} />)
+    await waitFor(() => expect(screen.getByText(/خالص عملیاتی/)).toBeInTheDocument())
+    expect(screen.getByText(/موجودی نقد پایان دوره/)).toBeInTheDocument()
+  })
+
+  it('renders an empty equity table when no rows are supplied', async () => {
+    vi.mocked(api.analysis).mockResolvedValue({
+      year_id: 1,
+      views: [{ key: 'equity', available: true, reason: '', identity_ok: true, payload: {} }],
+    })
+    render(<AnalysisPanel yearId={1} refreshKey={0} />)
+    await waitFor(() => expect(screen.getByText('تغییرات حقوق مالکانه')).toBeInTheDocument())
+    expect(screen.getByText('شرح')).toBeInTheDocument()
+  })
