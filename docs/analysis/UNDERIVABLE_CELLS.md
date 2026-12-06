@@ -91,3 +91,33 @@ underivable from the provided files.
 3. No "owner boundary" claim may cite this document for an **O** cell as if it
    were **U**; the correct statement is "official-present, owner-gated in real
    mode." `DATA_REQUIREMENTS_MATRIX.md` carries the query witness per M group.
+
+## Witness Q7 — headcount (note 1-3) and tax disputes (note 28-1) are O, not U
+
+Query 1 (ledger schema, `data/source_ledgers/source_1404.xlsx` sheet `Source`
+header row 2): the 26 columns are account codes/names and rial amounts only
+(Witness 1 above). **There is no headcount column and no tax-assessment/dispute
+column.** A scan of every `T1_NAME`/`T2_NAME`/`ACCOUNT_NAME` for «کارمند»,
+«کارگر», «نفر», «حقوق» (salary tax assessment), «ارزش افزوده» (VAT dispute),
+«جرائم» (fines) returns no headcount or dispute-breakdown field — the ledger
+carries only the aggregated tax-payable balance (note 20-1), not the per-year
+assessment/dispute split.
+
+Query 2 (official workbook `data/official_statements/financial_1404.xlsx`):
+
+- **Note 1-3 headcount, sheet `6`** — printed per category, both years:
+  R17 کارمند رسمی 3867 | 3881; R18 قراردادی/پیمانی 327 | 315; R19 کارگر رسمی
+  162 | 150; R20 قرارداد مستقیم 1108 | 1129; R21 جمع 5464 | 5475 (= Σcategories,
+  identity PASS); R22 ارکان ثالث 5479 | 5262. These 16 cells are **present in the
+  official workbook** but absent from the ledger → **O** (owner-gated in real mode).
+- **Note 28-1 tax disputes, sheet `35`** — printed per year × tax type:
+  R15 1400, R16 1401, R17 1402, R18 1403; columns حقوق/ارزش افزوده/تکلیفی/جرائم
+  ماده 169/جرائم ماده 22/جمع. R19 جمع کل 49,046,774 (= Σrows, row total =
+  Σcomponents, identities PASS). These 34 cells are **present in the official
+  workbook** but the ledger has no dispute/assessment breakdown → **O**.
+
+Conclusion: headcount and tax-dispute cells are **official-present (O)**, imported
+as `official_workbook_fixture` (TEST/DEMO) by `tools/golden_disclosure_notes.py`
+and scored by the matrix; real-mode `approve_year` rejects that provenance
+(ADR-043), so the owner re-supplies them via two-person `ManualInput`. They are
+**not** truly underivable (U); no blanket owner-boundary claim is made.

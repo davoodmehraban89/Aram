@@ -585,6 +585,41 @@ def _risk_note_cells(doc: dict) -> dict[tuple[str, int, int], int]:
     return out
 
 
+def _disclosure_note_cells(doc: dict) -> dict[tuple[str, int, int], int]:
+    """{(sheet,row,col): MR} for owner disclosure notes (Q7: 1-3 headcount / 28-1 tax)."""
+    from aram_backend.domain.disclosure_notes import (
+        headcount_table,
+        parse_headcount_row,
+        parse_tax_row,
+        tax_dispute_table,
+    )
+
+    out: dict[tuple[str, int, int], int] = {}
+    hc = doc["headcount"]
+    hrows = [parse_headcount_row(x) for x in hc["rows"]]
+    htable = headcount_table(hrows)
+    for x, r in zip(hc["rows"], hrows, strict=True):
+        out[(hc["sheet"], x["row"], 5)] = r.current
+        out[(hc["sheet"], x["row"], 7)] = r.prior
+    out[(hc["sheet"], hc["total"]["row"], 5)] = htable.total_current
+    out[(hc["sheet"], hc["total"]["row"], 7)] = htable.total_prior
+    out[(hc["sheet"], hc["third_party"]["row"], 5)] = hc["third_party"]["current"]
+    out[(hc["sheet"], hc["third_party"]["row"], 7)] = hc["third_party"]["prior"]
+    tx = doc["tax_disputes"]
+    trows = [parse_tax_row(x) for x in tx["rows"]]
+    ttable = tax_dispute_table(trows)
+    tax_cols = (4, 6, 8, 10, 12)
+    for x, r in zip(tx["rows"], trows, strict=True):
+        for i, c in enumerate(tax_cols):
+            out[(tx["sheet"], x["row"], c)] = r.components[i]
+        out[(tx["sheet"], x["row"], 14)] = sum(r.components)
+    tt = tx["total"]
+    for i, c in enumerate(tax_cols):
+        out[(tx["sheet"], tt["row"], c)] = ttable.component_totals[i]
+    out[(tx["sheet"], tt["row"], 14)] = ttable.grand_total_mr
+    return out
+
+
 def build_matrix(year: int) -> dict:
     golden = json.loads(
         (ROOT / "tests" / "golden" / f"official_{year}.json").read_text(
@@ -646,6 +681,13 @@ def build_matrix(year: int) -> dict:
     if rn_path.exists():
         built_note_cells.update(
             _risk_note_cells(json.loads(rn_path.read_text(encoding="utf-8")))
+        )
+    # Q7: owner disclosure notes (1-3 headcount / 28-1 tax disputes, classification
+    # O) are documented owner input; inject their cells + totals.
+    dn_path = ROOT / "tests" / "golden" / "fixtures" / f"disclosure_notes_{year}.json"
+    if dn_path.exists():
+        built_note_cells.update(
+            _disclosure_note_cells(json.loads(dn_path.read_text(encoding="utf-8")))
         )
     # Statement cells: current-period main amount column, keyed by internal note.
     rows = []
