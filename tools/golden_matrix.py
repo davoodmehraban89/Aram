@@ -864,7 +864,7 @@ def write_report(m: dict) -> Path:
         f"- Statement cells matched: {m['statement_matched']} / {m['statement_numeric']}",
         (
             f"- Note-table cells (ب): {m['note_table_matched']} / {m['note_table_numeric']} "
-            f"(Q1 pure-ledger note tables; remaining notes land Q1+)"
+            f"(pure-ledger note tables; remaining note sheets land as their layouts are derived)"
         ),
         f"- Note-table cells (الف, visible MR): {m['note_table_matched_a']} / {m['note_table_numeric_a']}",
         f"- `#REF!` cells excluded (REF_ERROR): {m['ref_errors']}",

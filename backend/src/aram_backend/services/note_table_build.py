@@ -78,14 +78,20 @@ def _note_accounts(session: Session, year_id: int, note_number: str) -> set[str]
     return {r.account_code for r in rules}
 
 
+# Ledger columns a note layout may group by. ``label`` is the printed
+# «یادداشت جزء» line; the code levels are the account hierarchy.
+_GROUP_COLUMNS = ("label", "detail1", "detail2", "detail3", "detail4")
+
+
 def _group_rial(
     rows: list[LedgerBalance],
     accounts: set[str],
     sign: int,
     *,
     note: str | None = None,
+    group_by: str = "label",
 ) -> dict[str, Decimal]:
-    """Sum presentation-sign × statement-basis rial per normalized detail-note.
+    """Sum presentation-sign × statement-basis rial per grouping key.
 
     When ``note`` is given, only rows whose own source note (the ledger's
     «یادداشت کل» column) is that note are counted. One account can feed several
@@ -93,7 +99,14 @@ def _group_rial(
     short-term employee balance (12-1) — so grouping on the detail-note label
     alone would fold one note's balance into the other's «سایر» line. Rows whose
     source note is blank are kept: the column is optional in the source file.
+
+    ``group_by`` selects the key: ``label`` (default, the detail-note line) or a
+    code level (``detail1``…``detail4``). A per-counterparty note prints one row
+    per *customer account*, which the ledger carries as a code level, not as a
+    detail-note label — every such row shares one label.
     """
+    if group_by not in _GROUP_COLUMNS:
+        raise NoteTableBuildError(f"group_by must be one of {_GROUP_COLUMNS}, got {group_by!r}")
     has_sb = any(b.statement_balance is not None for b in rows)
     groups: dict[str, Decimal] = {}
     for b in rows:
@@ -103,10 +116,15 @@ def _group_rial(
         if note is not None and source_note and source_note != note.strip():
             continue
         figure = (b.statement_balance or _ZERO) if has_sb else b.closing
-        label = normalize_fa(b.source_detail_note or "").strip()
-        if not label:
-            label = normalize_fa(b.account_name or "").strip()
-        groups[label] = groups.get(label, _ZERO) + sign * figure
+        if group_by == "label":
+            key = normalize_fa(b.source_detail_note or "").strip()
+            if not key:
+                key = normalize_fa(b.account_name or "").strip()
+        else:
+            key = normalize_fa(getattr(b, f"{group_by}_code", "") or "").strip()
+        if not key:
+            continue
+        groups[key] = groups.get(key, _ZERO) + sign * figure
     return groups
 
 
@@ -148,6 +166,50 @@ def _squeeze(label: str) -> str:
     equality for *row resolution* needs a whitespace-insensitive view.
     """
     return " ".join(normalize_fa(label).replace("\u200c", " ").split())
+
+
+def _leaf_name(leaf: dict[str, Any]) -> str:
+    """Human identifier of a declared leaf, for unmatched reporting."""
+    if "codes" in leaf:
+        return str(leaf.get("label") or ",".join(str(c) for c in leaf["codes"]))
+    if "code" in leaf:
+        return str(leaf["code"])
+    return str(leaf.get("label", ""))
+
+
+def _match_leaf(groups: dict[str, Decimal], leaf: dict[str, Any]) -> str | None:
+    """Resolve a declared leaf row to its group.
+
+    A leaf names either a ``label`` (the printed «یادداشت جزء» line, matched
+    tolerantly) or an explicit ``code`` (a group_by code level, matched exactly).
+    Declaring ``code`` is how a per-counterparty note pins each printed row to a
+    customer account without guessing from a repeated label.
+    """
+    if "code" in leaf:
+        code = normalize_fa(str(leaf["code"])).strip()
+        return code if code in groups else None
+    return _match_group(groups, str(leaf.get("label", "")))
+
+
+def _leaf_value(groups: dict[str, Decimal], leaf: dict[str, Any]) -> tuple[bool, Decimal]:
+    """Exact rial a leaf contributes, plus whether every declared key resolved.
+
+    A leaf may declare ``codes`` (a list of group_by keys) instead of one
+    ``code``: one printed line can be the sum of several ledger codes — note 6
+    prints «پاداش سنوات و هزینه‌های رفاهی» as the sum of the bonus allocation and
+    the organisational-administration allocation, which the ledger keeps apart.
+    An unknown code contributes nothing and is reported via the returned flag,
+    never silently folded into the line.
+    """
+    if "codes" in leaf:
+        keys = [normalize_fa(str(c)).strip() for c in leaf["codes"]]
+        found = [k for k in keys if k in groups]
+        total = sum((groups[k] for k in found), _ZERO)
+        return (len(found) == len(keys)), total
+    key = _match_leaf(groups, leaf)
+    if key is None:
+        return False, _ZERO
+    return True, groups[key]
 
 
 def _leaf_exact_by_row(
@@ -197,13 +259,14 @@ def build_note_table(
     """
     accounts = _note_accounts(session, year_id, note_number)
     rows = _latest_rows(session, year_id)
-    groups = _group_rial(rows, accounts, sign, note=note_number)
+    group_by = str(layout.get("group_by", "label"))
+    groups = _group_rial(rows, accounts, sign, note=note_number, group_by=group_by)
 
     prior_groups: dict[str, Decimal] = {}
     if prior_year_id is not None:
         p_accounts = _note_accounts(session, prior_year_id, note_number)
         p_rows = _latest_rows(session, prior_year_id)
-        prior_groups = _group_rial(p_rows, p_accounts, sign, note=note_number)
+        prior_groups = _group_rial(p_rows, p_accounts, sign, note=note_number, group_by=group_by)
 
     leaves = layout.get("leaves", [])
     current_col = int(layout["current_col"])
@@ -215,15 +278,17 @@ def build_note_table(
     leaf_prior_rial: list[Decimal] = []
     unmatched: list[str] = []
     for leaf in leaves:
-        key = _match_group(groups, leaf["label"])
+        ok, value = _leaf_value(groups, leaf)
+        key = _match_leaf(groups, leaf)
         leaf_keys.append(key)
-        if key is None:
-            unmatched.append(leaf["label"])
-            leaf_rial.append(_ZERO)
+        if not ok:
+            unmatched.append(_leaf_name(leaf))
+        leaf_rial.append(value)
+        if prior_groups:
+            _, pvalue = _leaf_value(prior_groups, leaf)
+            leaf_prior_rial.append(pvalue)
         else:
-            leaf_rial.append(groups[key])
-        pkey = _match_group(prior_groups, leaf["label"]) if prior_groups else None
-        leaf_prior_rial.append(prior_groups[pkey] if pkey is not None else _ZERO)
+            leaf_prior_rial.append(_ZERO)
 
     # Residual allocation (Q0-1): convert exact rial to million rial, then round
     # the lines so they sum to the rounded note total. ``residual`` selects the
@@ -246,12 +311,28 @@ def build_note_table(
     row_prior: dict[int, int] = {}
     for leaf, key, cv, pv in zip(leaves, leaf_keys, cur_mr, prior_mr, strict=True):
         r = int(leaf["row"])
-        cells[(r, current_col)] = int(cv)
+        # A leaf may print into a named column set instead of the note's single
+        # current column: note 6 splits every row across «دستمزد مستقیم» (col 7)
+        # and «سربار» (col 9) plus their total (col 11), so one value lands in
+        # several cells of the same row.
+        cols = leaf.get("cols")
+        if isinstance(cols, dict):
+            for cc, role in cols.items():
+                col = int(cc)
+                if role == "zero":
+                    cells[(r, col)] = 0
+                elif role == "current":
+                    cells[(r, col)] = int(cv)
+                elif role == "prior" and prior_col >= 0 and prior_groups:
+                    cells[(r, col)] = int(pv)
+        elif not isinstance(cols, dict):
+            cells[(r, current_col)] = int(cv)
         row_current[r] = int(cv)
         if key is not None:
             leaf_values[key] = int(cv)
         if prior_col >= 0 and prior_groups:
-            cells[(r, prior_col)] = int(pv)
+            if not isinstance(cols, dict) or prior_col not in {int(c) for c in cols}:
+                cells[(r, prior_col)] = int(pv)
             row_prior[r] = int(pv)
         # Mirror columns (e.g. note 14 cost col mirrors net; reduction col = 0).
         for col, mode in layout.get("mirror_cols", {}).items():
@@ -289,6 +370,12 @@ def build_note_table(
             dcv = sum(row_current.get(x, 0) for x in of)
         cells[(r, current_col)] = dcv
         row_current[r] = dcv
+        # Column-wise totals: any other column the declared rows fill gets the
+        # sum of those rows in that same column.
+        for c in sorted({cc for x in of for (rr, cc) in cells if rr == x}):
+            if c == current_col:
+                continue
+            cells[(r, c)] = sum(cells.get((x, c), 0) for x in of)
         if prior_col >= 0 and prior_groups:
             if per_line:
                 praw = _raw_of(of, row_prior_raw)

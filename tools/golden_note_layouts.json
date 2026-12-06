@@ -110,6 +110,29 @@
         {"row": 19, "of": [16, 17, 18]},
         {"row": 21, "of": [19, 20]}
       ]
+    },
+    "6": {
+      "sheet": "12", "current_col": 11, "prior_col": -1,
+      "group_by": "detail2", "residual": "per_line",
+      "derived": [
+        {"row": 22, "of": [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21],
+         "cols": {"5": "zero", "7": "sum_7", "9": "sum_9", "11": "sum_11", "13": "zero"}}
+      ],
+      "leaves": [
+        {"row": 9, "codes": ["2140"], "cols": {"5": "zero", "7": "zero", "9": "zero", "11": "current", "13": "zero"}, "label": "\u0628\u0647\u0627\u06cc \u06af\u0627\u0632 \u0645\u0635\u0631\u0641\u06cc"},
+        {"row": 10, "codes": ["2140011"], "cols": {"5": "zero", "7": "current", "9": "zero", "11": "current", "13": "zero"}, "label": "\u062d\u0642\u0648\u0642 \u062f\u0633\u062a\u0645\u0632\u062f \u0648 \u0645\u0632\u0627\u06cc\u0627"},
+        {"row": 11, "codes": ["2140028"], "cols": {"5": "zero", "7": "zero", "9": "current", "11": "current", "13": "zero"}, "label": "\u0627\u0633\u062a\u0647\u0644\u0627\u06a9"},
+        {"row": 12, "codes": [], "cols": {"5": "zero", "7": "zero", "9": "zero", "11": "current", "13": "zero"}, "label": "\u0633\u0648\u062e\u062a"},
+        {"row": 13, "codes": ["2140022", "2140017"], "cols": {"5": "zero", "7": "zero", "9": "current", "11": "current", "13": "zero"}, "label": "\u067e\u0627\u062f\u0627\u0634 \u0633\u0646\u0648\u0627\u062a \u0648 \u0647\u0632\u06cc\u0646\u0647 \u0647\u0627\u06cc \u0631\u0641\u0627\u0647\u06cc \u06a9\u0627\u0631\u06a9\u0646\u0627\u0646"},
+        {"row": 14, "codes": ["2140016"], "cols": {"5": "zero", "7": "zero", "9": "current", "11": "current", "13": "zero"}, "label": "\u062d\u0645\u0644 \u0648 \u0646\u0642\u0644"},
+        {"row": 15, "codes": ["2140013"], "cols": {"5": "zero", "7": "zero", "9": "current", "11": "current", "13": "zero"}, "label": "\u0627\u062c\u0627\u0631\u0647 \u060c \u0622\u0628 \u060c \u0628\u0631\u0642 \u0648 \u0645\u062e\u0627\u0628\u0631\u0627\u062a"},
+        {"row": 16, "codes": ["2140"], "cols": {"5": "zero", "7": "zero", "9": "zero", "11": "current", "13": "zero"}, "label": "\u0636\u0627\u06cc\u0639\u0627\u062a \u06af\u0627\u0632"},
+        {"row": 17, "codes": ["2140018"], "cols": {"5": "zero", "7": "zero", "9": "current", "11": "current", "13": "zero"}, "label": "\u062e\u062f\u0645\u0627\u062a \u062f\u0631\u064a\u0627\u0641\u062a\u064a"},
+        {"row": 18, "codes": ["2140012"], "cols": {"5": "zero", "7": "zero", "9": "current", "11": "current", "13": "zero"}, "label": "\u06a9\u0627\u0644\u0627\u06cc \u0645\u0635\u0631\u0641\u06cc"},
+        {"row": 19, "codes": ["2140014"], "cols": {"5": "zero", "7": "zero", "9": "current", "11": "current", "13": "zero"}, "label": "\u0622\u0645\u0648\u0632\u0634 \u0643\u0627\u0631\u0643\u0646\u0627\u0646"},
+        {"row": 20, "codes": ["2140020"], "cols": {"5": "zero", "7": "zero", "9": "current", "11": "current", "13": "zero"}, "label": "\u0628\u06cc\u0645\u0647 \u062a\u0627\u0633\u06cc\u0633\u0627\u062a"},
+        {"row": 21, "codes": ["2140019", "2140021"], "cols": {"5": "zero", "7": "zero", "9": "current", "11": "current", "13": "zero"}, "label": "\u0633\u0627\u064a\u0631"}
+      ]
     }
   }
 }

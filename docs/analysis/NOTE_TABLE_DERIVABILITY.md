@@ -76,7 +76,7 @@ do not, so the ledger is not the source.
 | **6** cost of gas sold | 12 | ledger note `6`, year 1404, `statement balance` = **308,711,588 MR**; official total 245,897,444 | The ledger note aggregates *cost of sales + administrative & general* (491.5 bn gross across both years). `split_by_kol {"6": {"71": "6", "81": "7"}}` splits it into kol 71 = 403,374,028 and kol 81 = 88,168,641, still ≠ 245,897,444. kol 71 is 11 lines of «تسهیم هزینه‌های …» (allocation *to* other units, 121–125 bn each), the negation of the printed nature lines. The printed 13 lines are a nature-of-expense regrouping the file does not carry. |
 | **7** SG&A | 13 | one detail label; ADR-045 already builds its **total** | Split needs `T2_CODE` 4-digit prefixes + 14 `21400XX→21XX` aliases — pack data, not in the file. |
 | **18-2 / 19-1 rollforward** | 27 | notes `19-2`, `20` opening/closing exact (630,414,220 / 98,334,024 / 34,744,097) | The *movement* lines («پرداخت شده طی سال», «ذخیره تأمین شده») differ: ledger note 20 debit 1,286,287 vs printed 15,608,067. |
-| **18-1-2 / 18-1-3** party tables | 25, 26 | accounts `22200000000801`…`22200000000864`, `22300000158394`… — **absent from the ledger entirely** (0 of 23 present for either year) | Per-counterparty claims are a group-consolidation view, not this company's books. |
+| **18-1-2 / 18-1-3** party tables | 25, 26 | **CORRECTED — the accounts are present.** An earlier probe looked for `22200000000860` in the «حساب» column and reported "absent". The customer codes live in **T2_CODE** (column 14), not «حساب». Under note `12-1` the ledger carries all 23 codes of 18-1-2 and all 20 of 18-1-3. Summing `statement_balance` × −1 per code reproduces **29/40** and **32/40** cells; selecting only the AccountId whose net is the real exposure reaches **37/40** for 18-1-3. See "Per-counterparty notes" below. |
 | **10-13 warehouse** | 18 | region labels match but values do not (ledger transit 74,560 vs printed 306,865) | Region-by-region inventory needs the owner's regional schedule. |
 | **20-1 tax rollforward** | 28 | ledger note `21` gives beginning 4,285,509 and ending 8,833,412 exactly, but its Debit/Credit/PERIODTURNOVER cells are all 0 | The provision accounts carry only a balance; the «پرداخت طی سال» and «ذخیره سال جاری» split is not recorded. |
 | **25-5 liquidity** | 32 | totals are exact from other notes (145,241,976 / 630,414,220 / 8,833,412 / 784,489,608) | The *time buckets* (عندالمطالبه … بیشتر از ۵ سال) are an owner ageing analysis; no ageing column exists. |
@@ -90,3 +90,123 @@ movements, ageing buckets, per-counterparty group views). Where a split is
 supplied as pack data (ADR-045 `display_group`, the Q10 `golden_note_layouts`
 `residual` policy), the engine reproduces the workbook exactly; where it is not
 in the file, no engine change can invent it, and the note stays **O**.
+
+## Per-counterparty notes (18-1-2 / 18-1-3) — corrected probe
+
+**A earlier statement in this file was wrong and is retracted.** It claimed the
+counterparty accounts were "absent from the ledger entirely (0 of 23 present for
+either year)". They are present. The probe searched the «حساب» column for
+`22200000000860`; the customer codes live in **T2_CODE** (column 14). Re-queried
+correctly, under note `12-1` the ledger carries:
+
+- all **23** codes printed on sheet `25` (18-1-2, gas/pipeline companies),
+- all **20** codes printed on sheet `26` (18-1-3, "other companies").
+
+### But a naive sum does not reproduce the printed figure
+
+Summing `statement_balance` × −1 per T2 code under note `12-1` gives:
+
+| Table | Cells exact | Printed total | Ledger total |
+|---|---|---|---|
+| 18-1-2 (sheet 25) | 29 / 46 | 3,236,728 | 3,442,947 |
+| 18-1-3 (sheet 26) | 32 / 40 | 4,799,247 | 4,638,200 |
+
+### Why — one T2 code can hold several AccountIds that net to zero
+
+The ledger's `AccountId` column (10) is a *sub-ledger* within a T2 code. A code
+like `22300000158414` carries both the real payable **and** a mirrored account
+that cancels it:
+
+```
+1403  acct=158360  sb=  4,583,842,595   (the exposure)
+1403  acct=158414  sb= -4,583,842,595   (its mirror)
+```
+
+Summing every AccountId of the code therefore yields 0 where the workbook prints
+a real balance. Choosing, per code, the AccountId whose net is the actual
+exposure (the negative one under note 12-1) reproduces **37 / 40** cells of
+18-1-3 — but that choice is a *rule the ledger does not state*: nothing in the
+26 columns marks one AccountId as "the real exposure" and the other as "the
+mirror". Deriving it from the sign would be guessing presentation with data, which
+§8 rule 11 forbids.
+
+### Remaining three cells (of 18-1-3)
+
+| Code | 1404 printed | 1404 ledger | 1403 printed | 1403 ledger |
+|---|---|---|---|---|
+| `…158414` | 166 | 166 | 0 | −5,274 |
+| `…158402` | 0 | −158,174 | 136,411 | 136,411 |
+| `…158695` | 0 | −1,137 | 344 | 344 |
+
+Each code shows the real balance in exactly one year and a small negative noise
+residue in the other, where the workbook prints zero. Even with the
+"negative AccountId" rule these three stay wrong in one year.
+
+### Decision recorded
+
+The engine gained a general capability — `group_by: detail1…detail4` plus an
+explicit `code` key on a leaf — so a per-counterparty note *can* be laid out as
+pack data once the owner supplies the sub-ledger selection rule. **No layout was
+published for sheets 25/26**, because the numbers it would print (3,442,947 and
+4,638,200) are not the printed figures and pretending otherwise would be
+manufacturing agreement with the workbook. The gap is an owner input: which
+AccountId is the real exposure.
+
+## Note 6 (sheet 12) — «تسهیم هزینه‌ها» is a straight ledger read
+
+Sheet 12 prints the absorbed-cost sharing note: 13 lines plus an all-in total.
+The ledger carries the printed lines *themselves*, as note-6 rows whose
+`T2_CODE` is `2140xxx` and whose `T2_NAME` is «تسهیم هزینه‌های <nature>»
+(general account `kol` 71). This is not a derived allocation — it is a rename.
+
+| printed row | printed label | ledger `T2_CODE` |
+|---|---|---|
+| 10 | حقوق دستمزد و مزایا | `2140011` |
+| 11 | استهلاک | `2140028` |
+| 12 | سوخت | — (no ledger code; prints 0) |
+| 13 | پاداش سنوات و هزینه‌های رفاهی | `2140022` + `2140017` |
+| 14 | حمل و نقل | `2140016` |
+| 15 | اجاره، آب، برق و مخابرات | `2140013` |
+| 16 | ضایعات گاز | — (prints 0) |
+| 17 | خدمات دریافتی | `2140018` |
+| 18 | کالای مصرفی | `2140012` |
+| 19 | آموزش کارکنان | `2140014` |
+| 20 | بیمه تأسیسات | `2140020` |
+| 21 | سایر | `2140019` + `2140021` |
+
+### Column layout
+
+The sheet is a two-column sharing statement: `col 7` carries the wage line and
+the wage subtotal, `col 9` carries every other nature, and `col 11` repeats both
+(the row total). `col 5` and `col 13` print zero on every body row — the prior
+year column is blank **by policy**, because the note shares costs within one
+year only. A leaf therefore names its columns explicitly:
+
+```json
+{"row": 10, "codes": ["2140011"],
+ "cols": {"5": "zero", "7": "current", "9": "zero", "11": "current", "13": "zero"}}
+```
+
+Two codes per row occur where the printed label folds natures: row 13 is
+`2140022` (پاداش سنوات) plus `2140017` (اداری تشکیلاتی), row 21 is `2140019`
+(سایر هزینه‌ها) plus `2140021` (کارمزد بانکی). Both leaves use the `codes` list.
+
+### Result
+
+**66 of 72 printed cells in cols 5/7/9/11/13 are exact.** The six that are not:
+
+* `R6C5 = 1404` and `R6C13 = 1403` are the year header row, not amounts.
+* `R14` prints 12,111,416 where the ledger's exact 12,111,416.857823 half-up
+  rounds to 12,111,417. The workbook **floors** this one line.
+* The two column totals inherit that unit: `R22C9` prints 199,942,264 against
+  199,942,265 and `R22C11` prints 245,897,444 against 245,897,446.
+
+The 1-unit gap on row 14 is not recoverable from the ledger: the exact figure is
+the ledger's own and the printed one is one rial lower. That is a rounding
+disagreement in the workbook, not a missing mapping, and it is recorded here
+rather than papered over with a special case.
+
+### Matrix effect
+
+Sheet 12 goes from 0 matched cells to 66, moving the 1404 headline from
+**943/3485 (الف) · 966/5357 (ب)** to **1009/3485 · 1032/5357**.

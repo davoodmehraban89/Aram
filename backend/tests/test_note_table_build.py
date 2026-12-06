@@ -371,3 +371,145 @@ class TestSourceNoteIsolation:
         }
         res = build_note_table(session, fy.id, "12-1", layout, sign=1)
         assert res.cells[(21, 8)] == 258_203
+
+
+class TestGroupByCodeLevel:
+    """``group_by`` lets a note group by an account level instead of a label.
+
+    A per-counterparty note prints one row per *customer account*, which the
+    ledger carries as a T2 code (column 14), not as a «یادداشت جزء» label — every
+    such row shares one label, so label grouping would collapse them all.
+    """
+
+    def _row_t2(self, session, fy, src, code, t2, detail, rial, row):
+        from aram_backend.models import LedgerBalance
+
+        session.add(
+            LedgerBalance(
+                year_id=fy.id,
+                source_document_id=src.id,
+                source_sheet="Source",
+                source_row=row,
+                import_version=1,
+                account_full_code=code,
+                general_code=code[:2],
+                subsidiary_code=code[2:],
+                detail2_code=t2,
+                account_name=f"حساب {code}",
+                opening=Decimal(0),
+                debit=Decimal(0),
+                credit=Decimal(0),
+                closing=Decimal(rial),
+                statement_balance=Decimal(rial),
+                source_detail_note=detail,
+                source_note="18-1",
+            )
+        )
+
+    def test_groups_one_row_per_account_code(self, session):
+        fy, src = _year(session)
+        # Both rows share the same detail-note label; only detail2 separates them.
+        self._row_t2(
+            session, fy, src, "158360", "22300000158424", "سایر مشتریان", -4_455_797_000_000, 1
+        )
+        self._row_t2(
+            session, fy, src, "158360", "22300000158403", "سایر مشتریان", -125_249_000_000, 2
+        )
+        _note_map(session, fy, "18-1", ["158360"])
+        layout = {
+            "sheet": "26",
+            "current_col": 7,
+            "sign": -1,
+            "residual": "per_line",
+            "group_by": "detail2",
+            "leaves": [
+                {"row": 7, "code": "22300000158424"},
+                {"row": 8, "code": "22300000158403"},
+            ],
+        }
+        res = build_note_table(session, fy.id, "18-1", layout, sign=-1)
+        assert res.cells[(7, 7)] == 4_455_797
+        assert res.cells[(8, 7)] == 125_249
+        assert res.unmatched_groups == ()
+
+    def test_unknown_code_is_reported_not_guessed(self, session):
+        fy, src = _year(session)
+        self._row_t2(
+            session, fy, src, "158360", "22300000158424", "سایر مشتریان", -4_455_797_000_000, 1
+        )
+        _note_map(session, fy, "18-1", ["158360"])
+        layout = {
+            "sheet": "26",
+            "current_col": 7,
+            "sign": -1,
+            "residual": "per_line",
+            "group_by": "detail2",
+            "leaves": [{"row": 7, "code": "22300000159999"}],
+        }
+        res = build_note_table(session, fy.id, "18-1", layout, sign=-1)
+        assert res.cells[(7, 7)] == 0
+        assert "22300000159999" in res.unmatched_groups
+
+    def test_bad_group_by_is_refused(self, session):
+        import pytest
+
+        from aram_backend.services.note_table_build import NoteTableBuildError
+
+        fy, src = _year(session)
+        _row(session, fy, src, "21001", "الف", 1_000_000_000, 1)
+        _note_map(session, fy, "18-1", ["21001"])
+        layout = {
+            "sheet": "26",
+            "current_col": 7,
+            "group_by": "account_name",
+            "leaves": [{"row": 7, "label": "الف"}],
+        }
+        with pytest.raises(NoteTableBuildError, match="group_by must be one of"):
+            build_note_table(session, fy.id, "18-1", layout)
+
+
+class TestColsFanOut:
+    """A leaf may fan one value into several printed columns (note 6)."""
+
+    def test_cols_roles_write_named_columns_and_leave_prior_empty(self, session):
+        fy, src = _year(session)
+        _row(session, fy, src, "2140011", "هزینه", 5_000_000_000_000, 1)
+        _note_map(session, fy, "6", ["2140011"])
+        layout = {
+            "sheet": "12",
+            "current_col": 11,
+            "prior_col": 13,
+            "leaves": [
+                {
+                    "row": 10,
+                    "label": "هزینه",
+                    "cols": {"5": "zero", "7": "current", "9": "current", "11": "current"},
+                }
+            ],
+        }
+        res = build_note_table(session, fy.id, "6", layout, sign=1)
+        assert res.cells[(10, 5)] == 0
+        assert res.cells[(10, 7)] == 5_000_000
+        assert res.cells[(10, 9)] == 5_000_000
+        assert res.cells[(10, 11)] == 5_000_000
+        # prior_col is not named by the leaf: no column is invented for it.
+        assert (10, 13) not in res.cells
+
+    def test_derived_row_fills_every_leaf_column(self, session):
+        fy, src = _year(session)
+        _row(session, fy, src, "2140011", "الف", 5_000_000_000_000, 1)
+        _row(session, fy, src, "2140016", "ب", 3_000_000_000_000, 2)
+        _note_map(session, fy, "6", ["2140011", "2140016"])
+        layout = {
+            "sheet": "12",
+            "current_col": 11,
+            "prior_col": -1,
+            "leaves": [
+                {"row": 10, "label": "الف", "cols": {"9": "current", "11": "current"}},
+                {"row": 11, "label": "ب", "cols": {"9": "current", "11": "current"}},
+            ],
+            "derived": [{"row": 12, "of": [10, 11]}],
+        }
+        res = build_note_table(session, fy.id, "6", layout, sign=1)
+        assert res.cells[(12, 9)] == res.cells[(10, 9)] + res.cells[(11, 9)]
+        assert res.cells[(12, 11)] == res.cells[(10, 11)] + res.cells[(11, 11)]
