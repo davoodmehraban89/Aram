@@ -16,11 +16,14 @@ from io import BytesIO
 from pathlib import Path
 from typing import Any
 
+import arabic_reshaper
+from bidi.algorithm import get_display
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Pt
+from fpdf import FPDF
 
 from aram_backend.domain.print_document import (
     DocSection,
@@ -108,6 +111,114 @@ def _add_par(doc: Any, text: str, *, bold: bool = False, size: int = 11) -> Any:
     return p
 
 
+def _section_rows(
+    payload: dict[str, Any], section_key: str, kind: str
+) -> list[tuple[str, str | None]]:
+    """Rows for one section: (label, value_text or None) — never a fake zero."""
+    if kind == "statement":
+        st = next((s for s in payload.get("statements", []) if str(s["type"]) == section_key), None)
+        if st is None:
+            return []
+        rows: list[tuple[str, str | None]] = []
+        for line in st.get("lines", []):
+            million = line.get("mapped_total_million")
+            label = str(line.get("label", ""))
+            rows.append((label, f"{million:,}" if million is not None else None))
+        return rows
+    note = next(
+        (n for n in payload.get("notes", []) if str(n.get("note_number", "")) == section_key),
+        None,
+    )
+    if note is None:
+        return []
+    return [
+        (str(row.get("label", "")), None if row.get("value") is None else str(row.get("value")))
+        for row in note.get("rows", [])
+    ]
+
+
+def shape_rtl(text: str) -> str:
+    """Join Arabic/Persian letter forms and apply the bidi algorithm.
+
+    The PDF writer has no text-shaping engine of its own, so a right-to-left run
+    must be presented in visual order before it reaches the page: ``reshape``
+    connects the contextual letter forms and ``get_display`` resolves the bidi
+    levels. Digits and Latin runs are left in place.
+    """
+    return str(get_display(arabic_reshaper.reshape(text)))
+
+
+def render_pdf(payload: dict[str, Any], document: PrintDocument | None = None) -> bytes:
+    """Render the export payload to an offline RTL PDF (bundled Vazirmatn, TOC).
+
+    Same content contract as the Word renderer (ADR-044 structure: TOC, numbered
+    sections, statements then notes), every figure in million rial. Text is shaped
+    (contextual letter forms + bidi) and drawn right-aligned; the bundled font is
+    embedded in the file, so it renders identically on a machine that has never
+    seen Vazirmatn installed. Long labels wrap at the printable width.
+    """
+    if not bundled_font_available():
+        raise PrintRenderError("bundled Vazirmatn font is missing")
+    resolved = document if document is not None else build_document_from_payload(payload)
+
+    pdf = FPDF(orientation="P", unit="mm", format="A4")
+    pdf.add_font(FONT_NAME, "", str(regular_font_path()))
+    pdf.add_font(FONT_NAME, "B", str(bold_font_path()))
+    pdf.add_page()
+    pdf.set_margins(15, 15, 15)
+    right = pdf.w - pdf.r_margin
+    body_width = pdf.epw
+    bottom = pdf.h - 15
+    state = {"y": 15.0}
+
+    def new_page() -> None:
+        pdf.add_page()
+        state["y"] = 15.0
+
+    def line(text: str, *, bold: bool = False, size: int = 11) -> None:
+        """Draw one shaped, right-aligned line, wrapping at the printable width."""
+        pdf.set_font(FONT_NAME, "B" if bold else "", size=size)
+        step = size * 0.55
+        words = shape_rtl(text).split(" ")
+        current: list[str] = []
+        for word in words:
+            candidate = " ".join([*current, word])
+            if current and pdf.get_string_width(candidate) > body_width:
+                state["y"] += step
+                if state["y"] > bottom:
+                    new_page()
+                pdf.text(
+                    right - pdf.get_string_width(" ".join(current)), state["y"], " ".join(current)
+                )
+                current = [word]
+            else:
+                current.append(word)
+        state["y"] += step
+        if state["y"] > bottom:
+            new_page()
+        pdf.text(right - pdf.get_string_width(" ".join(current)), state["y"], " ".join(current))
+
+    company = str(payload.get("company", ""))
+    year = payload.get("year", "")
+    line(f"صورت‌های مالی {company} — سال {year}", bold=True, size=16)
+    state["y"] += 2
+    line(f"وضعیت: {payload.get('status', '')}")
+
+    line("فهرست مطالب", bold=True, size=13)
+    for entry in resolved.toc:
+        line(f"{entry.number}. {entry.title}")
+
+    for section in resolved.sections:
+        state["y"] += 3
+        if state["y"] > bottom:
+            new_page()
+        line(f"{section.number}. {section.title}", bold=True, size=13)
+        for label, value in _section_rows(payload, section.number, section.kind):
+            line(f"{label}: {value}" if value is not None else label)
+
+    return bytes(pdf.output())
+
+
 def render_word(payload: dict[str, Any], document: PrintDocument | None = None) -> bytes:
     """Render the export payload to an offline RTL Word document (bytes)."""
     if not bundled_font_available():
@@ -128,26 +239,11 @@ def render_word(payload: dict[str, Any], document: PrintDocument | None = None) 
     for entry in resolved.toc:
         _add_par(doc, f"{entry.number}. {entry.title}")
 
-    stmt_by_type = {st["type"]: st for st in payload.get("statements", [])}
-    note_by_number = {str(n.get("note_number", "")): n for n in payload.get("notes", [])}
     for section in resolved.sections:
         _add_par(doc, f"{section.number}. {section.title}", bold=True, size=13)
-        if section.kind == "statement":
-            st = stmt_by_type.get(section.number)
-            if st is not None:
-                for line in st.get("lines", []):
-                    million = line.get("mapped_total_million")
-                    label = str(line.get("label", ""))
-                    text = f"{label}: {million:,}" if million is not None else f"{label}:"
-                    _add_par(doc, text)
-        elif section.kind == "note":
-            note = note_by_number.get(section.number)
-            if note is not None:
-                for row in note.get("rows", []):
-                    label = str(row.get("label", ""))
-                    value = row.get("value")
-                    text = f"{label}: {value}" if value is not None else label
-                    _add_par(doc, text)
+        for label, value in _section_rows(payload, section.number, section.kind):
+            text = f"{label}: {value}" if value is not None else f"{label}:"
+            _add_par(doc, text)
 
     buf = BytesIO()
     doc.save(buf)
@@ -161,5 +257,7 @@ __all__ = [
     "build_document_from_payload",
     "bundled_font_available",
     "regular_font_path",
+    "render_pdf",
     "render_word",
+    "shape_rtl",
 ]

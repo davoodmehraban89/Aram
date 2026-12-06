@@ -25,7 +25,9 @@ from aram_backend.services.print_render import (
     build_document_from_payload,
     bundled_font_available,
     regular_font_path,
+    render_pdf,
     render_word,
+    shape_rtl,
 )
 from aram_backend.services.statement_build import build_statements
 from aram_backend.services.statement_export import collect_export
@@ -214,5 +216,119 @@ def test_export_endpoint_rejects_unknown_format(api_client):
         generator.close()
     # api_client is already logged in as the bootstrapped admin
     headers: dict[str, str] = {}
-    resp = api_client.get(f"/api/v1/years/{year_id}/statements/export?format=pdf", headers=headers)
+    resp = api_client.get(f"/api/v1/years/{year_id}/statements/export?format=csv", headers=headers)
     assert resp.status_code == 422
+    assert "format must be" in resp.json()["detail"]
+
+
+def test_rtl_shaping_joins_letter_forms():
+    """Persian text is reshaped and bidi-ordered before it reaches the page."""
+    shaped = shape_rtl("صورت‌های مالی")
+    assert shaped != "صورت‌های مالی"  # presentation forms applied
+    assert shaped.strip()  # never emptied by shaping
+
+
+def test_pdf_render_embeds_bundled_font_and_is_valid(session):
+    payload = collect_export(session, _year_id(session))
+    data = render_pdf(payload)
+    assert data[:4] == b"%PDF"
+    # the bundled font is embedded in the file, so it renders without install
+    assert b"Vazirmatn" in data
+    assert b"FontFile2" in data  # TrueType font program embedded
+    assert data.rstrip().endswith(b"%%EOF")
+
+
+def test_pdf_render_fails_loudly_without_bundled_font(monkeypatch):
+    import aram_backend.services.print_render as pr
+
+    monkeypatch.setattr(pr, "bundled_font_available", lambda: False)
+    with pytest.raises(PrintRenderError):
+        render_pdf({"statements": [], "notes": []})
+
+
+def test_pdf_render_rejects_payload_without_sections():
+    with pytest.raises(PrintRenderError):
+        render_pdf({"statements": [], "notes": []})
+
+
+def test_export_endpoint_serves_pdf(api_client):
+    override = api_client.app.dependency_overrides[get_session]
+    generator = override()
+    session = next(generator)
+    try:
+        year_id = _year_id(session)
+        session.commit()
+    finally:
+        generator.close()
+    resp = api_client.get(f"/api/v1/years/{year_id}/statements/export?format=pdf", headers={})
+    assert resp.status_code == 200, resp.text
+    assert resp.headers["content-type"] == "application/pdf"
+    assert ".pdf" in resp.headers["content-disposition"]
+    assert resp.content[:4] == b"%PDF"
+
+
+def test_pdf_paginates_and_wraps_long_content():
+    """A long document must wrap lines and start new pages, never overflow."""
+    payload = {
+        "company": "شرکت نمونه با نام بسیار طولانی برای آزمون شکست خط",
+        "year": 1404,
+        "status": "approved",
+        "statements": [
+            {
+                "type": "BS",
+                "label_fa": "وضعیت مالی",
+                "lines": [
+                    {"label": "ردیف " + str(i) + " با شرح بلند دارایی", "mapped_total_million": i}
+                    for i in range(200)
+                ],
+            }
+        ],
+        "notes": [],
+    }
+    data = render_pdf(payload)
+    assert data[:4] == b"%PDF"
+    # more than one page: the page tree carries several /Type /Page entries
+    assert data.count(b"/Type /Page") > 1
+
+
+def test_pdf_handles_lines_without_a_value():
+    """A statement/note row without a value prints its label alone (never 0)."""
+    payload = {
+        "company": "نمونه",
+        "year": 1404,
+        "status": "approved",
+        "statements": [{"type": "BS", "label_fa": "وضعیت مالی", "lines": [{"label": "بدون عدد"}]}],
+        "notes": [{"note_number": "10", "rows": [{"label": "بدون مقدار"}]}],
+    }
+    data = render_pdf(payload)
+    assert data[:4] == b"%PDF"
+
+
+def test_missing_section_targets_render_no_rows():
+    """A section with no matching statement/note payload renders its title only."""
+    from aram_backend.services.print_render import _section_rows
+
+    payload = {"statements": [], "notes": []}
+    assert _section_rows(payload, "BS", "statement") == []
+    assert _section_rows(payload, "10", "note") == []
+
+
+def test_multi_page_pdf_breaks_at_the_bottom_margin():
+    """Content beyond the page bottom starts a new page mid-flight."""
+    payload = {
+        "company": "نمونه",
+        "year": 1404,
+        "status": "approved",
+        "statements": [
+            {
+                "type": "BS",
+                "label_fa": "وضعیت مالی",
+                "lines": [{"label": f"ردیف {i}", "mapped_total_million": i} for i in range(120)],
+            },
+            {"type": "IS", "label_fa": "سود و زیان", "lines": []},
+        ],
+        "notes": [{"note_number": "10", "rows": [{"label": "جمع", "value": 1}]}],
+    }
+    data = render_pdf(payload)
+    # 4+ sections and 120 lines overflow: several pages must be produced
+    assert data.count(b"/Type /Page") >= 3

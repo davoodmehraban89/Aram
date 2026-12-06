@@ -290,3 +290,13 @@ The implementation author does **not** merge or tag (§19 / booklet 2 §16). Tag
 - Backend **788 passed cov 92%** (domain 98%); frontend **103 passed**, tsc clean, build OK.
 - Matrix unchanged: (الف) 895/3485, (ب) 918/5357, statements 28/28.
 - Next: Q8 part 3 — PDF renderer + remaining F1 note panels; then P7–P9.
+
+## Q8 part 3 (this PR) — offline RTL PDF
+
+- `render_pdf` in `services/print_render.py`: shaped Persian (arabic-reshaper + bidi),
+  bundled Vazirmatn **embedded** in the PDF, TOC + numbered sections, word wrapping and
+  page breaks; `format=pdf` on the export route + «خروجی PDF» button.
+- Word and PDF now share one row extractor (`_section_rows`) so their content cannot drift.
+- Backend **797 passed cov 92%** (domain 98%, print_render 98%); frontend **108 passed**,
+  branches 88.49%. Matrix unchanged: 895/3485, 918/5357, 28/28.
+- Next: remaining F1 note panels, then P7–P9.
