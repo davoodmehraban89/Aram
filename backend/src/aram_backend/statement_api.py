@@ -31,7 +31,12 @@ from aram_backend.models import (
     User,
     UserRole,
 )
-from aram_backend.services.analysis_view import AnalysisViewError, build_analysis_views
+from aram_backend.services.analysis_view import (
+    OWNER_GATED_KEYS,
+    AnalysisViewError,
+    OwnerGatedInputs,
+    build_analysis_views,
+)
 from aram_backend.services.approval import ApprovalError, approve_year
 from aram_backend.services.control_context import build_control_context, load_mappings, load_rows
 from aram_backend.services.ledger_import import import_ledger_balances
@@ -336,10 +341,110 @@ def list_statements(year_id: int, session: Session = Depends(get_session)) -> di
     return {"statements": payload, "section_labels_fa": SECTION_LABELS_FA}
 
 
+_DEMO_FIXTURES = {
+    "risk": "risk_notes_1404.json",
+    "disclosure": "disclosure_notes_1404.json",
+    "ppe": "ppe_subnotes_1404.json",
+}
+
+
+def _demo_inputs() -> OwnerGatedInputs:
+    """TEST/DEMO inputs for the owner-gated notes, from the shipped golden fixtures.
+
+    Labelled ``demo``: the caller asked for the demo window explicitly, and the
+    payload carries the provenance so a printed view can never pass for a real
+    document figure.
+    """
+    import json
+    from pathlib import Path as _Path
+
+    # backend/src/aram_backend/statement_api.py -> repo root is parents[3]; when the
+    # package is installed editable the module still lives in the repository tree.
+    root = _Path(__file__).resolve().parents[3] / "tests" / "golden" / "fixtures"
+    blocks: dict[str, object] = {}
+    if root.is_dir():
+        for key, filename in _DEMO_FIXTURES.items():
+            path = root / filename
+            if not path.is_file():
+                continue
+            data = json.loads(path.read_text(encoding="utf-8"))
+            if key == "risk":
+                from aram_backend.domain.risk_notes import CreditRiskRow, MaturityRow
+
+                blocks[key] = {
+                    "maturity_rows": tuple(
+                        MaturityRow(
+                            label=str(r["label"]),
+                            buckets=tuple(int(b) for b in r["buckets"]),
+                            total_mr=int(r["total_mr"]),
+                        )
+                        for r in data.get("liquidity", {}).get("rows", [])
+                    ),
+                    "credit_rows": tuple(
+                        CreditRiskRow(
+                            code=str(r.get("code", "")),
+                            name=str(r.get("name", "")),
+                            total_mr=int(r["total_mr"]),
+                            past_due_mr=int(r.get("past_due_mr", 0)),
+                            impairment_mr=int(r.get("impairment_mr", 0)),
+                        )
+                        for r in data.get("credit_risk", {}).get("rows", [])
+                    ),
+                }
+            if key == "disclosure":
+                from aram_backend.domain.disclosure_notes import HeadcountRow, TaxDisputeRow
+
+                blocks[key] = {
+                    "headcount_rows": tuple(
+                        HeadcountRow(
+                            label=str(r["label"]),
+                            current=int(r["current"]),
+                            prior=int(r["prior"]),
+                        )
+                        for r in data.get("headcount", {}).get("rows", [])
+                    ),
+                    "tax_rows": tuple(
+                        TaxDisputeRow(
+                            year=str(r["year"]),
+                            components=tuple(int(c) for c in r["components"]),
+                            total_mr=int(r["total_mr"]),
+                        )
+                        for r in data.get("tax_disputes", {}).get("rows", [])
+                    ),
+                }
+            if key == "ppe":
+                from aram_backend.domain.ppe_subnotes import OwnershipRow, WarehouseRegion
+
+                warehouse = data.get("warehouse", {})
+                blocks[key] = {
+                    "regions": tuple(
+                        WarehouseRegion(
+                            code=str(r["code"]),
+                            label=str(r["label"]),
+                            current=int(r["current"]),
+                            prior=int(r["prior"]),
+                        )
+                        for r in warehouse.get("regions", [])
+                    ),
+                    "transit_current": int(warehouse.get("transit_current", 0)),
+                    "transit_prior": int(warehouse.get("transit_prior", 0)),
+                    "ownership_rows": tuple(
+                        OwnershipRow(
+                            label=str(r["label"]),
+                            current=float(r["current"]),
+                            prior=float(r["prior"]),
+                        )
+                        for r in data.get("ownership", {}).get("rows", [])
+                    ),
+                }
+    return OwnerGatedInputs(provenance="demo", **blocks)  # type: ignore[arg-type]
+
+
 @router.get("/years/{year_id}/analysis")
 def analysis_views(
     year_id: int,
     keys: str = "cashflow,equity",
+    demo: bool = False,
     session: Session = Depends(get_session),
 ) -> dict:
     """Analysed statements as a read-only view (F1-02).
@@ -347,11 +452,16 @@ def analysis_views(
     Returns one entry per requested analysis. Without documented owner inputs the
     engines cannot run, so an entry is reported ``available: false`` with a reason
     — never as a zero figure (missing is not zero, §8 rule 13).
+
+    Owner-gated notes (risk/disclosure/PPE/…) can only be shown in a demo window:
+    ``demo=true`` supplies the shipped TEST/DEMO fixtures and every payload carries
+    its provenance. The default is the honest empty state, never a fabricated note.
     """
     _year_or_404(session, year_id)
     requested = tuple(k.strip() for k in keys.split(",") if k.strip())
+    owner_gated = _demo_inputs() if demo and any(k in OWNER_GATED_KEYS for k in requested) else None
     try:
-        views = build_analysis_views(session, year_id, keys=requested)
+        views = build_analysis_views(session, year_id, keys=requested, owner_gated=owner_gated)
     except AnalysisViewError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return {

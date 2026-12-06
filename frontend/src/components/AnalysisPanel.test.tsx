@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AnalysisResult } from '../api/types'
 import AnalysisPanel from './AnalysisPanel'
@@ -134,4 +134,36 @@ describe('AnalysisPanel', () => {
     render(<AnalysisPanel yearId={1} refreshKey={0} />)
     await waitFor(() => expect(screen.getByText('تغییرات حقوق مالکانه')).toBeInTheDocument())
     expect(screen.getByText('شرح')).toBeInTheDocument()
+  })
+
+  it('toggles the demo window and labels its provenance', async () => {
+    vi.mocked(api.analysis).mockResolvedValue({ year_id: 1, views: [] })
+    render(<AnalysisPanel yearId={1} refreshKey={0} />)
+    await waitFor(() => expect(api.analysis).toHaveBeenCalledWith(1, 'cashflow,equity', false))
+    fireEvent.click(screen.getByRole('button', { name: 'نمای نمایشی یادداشت‌های مالک' }))
+    await waitFor(() =>
+      expect(vi.mocked(api.analysis).mock.calls.at(-1)?.[2]).toBe(true),
+    )
+    expect(screen.getByText(/TEST\/DEMO/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'بازگشت به نمای واقعی' }))
+    await waitFor(() => expect(vi.mocked(api.analysis).mock.calls.at(-1)?.[2]).toBe(false))
+  })
+
+  it('shows owner-gated figures and refuses to call them an official basis', async () => {
+    vi.mocked(api.analysis).mockResolvedValue({
+      year_id: 1,
+      views: [
+        {
+          key: 'risk',
+          available: true,
+          reason: '',
+          identity_ok: null,
+          payload: { liquidity_total_mr: 784489608, credit_total_mr: 1570671, provenance: 'demo' },
+        },
+      ],
+    })
+    render(<AnalysisPanel yearId={1} refreshKey={0} />)
+    await waitFor(() => expect(screen.getByText('ریسک نقدینگی و اعتباری')).toBeInTheDocument())
+    expect(screen.getByText(/جمع سررسید بدهی/)).toBeInTheDocument()
+    expect(screen.getByText('این اعداد مبنای سند رسمی نیستند')).toBeInTheDocument()
   })

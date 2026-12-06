@@ -111,8 +111,13 @@ export const api = {
 
   listStatements: (yearId: number) => request<StatementsResult>(`/years/${yearId}/statements`),
 
-  analysis: (yearId: number, keys?: string) =>
-    request<AnalysisResult>(`/years/${yearId}/analysis${keys ? `?keys=${encodeURIComponent(keys)}` : ''}`),
+  analysis: (yearId: number, keys?: string, demo?: boolean) => {
+    const params = new URLSearchParams()
+    if (keys) params.set('keys', keys)
+    if (demo) params.set('demo', 'true')
+    const qs = params.toString()
+    return request<AnalysisResult>(`/years/${yearId}/analysis${qs ? `?${qs}` : ''}`)
+  },
 
   drillDown: (lineId: number) => request<DrillDownResult>(`/statement-lines/${lineId}/drilldown`),
 
