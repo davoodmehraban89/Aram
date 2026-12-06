@@ -118,3 +118,12 @@ Entries before 2026-12-04 (Phase 1B through booklet-2 C0) are in [`PROJECT_LOG_p
 - **Measurement:** **110/110 cells MATCH, liquidity identities PASS**. Liquidity grand total 784,489,608; tax row 8,833,412 == BS note 21; credit total 1,570,671.
 - **Matrix 1404 before/after (Q7 part 1):** headline **(الف) 711→820/3485 = 23.53%**, **(ب) 734→843/5357 = 15.74%**; statement 28/28. Injected via `_risk_note_cells`.
 - **Evidence:** `test_risk_notes.py` 11 tests; full backend **748 passed, cov 91%** (risk_notes 100%); ruff + mypy domain/services Success (48 files). Next: Q7 text-note underivability proof + PPE sub-notes, then Q8 UI/print → P7–P9.
+
+## 2026-12-06 — Q7 part 2: owner disclosure notes (1-3 headcount / 28-1 tax) → 42/42
+
+- Actor: Arena agent (B1 + T1). Base: live default `41eee87` (PR #152, Q7 part 1). Protected trees unchanged; tag `v1.0.0` untouched.
+- **New engine:** `domain/disclosure_notes.py` (HeadcountTable total = Σcategories; TaxDisputeTable row total = Σcomponents, grand total = Σrows; check_headcount/check_tax_dispute). `services/disclosure_notes_build.py` audits every owner row. `tools/golden_disclosure_notes.py` (+x).
+- **§0.1 compliance:** `UNDERIVABLE_CELLS.md` Witness Q7 added — cell-by-cell query proof that headcount (sheet 6, 16 cells) + tax disputes (sheet 35, 34 cells) are absent from the ledger schema (no headcount/dispute column) but present in the official workbook → classification **O** (owner-gated in real mode, ADR-043), NOT truly underivable (U). No blanket owner-boundary claim.
+- **Fixture (TEST/DEMO):** `disclosure_notes_1404.json`. **42/42 cells MATCH, identities PASS**; headcount total 5464/5475; tax grand total 49,046,774.
+- **Matrix 1404 before/after (Q7 part 2):** headline **(الف) 820→861/3485 = 24.71%**, **(ب) 843→884/5357 = 16.5%**; statement 28/28. Injected via `_disclosure_note_cells`.
+- **Evidence:** `test_disclosure_notes.py` 9 tests; full backend **757 passed, cov 91%** (disclosure_notes 100%); ruff + mypy Success (50 files). Next: Q7 PPE sub-notes, then Q8 UI/print → P7–P9.
