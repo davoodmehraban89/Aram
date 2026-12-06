@@ -1,0 +1,844 @@
+{
+  "_comment": "Golden/demo related-party registry (Q6): note 27-2 transactions (sheet 33) + note 27-3 balances (sheet 34), current+prior. provenance=official_workbook_fixture TEST/DEMO only. Net = receivable + payable; net_receivable=max(net,0), net_payable=min(net,0). Grand totals carry documented Q0-1 rounding residual.",
+  "provenance": "official_workbook_fixture",
+  "year": 1404,
+  "transactions": {
+    "sheet": "33",
+    "note": "27-2",
+    "rows": [
+      {
+        "row": 11,
+        "code": "899",
+        "name": "ملي گاز ايران",
+        "transferred_assets_mr": 159859431,
+        "services_mr": 14642006
+      },
+      {
+        "row": 12,
+        "code": "803",
+        "name": "شركت گازاستان تهران",
+        "transferred_assets_mr": 0,
+        "services_mr": 23310624
+      },
+      {
+        "row": 13,
+        "code": "802",
+        "name": "شركت گازاستان اصفهان",
+        "transferred_assets_mr": 0,
+        "services_mr": 19347700
+      },
+      {
+        "row": 14,
+        "code": "801",
+        "name": "شركت گازاستان خوزستان",
+        "transferred_assets_mr": 0,
+        "services_mr": 19212045
+      },
+      {
+        "row": 15,
+        "code": "839",
+        "name": "شركت گازاستان بوشهر",
+        "transferred_assets_mr": 0,
+        "services_mr": 19010016
+      },
+      {
+        "row": 16,
+        "code": "804",
+        "name": "شركت گازاستان فارس",
+        "transferred_assets_mr": 0,
+        "services_mr": 12759905
+      },
+      {
+        "row": 17,
+        "code": "805",
+        "name": "شركت گازاستان خراسان رضوي",
+        "transferred_assets_mr": 0,
+        "services_mr": 12437329
+      },
+      {
+        "row": 18,
+        "code": "806",
+        "name": "شركت گازاستان كرمان",
+        "transferred_assets_mr": 0,
+        "services_mr": 10435134
+      },
+      {
+        "row": 19,
+        "code": "808",
+        "name": "شركت گازاستان آذربايجان شرقي",
+        "transferred_assets_mr": 0,
+        "services_mr": 9313930
+      },
+      {
+        "row": 20,
+        "code": "814",
+        "name": "شركت گازاستان يزد",
+        "transferred_assets_mr": 0,
+        "services_mr": 8845213
+      },
+      {
+        "row": 21,
+        "code": "841",
+        "name": "شركت گازاستان هرمزگان",
+        "transferred_assets_mr": 0,
+        "services_mr": 8554028
+      },
+      {
+        "row": 22,
+        "code": "809",
+        "name": "شركت گازاستان مازندران",
+        "transferred_assets_mr": 0,
+        "services_mr": 7180145
+      },
+      {
+        "row": 23,
+        "code": "",
+        "name": "شركت گازاستان آذربايجان غربي",
+        "transferred_assets_mr": 0,
+        "services_mr": 7011022
+      },
+      {
+        "row": 24,
+        "code": "810",
+        "name": "شركت گازاستان گيلان",
+        "transferred_assets_mr": 0,
+        "services_mr": 6316738
+      },
+      {
+        "row": 25,
+        "code": "812",
+        "name": "شركت گازاستان مركزي",
+        "transferred_assets_mr": 0,
+        "services_mr": 5592735
+      },
+      {
+        "row": 26,
+        "code": "834",
+        "name": "شركت گازاستان البرز",
+        "transferred_assets_mr": 0,
+        "services_mr": 4894549
+      },
+      {
+        "row": 27,
+        "code": "824",
+        "name": "شركت گازاستان كرمانشاه",
+        "transferred_assets_mr": 0,
+        "services_mr": 4376476
+      },
+      {
+        "row": 28,
+        "code": "818",
+        "name": "شركت گازاستان قزوين",
+        "transferred_assets_mr": 0,
+        "services_mr": 3987250
+      },
+      {
+        "row": 29,
+        "code": "825",
+        "name": "شركت گازاستان گلستان",
+        "transferred_assets_mr": 0,
+        "services_mr": 3413378
+      },
+      {
+        "row": 30,
+        "code": "820",
+        "name": "شركت گازاستان كردستان",
+        "transferred_assets_mr": 0,
+        "services_mr": 3328749
+      },
+      {
+        "row": 31,
+        "code": "807",
+        "name": "شركت گازاستان همدان",
+        "transferred_assets_mr": 0,
+        "services_mr": 3143397
+      },
+      {
+        "row": 32,
+        "code": "819",
+        "name": "شركت گازاستان اردبيل",
+        "transferred_assets_mr": 0,
+        "services_mr": 3141530
+      },
+      {
+        "row": 33,
+        "code": "823",
+        "name": "شركت گازاستان زنجان",
+        "transferred_assets_mr": 0,
+        "services_mr": 2938332
+      },
+      {
+        "row": 34,
+        "code": "817",
+        "name": "شركت گازاستان خراسان  شمالي",
+        "transferred_assets_mr": 0,
+        "services_mr": 2845937
+      },
+      {
+        "row": 35,
+        "code": "837",
+        "name": "شركت گازاستان لرستان",
+        "transferred_assets_mr": 0,
+        "services_mr": 2762630
+      },
+      {
+        "row": 36,
+        "code": "821",
+        "name": "شركت گازاستان سمنان",
+        "transferred_assets_mr": 0,
+        "services_mr": 2490002
+      },
+      {
+        "row": 37,
+        "code": "815",
+        "name": "شركت گازاستان قم",
+        "transferred_assets_mr": 0,
+        "services_mr": 2400691
+      },
+      {
+        "row": 38,
+        "code": "813",
+        "name": "شركت گازاستان چهارمحال وبختياري",
+        "transferred_assets_mr": 0,
+        "services_mr": 2220092
+      },
+      {
+        "row": 39,
+        "code": "840",
+        "name": "شركت گازاستان سيستان  وبلوچستان",
+        "transferred_assets_mr": 0,
+        "services_mr": 2037276
+      },
+      {
+        "row": 40,
+        "code": "838",
+        "name": "شركت گازاستان خراسان  جنوبي",
+        "transferred_assets_mr": 0,
+        "services_mr": 1686998
+      },
+      {
+        "row": 41,
+        "code": "835",
+        "name": "شركت گازاستان ايلام",
+        "transferred_assets_mr": 0,
+        "services_mr": 949011
+      },
+      {
+        "row": 42,
+        "code": "816",
+        "name": "شركت گازاستان كهكيلويه وبويراحمد",
+        "transferred_assets_mr": 0,
+        "services_mr": 753652
+      },
+      {
+        "row": 43,
+        "code": "860",
+        "name": "مهندسي و توسعه گاز ايران",
+        "transferred_assets_mr": 0,
+        "services_mr": 0
+      },
+      {
+        "row": 44,
+        "code": "1086713",
+        "name": "شركت بهره برداري نفت وگازغرب",
+        "transferred_assets_mr": 0,
+        "services_mr": 0
+      },
+      {
+        "row": 45,
+        "code": "",
+        "name": "آبشیرین کن هنگام",
+        "transferred_assets_mr": 0,
+        "services_mr": 0
+      },
+      {
+        "row": 46,
+        "code": "827",
+        "name": "پالايش گاز شهيد هاشمي نژاد (خانگيران)",
+        "transferred_assets_mr": 0,
+        "services_mr": 0
+      },
+      {
+        "row": 47,
+        "code": "826",
+        "name": "پالايش گاز سرخون قشم",
+        "transferred_assets_mr": 0,
+        "services_mr": 0
+      },
+      {
+        "row": 48,
+        "code": "828",
+        "name": "پالايش گاز فجر جم",
+        "transferred_assets_mr": 0,
+        "services_mr": 0
+      },
+      {
+        "row": 49,
+        "code": "829",
+        "name": "پالايش گاز بيدبلند",
+        "transferred_assets_mr": 0,
+        "services_mr": 0
+      },
+      {
+        "row": 50,
+        "code": "830",
+        "name": "مجتمع گاز پارس جنوبي",
+        "transferred_assets_mr": 0,
+        "services_mr": 0
+      },
+      {
+        "row": 51,
+        "code": "831",
+        "name": "پالايش گاز ايلام",
+        "transferred_assets_mr": 0,
+        "services_mr": 0
+      },
+      {
+        "row": 52,
+        "code": "",
+        "name": "",
+        "transferred_assets_mr": 0,
+        "services_mr": 0
+      },
+      {
+        "row": 53,
+        "code": "832",
+        "name": "پالايش گاز پارسيان",
+        "transferred_assets_mr": 0,
+        "services_mr": 0
+      }
+    ],
+    "total_row": 54,
+    "total_transferred_assets": 159859431,
+    "total_services": 231338520
+  },
+  "balances": {
+    "sheet": "34",
+    "note": "27-3",
+    "rows": [
+      {
+        "row": 10,
+        "code": "22200000000899",
+        "name": "شركت ملي گاز ايران",
+        "receivable_mr": 0,
+        "payable_mr": -720800623,
+        "net_receivable_current": 0,
+        "net_payable_current": -720800623,
+        "net_receivable_prior": 0,
+        "net_payable_prior": -525378972,
+        "category": "group"
+      },
+      {
+        "row": 12,
+        "code": "22200000000841",
+        "name": "شركت گاز استان هرمزگان",
+        "receivable_mr": 20654,
+        "payable_mr": 0,
+        "net_receivable_current": 20654,
+        "net_payable_current": 0,
+        "net_receivable_prior": 944,
+        "net_payable_prior": 0,
+        "category": "group"
+      },
+      {
+        "row": 13,
+        "code": "22200000000860",
+        "name": "شركت مهندسي و توسعه گازايران",
+        "receivable_mr": 0,
+        "payable_mr": -585826,
+        "net_receivable_current": 0,
+        "net_payable_current": -585826,
+        "net_receivable_prior": 1057600,
+        "net_payable_prior": 0,
+        "category": "group"
+      },
+      {
+        "row": 14,
+        "code": "22200000000864",
+        "name": "شركت بازرگاني گازايران",
+        "receivable_mr": 0,
+        "payable_mr": -45164,
+        "net_receivable_current": 0,
+        "net_payable_current": -45164,
+        "net_receivable_prior": 0,
+        "net_payable_prior": -7741,
+        "category": "group"
+      },
+      {
+        "row": 15,
+        "code": "22200000000835",
+        "name": "شركت گازاستان ايلام",
+        "receivable_mr": 991,
+        "payable_mr": 0,
+        "net_receivable_current": 991,
+        "net_payable_current": 0,
+        "net_receivable_prior": 538,
+        "net_payable_prior": 0,
+        "category": "group"
+      },
+      {
+        "row": 16,
+        "code": "22200000000837",
+        "name": "شركت گازاستان خراسان شمالي",
+        "receivable_mr": 0,
+        "payable_mr": -13816,
+        "net_receivable_current": 0,
+        "net_payable_current": -13816,
+        "net_receivable_prior": 0,
+        "net_payable_prior": -372,
+        "category": "group"
+      },
+      {
+        "row": 17,
+        "code": "22200000000838",
+        "name": "شركت گازاستان خراسان جنوبي",
+        "receivable_mr": 5041,
+        "payable_mr": 0,
+        "net_receivable_current": 5041,
+        "net_payable_current": 0,
+        "net_receivable_prior": 0,
+        "net_payable_prior": -301,
+        "category": "group"
+      },
+      {
+        "row": 18,
+        "code": "22200000000839",
+        "name": "شركت گاز استان بوشهر",
+        "receivable_mr": 17592,
+        "payable_mr": 0,
+        "net_receivable_current": 17592,
+        "net_payable_current": 0,
+        "net_receivable_prior": 16616,
+        "net_payable_prior": 0,
+        "category": "group"
+      },
+      {
+        "row": 19,
+        "code": "22200000000840",
+        "name": "شركت گازاستان سيستان وبلوچستان",
+        "receivable_mr": 1910,
+        "payable_mr": 0,
+        "net_receivable_current": 1910,
+        "net_payable_current": 0,
+        "net_receivable_prior": 919,
+        "net_payable_prior": 0,
+        "category": "group"
+      },
+      {
+        "row": 20,
+        "code": "22200000000832",
+        "name": "شركت پالايش گاز پارسيان",
+        "receivable_mr": 11646,
+        "payable_mr": 0,
+        "net_receivable_current": 11646,
+        "net_payable_current": 0,
+        "net_receivable_prior": 3449,
+        "net_payable_prior": 0,
+        "category": "group"
+      },
+      {
+        "row": 21,
+        "code": "22200000000831",
+        "name": "شركت پالايش گاز ايلام",
+        "receivable_mr": 8730,
+        "payable_mr": 0,
+        "net_receivable_current": 8730,
+        "net_payable_current": 0,
+        "net_receivable_prior": 2562,
+        "net_payable_prior": 0,
+        "category": "group"
+      },
+      {
+        "row": 22,
+        "code": "22200000000801",
+        "name": "شركت گازاستان خوزستان",
+        "receivable_mr": 0,
+        "payable_mr": -55191,
+        "net_receivable_current": 0,
+        "net_payable_current": -55191,
+        "net_receivable_prior": 0,
+        "net_payable_prior": -49006,
+        "category": "group"
+      },
+      {
+        "row": 23,
+        "code": "22200000000802",
+        "name": "شركت گازاستان اصفهان",
+        "receivable_mr": 36119,
+        "payable_mr": 0,
+        "net_receivable_current": 36119,
+        "net_payable_current": 0,
+        "net_receivable_prior": 35139,
+        "net_payable_prior": 0,
+        "category": "group"
+      },
+      {
+        "row": 24,
+        "code": "22200000000803",
+        "name": "شركت گازاستان تهران",
+        "receivable_mr": 91471,
+        "payable_mr": 0,
+        "net_receivable_current": 91471,
+        "net_payable_current": 0,
+        "net_receivable_prior": 61457,
+        "net_payable_prior": 0,
+        "category": "group"
+      },
+      {
+        "row": 25,
+        "code": "22200000000804",
+        "name": "شركت گازاستان خراسان رضوي",
+        "receivable_mr": 6805,
+        "payable_mr": 0,
+        "net_receivable_current": 6805,
+        "net_payable_current": 0,
+        "net_receivable_prior": 0,
+        "net_payable_prior": -49275,
+        "category": "group"
+      },
+      {
+        "row": 26,
+        "code": "22200000000805",
+        "name": "شركت گازاستان فارس",
+        "receivable_mr": 0,
+        "payable_mr": -12262,
+        "net_receivable_current": 0,
+        "net_payable_current": -12262,
+        "net_receivable_prior": 4965,
+        "net_payable_prior": 0,
+        "category": "group"
+      },
+      {
+        "row": 27,
+        "code": "22200000000806",
+        "name": "شركت گازاستان كرمان",
+        "receivable_mr": 0,
+        "payable_mr": -91048,
+        "net_receivable_current": 0,
+        "net_payable_current": -91048,
+        "net_receivable_prior": 4613,
+        "net_payable_prior": 0,
+        "category": "group"
+      },
+      {
+        "row": 28,
+        "code": "22200000000807",
+        "name": "شركت گازاستان همدان",
+        "receivable_mr": 0,
+        "payable_mr": -11489,
+        "net_receivable_current": 0,
+        "net_payable_current": -11489,
+        "net_receivable_prior": 0,
+        "net_payable_prior": -5533,
+        "category": "group"
+      },
+      {
+        "row": 29,
+        "code": "22200000000808",
+        "name": "شركت گازاستان آذربايجان شرقي",
+        "receivable_mr": 1161,
+        "payable_mr": 0,
+        "net_receivable_current": 1161,
+        "net_payable_current": 0,
+        "net_receivable_prior": 414,
+        "net_payable_prior": 0,
+        "category": "group"
+      },
+      {
+        "row": 30,
+        "code": "22200000000809",
+        "name": "شركت گاز استان مازندران",
+        "receivable_mr": 11785,
+        "payable_mr": 0,
+        "net_receivable_current": 11785,
+        "net_payable_current": 0,
+        "net_receivable_prior": 14115,
+        "net_payable_prior": 0,
+        "category": "group"
+      },
+      {
+        "row": 31,
+        "code": "22200000000810",
+        "name": "شركت گازاستان گيلان",
+        "receivable_mr": 3522,
+        "payable_mr": 0,
+        "net_receivable_current": 3522,
+        "net_payable_current": 0,
+        "net_receivable_prior": 970,
+        "net_payable_prior": 0,
+        "category": "group"
+      },
+      {
+        "row": 32,
+        "code": "22200000000834",
+        "name": "شركت گاز استان البرز",
+        "receivable_mr": 0,
+        "payable_mr": -3065,
+        "net_receivable_current": 0,
+        "net_payable_current": -3065,
+        "net_receivable_prior": 197,
+        "net_payable_prior": 0,
+        "category": "group"
+      },
+      {
+        "row": 33,
+        "code": "22200000000812",
+        "name": "شركت گاز استان مركزي",
+        "receivable_mr": 1982,
+        "payable_mr": 0,
+        "net_receivable_current": 1982,
+        "net_payable_current": 0,
+        "net_receivable_prior": 0,
+        "net_payable_prior": 0,
+        "category": "group"
+      },
+      {
+        "row": 34,
+        "code": "22200000000813",
+        "name": "شركت گازاستان چهارمحال و بختياري",
+        "receivable_mr": 3468,
+        "payable_mr": 0,
+        "net_receivable_current": 3468,
+        "net_payable_current": 0,
+        "net_receivable_prior": 39,
+        "net_payable_prior": 0,
+        "category": "group"
+      },
+      {
+        "row": 35,
+        "code": "22200000000814",
+        "name": "شركت گازاستان يزد",
+        "receivable_mr": 0,
+        "payable_mr": -1663,
+        "net_receivable_current": 0,
+        "net_payable_current": -1663,
+        "net_receivable_prior": 0,
+        "net_payable_prior": -2625,
+        "category": "group"
+      },
+      {
+        "row": 36,
+        "code": "22200000000815",
+        "name": "شركت گازاستان قم",
+        "receivable_mr": 7018,
+        "payable_mr": 0,
+        "net_receivable_current": 7018,
+        "net_payable_current": 0,
+        "net_receivable_prior": 0,
+        "net_payable_prior": -1682,
+        "category": "group"
+      },
+      {
+        "row": 37,
+        "code": "22200000000816",
+        "name": "شركت گازاستان كهگيلويه و بويراحمد",
+        "receivable_mr": 0,
+        "payable_mr": -4065,
+        "net_receivable_current": 0,
+        "net_payable_current": -4065,
+        "net_receivable_prior": 0,
+        "net_payable_prior": -5731,
+        "category": "group"
+      },
+      {
+        "row": 38,
+        "code": "22200000000817",
+        "name": "شركت گازاستان سمنان",
+        "receivable_mr": 8386,
+        "payable_mr": 0,
+        "net_receivable_current": 8386,
+        "net_payable_current": 0,
+        "net_receivable_prior": 1241,
+        "net_payable_prior": 0,
+        "category": "group"
+      },
+      {
+        "row": 39,
+        "code": "22200000000818",
+        "name": "شركت گازاستان قزوين",
+        "receivable_mr": 2383,
+        "payable_mr": 0,
+        "net_receivable_current": 2383,
+        "net_payable_current": 0,
+        "net_receivable_prior": 0,
+        "net_payable_prior": -13518,
+        "category": "group"
+      },
+      {
+        "row": 40,
+        "code": "22200000000819",
+        "name": "شركت گازاستان زنجان",
+        "receivable_mr": 7007,
+        "payable_mr": 0,
+        "net_receivable_current": 7007,
+        "net_payable_current": 0,
+        "net_receivable_prior": 2050,
+        "net_payable_prior": 0,
+        "category": "group"
+      },
+      {
+        "row": 41,
+        "code": "22200000000820",
+        "name": "شركت گازاستان كردستان",
+        "receivable_mr": 5451,
+        "payable_mr": 0,
+        "net_receivable_current": 5451,
+        "net_payable_current": 0,
+        "net_receivable_prior": 977,
+        "net_payable_prior": 0,
+        "category": "group"
+      },
+      {
+        "row": 42,
+        "code": "22200000000821",
+        "name": "شركت گازاستان لرستان",
+        "receivable_mr": 1064,
+        "payable_mr": 0,
+        "net_receivable_current": 1064,
+        "net_payable_current": 0,
+        "net_receivable_prior": 0,
+        "net_payable_prior": -296,
+        "category": "group"
+      },
+      {
+        "row": 43,
+        "code": "22200000000822",
+        "name": "شركت گازاستان آذربايجان غربي",
+        "receivable_mr": 0,
+        "payable_mr": -1562,
+        "net_receivable_current": 0,
+        "net_payable_current": -1562,
+        "net_receivable_prior": 0,
+        "net_payable_prior": -2833,
+        "category": "group"
+      },
+      {
+        "row": 44,
+        "code": "22200000000823",
+        "name": "شركت گازاستان اردبيل",
+        "receivable_mr": 525,
+        "payable_mr": 0,
+        "net_receivable_current": 525,
+        "net_payable_current": 0,
+        "net_receivable_prior": 0,
+        "net_payable_prior": -2413,
+        "category": "group"
+      },
+      {
+        "row": 45,
+        "code": "22200000000824",
+        "name": "شركت گازاستان كرمانشاه",
+        "receivable_mr": 0,
+        "payable_mr": -969,
+        "net_receivable_current": 0,
+        "net_payable_current": -969,
+        "net_receivable_prior": 1526,
+        "net_payable_prior": 0,
+        "category": "group"
+      },
+      {
+        "row": 46,
+        "code": "22200000000825",
+        "name": "شركت گازاستان گلستان",
+        "receivable_mr": 0,
+        "payable_mr": -344,
+        "net_receivable_current": 0,
+        "net_payable_current": -344,
+        "net_receivable_prior": 878,
+        "net_payable_prior": 0,
+        "category": "group"
+      },
+      {
+        "row": 47,
+        "code": "22200000000826",
+        "name": "شركت پالايش گازسرخون وقشم",
+        "receivable_mr": 0,
+        "payable_mr": -58824,
+        "net_receivable_current": 0,
+        "net_payable_current": -58824,
+        "net_receivable_prior": 0,
+        "net_payable_prior": -48678,
+        "category": "group"
+      },
+      {
+        "row": 48,
+        "code": "22200000000827",
+        "name": "شركت پالايش گازشهيدهاشمي نژاد",
+        "receivable_mr": 0,
+        "payable_mr": -62805,
+        "net_receivable_current": 0,
+        "net_payable_current": -62805,
+        "net_receivable_prior": 0,
+        "net_payable_prior": -15940,
+        "category": "group"
+      },
+      {
+        "row": 49,
+        "code": "22200000000828",
+        "name": "شركت پالايش گاز فجر جم",
+        "receivable_mr": 0,
+        "payable_mr": -478086,
+        "net_receivable_current": 0,
+        "net_payable_current": -478086,
+        "net_receivable_prior": 0,
+        "net_payable_prior": -290184,
+        "category": "group"
+      },
+      {
+        "row": 50,
+        "code": "22200000000829",
+        "name": "شركت پالايش گازبيدبلند",
+        "receivable_mr": 0,
+        "payable_mr": -1810548,
+        "net_receivable_current": 0,
+        "net_payable_current": -1810548,
+        "net_receivable_prior": 0,
+        "net_payable_prior": -803026,
+        "category": "group"
+      },
+      {
+        "row": 51,
+        "code": "22200000000830",
+        "name": "مجتمع گاز پارس جنوبي",
+        "receivable_mr": 33190,
+        "payable_mr": 0,
+        "net_receivable_current": 33190,
+        "net_payable_current": 0,
+        "net_receivable_prior": 34954,
+        "net_payable_prior": 0,
+        "category": "group"
+      },
+      {
+        "row": 54,
+        "code": "22300000158402",
+        "name": "امور صندوقهاي بازنشستگي و پس انداز",
+        "receivable_mr": 158174,
+        "payable_mr": 0,
+        "net_receivable_current": 158174,
+        "net_payable_current": 0,
+        "net_receivable_prior": 0,
+        "net_payable_prior": -136411,
+        "category": "other"
+      },
+      {
+        "row": 55,
+        "code": "22300000158424",
+        "name": "سازمان بهداشت ودرمان صنعت نفت (خدمات درمانی کارکنان)",
+        "receivable_mr": 0,
+        "payable_mr": -4455797,
+        "net_receivable_current": 0,
+        "net_payable_current": -4455797,
+        "net_receivable_prior": 0,
+        "net_payable_prior": -976485,
+        "category": "other"
+      }
+    ],
+    "total_row": 57,
+    "total_receivable": 446075,
+    "total_payable": -728493147,
+    "total_net_receivable_current": 446076,
+    "total_net_payable_current": -728493146,
+    "total_net_receivable_prior": 1246164,
+    "total_net_payable_prior": -527791022
+  }
+}

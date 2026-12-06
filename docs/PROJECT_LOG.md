@@ -100,3 +100,12 @@ Entries before 2026-12-04 (Phase 1B through booklet-2 C0) are in [`PROJECT_LOG_p
 - **Measurement:** **334/334 cells MATCH, all column identities PASS, grand totals PASS**. PPE total book current 536,767,714 == BS note 10; intangible total book current 242,194 == BS note 11.
 - **Matrix 1404 before/after (Q5 part 3):** headline **(الف) 116→403/3485 = 11.56%**, **(ب) 133→426/5357 = 7.95%**; statement 28/28. Injected via `_asset_matrix_note_cells` in golden_matrix.py.
 - **Evidence:** `test_asset_matrix.py` 13 tests; full backend **725 passed, cov 91%** (asset_matrix 100%); ruff + mypy domain/services Success (44 files). Next: Q6 related parties → Q7 → Q8 → P7–P9 without stopping.
+
+## 2026-12-06 — Q6: related-party registry (notes 27-2 / 27-3) → 350/350
+
+- Actor: Arena agent (B1 + T1). Base: live default `602e8ab` (PR #150, Q5 part 3). Protected trees unchanged; tag `v1.0.0` untouched.
+- **New engine:** `domain/related_party.py` (RelatedParty/PartyBalance/PartyTransaction/PartyNet; net = receivable + payable split into net receivable/payable; aggregate_balances with documented Q0-1 residuals; aggregate_transactions). `services/related_party_build.py` audits every party amount. `tools/golden_related_party.py` (+x).
+- **Fixture (TEST/DEMO):** `related_parties_1404.json` — 43 transaction rows (sheet 33) + 43 balance rows (sheet 34, current+prior nets), grand totals. provenance official_workbook_fixture.
+- **Measurement:** **350/350 cells MATCH**; per-party net exact (0 mismatches); net grand totals reconcile with documented residuals nr +1 / np +1. Transferred assets total 159,859,431 == CF note 24; services 231,338,520.
+- **Matrix 1404 before/after (Q6):** headline **(الف) 403→711/3485 = 20.4%**, **(ب) 426→734/5357 = 13.7%**; statement 28/28. Injected via `_related_party_note_cells`.
+- **Evidence:** `test_related_party.py` 12 tests; full backend **737 passed, cov 91%** (related_party 100%); ruff + mypy domain/services Success (46 files). Next: Q7 remaining notes/texts → Q8 UI/print → P7–P9 without stopping.
