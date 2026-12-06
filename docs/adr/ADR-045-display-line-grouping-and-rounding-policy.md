@@ -87,3 +87,45 @@ account hierarchy, supplied as pack data.
   prior-year published figure; reconciling it against the 1403 ledger rows
   (25,354,499 by any single rounding) is a restatement/vintage matter handled in
   Q3, not a rounding-policy defect.
+
+## Amendment (Q10) — `per_line`, a third residual policy, plus note isolation
+
+Two defects surfaced when the note-table layouts were extended to notes 18-1,
+12-1 and 12-2. Both were in the *measurement* path, not the mandated policy.
+
+**1. Some official columns were filled cell by cell.** The `residual` key now
+accepts a third value, **`per_line`**: each declared leaf keeps its own half-up
+round and the printed lines are allowed to sum to whatever they sum to. Note 18-1
+(sheet `24`) proves the necessity: it prints 58,654,446.996 as **58,654,447** and
+1,027,747.255 as **1,027,747**, a pair that no residual-preserving policy can
+reproduce (any such policy must move one of them by 1). Under `per_line` the
+subtotal is **also** not the sum of the printed leaves: a derived row is the
+half-up round of *its own* exact rial figure. Note 18-1 prints
+90,386,404 + 3,236,728 + 4,799,247 = **98,422,379** on the lines and
+**98,422,378** as their subtotal, because the subtotal's raw 98,422,378.231
+rounds down. `largest_remainder` (the ADR default) and `largest_line` are
+unchanged and remain the policy wherever the workbook is internally consistent.
+
+Choices are **pack data per note** (`tools/golden_note_layouts.json`), never a
+runtime fallback: a note keeps the mandated residual policy unless its own layout
+declares otherwise. No note declares `per_line` without a cell-level witness.
+
+**2. A note's rows must be isolated by the row's own note.** Five receivable
+accounts carry both long-term loans (note 12-2) and a short-term employee balance
+(12-1). Grouping the mapped accounts by detail-note label alone folded 12-2's
+«سایر» (119,187) into 12-1's «سایر» (258,203) → 377,390. `_group_rial` now skips
+rows whose own `یادداشت کل` names a different note; rows with a blank note column
+are kept, so an optional column can never silently drop data.
+
+Label resolution also learned the two source files' whitespace habits: equality
+for row resolution ignores runs of whitespace and the Persian half-space, and a
+prefix tie prefers the shortest candidate (a row printed «سایر» must resolve to
+the group «سایر», not to «سایر مشتریان»).
+
+**Result.** Note-table cells matched 867 → 915 (الف) and 890 → 938 (ب); headline
+1404 **895 → 943 (الف)** and **918 → 966 (ب)**, statements 28/28 unchanged.
+Sheets 22, 23, 27 and 29 match every cell they build; 24 reaches 19/37 and 20
+reaches 17/126 with every
+remaining gap a single-rial cell-fill choice or an owner-only split (see
+`docs/analysis/NOTE_TABLE_DERIVABILITY.md`). 7 new tests cover `per_line`, the
+derived-row rounding, whitespace labels, the prefix tie, and note isolation.
