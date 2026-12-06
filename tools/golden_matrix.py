@@ -808,8 +808,12 @@ def build_matrix(year: int) -> dict:
                 "cells_a": by_sheet[sh]["a"],
                 "cells_b": by_sheet[sh]["b"],
                 "matched": by_sheet[sh]["ma"],
+                "matched_b": by_sheet[sh]["m"],
                 "pct": round(100.0 * by_sheet[sh]["ma"] / by_sheet[sh]["a"], 1)
                 if by_sheet[sh]["a"]
+                else 0.0,
+                "pct_b": round(100.0 * by_sheet[sh]["m"] / by_sheet[sh]["b"], 1)
+                if by_sheet[sh]["b"]
                 else 0.0,
             }
         )
@@ -872,7 +876,7 @@ def write_report(m: dict) -> Path:
         "## Statement cells (current period)",
         "",
         "| Statement | Note (printed) | Source | Built (M) | Official (M) | Status | Cell |",
-        "|---|---|---|---|---|---|---|",
+        "|---|---|---|---|---|---|---|---|---|",
     ]
     for r in m["rows"]:
         lines.append(
@@ -887,13 +891,13 @@ def write_report(m: dict) -> Path:
         "> matched only when the built value equals the printed one exactly; (الف) drops",
         "> raw-rial duplicate columns.",
         "",
-        "| Sheet | Note | Source | Visible MR (الف) | All (ب) | Matched | % |",
-        "|---|---|---|---|---|---|---|",
+        "| Sheet | Note | Source | Visible MR (الف) | All (ب) | Matched الف | Matched ب | % الف | % ب |",
+        "|---|---|---|---|---|---|---|---|---|",
     ]
     for s in m["note_table_summary"]:
         lines.append(
             f"| {s['sheet']} | {s['note']} | {s['source']} | {s['cells_a']} | "
-            f"{s['cells_b']} | {s['matched']} | {s['pct']} |"
+            f"{s['cells_b']} | {s['matched']} | {s['matched_b']} | {s['pct']} | {s['pct_b']} |"
         )
     lines += ["", "## Status counts (statement cells)", ""]
     for k in (
