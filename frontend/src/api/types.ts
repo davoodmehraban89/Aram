@@ -120,3 +120,27 @@ export interface MappingImportResult {
   notes_created: number
   errors: string[]
 }
+
+export interface AnalysisView {
+  key: string
+  available: boolean
+  reason: string
+  identity_ok: boolean | null
+  payload: {
+    net_operating?: number
+    net_investing?: number
+    net_financing?: number
+    net_change?: number
+    opening_cash?: number
+    fx_effect?: number
+    closing_cash?: number
+    section_totals?: Record<string, number>
+    lines?: { label: string; note: string; section: string; amount_mr: number }[]
+    rows?: { label: string; balances: Record<string, number>; total: number }[]
+  }
+}
+
+export interface AnalysisResult {
+  year_id: number
+  views: AnalysisView[]
+}

@@ -15,6 +15,7 @@ import pytest
 
 from aram_backend.domain.cashflow import (
     CashflowError,
+    CashflowLine,
     assemble_cashflow,
     check_closing,
     parse_lines,
@@ -92,6 +93,14 @@ class TestAssemble:
     def test_lines_must_be_list(self):
         with pytest.raises(CashflowError):
             parse_lines({})
+
+    def test_unknown_section_blocks_instead_of_keyerror(self):
+        """A line whose section is not operating/investing/financing blocks loudly."""
+        line = CashflowLine(
+            label="x", note="23", section="Operating", amount_mr=1, reason="r", evidence="e"
+        )
+        with pytest.raises(CashflowError, match="section"):
+            assemble_cashflow((line,), opening_cash=0, fx_effect=0)
 
 
 class TestService:

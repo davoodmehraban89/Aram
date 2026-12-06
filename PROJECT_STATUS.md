@@ -279,3 +279,14 @@ The implementation author does **not** merge or tag (§19 / booklet 2 §16). Tag
   - Evidence: `test_print_render.py` 11 tests; coverage 97% both modules; backend **775 passed cov 91%**; frontend **100 passed**, `tsc` clean, build OK; ruff + mypy domain+services Success (53 files).
 - **Matrix unchanged:** (الف) **895/3485 = 25.68%**, (ب) **918/5357 = 17.14%**, statement **28/28** — presentation-only, no double-counted figure.
 - **Next:** Q8 part 2 — F1-01…06 UI surface wiring (CF/EQ/movement/asset/related-party/risk/disclosure/PPE sub-note services into the product path, `RENDERED_STATEMENTS` gap) + PDF renderer; then P7–P9.
+
+## Q8 part 2 (this PR) — analysed statements reachable from the product
+
+- `services/analysis_view.py` + `GET /years/{id}/analysis` + `AnalysisPanel`: cash flow and
+  equity roll-forward are now viewable in the product with their identity verdicts. Without
+  documented owner inputs an analysis is reported **unavailable with a reason** — never a zero.
+- Fixed a real domain defect: `assemble_cashflow` raised `KeyError` (now `CashflowError`) for an
+  unknown section.
+- Backend **788 passed cov 92%** (domain 98%); frontend **103 passed**, tsc clean, build OK.
+- Matrix unchanged: (الف) 895/3485, (ب) 918/5357, statements 28/28.
+- Next: Q8 part 3 — PDF renderer + remaining F1 note panels; then P7–P9.

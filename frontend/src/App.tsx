@@ -9,6 +9,7 @@ import LedgerUpload from './components/LedgerUpload'
 import LoginPanel from './components/LoginPanel'
 import MappingPanel from './components/MappingPanel'
 import NotesManager from './components/NotesManager'
+import AnalysisPanel from './components/AnalysisPanel'
 import StatementView from './components/StatementView'
 import { faNumber } from './lib/format'
 
@@ -95,6 +96,7 @@ export default function App() {
           <MappingPanel yearId={company.year_id} />
           <NotesManager yearId={company.year_id} refreshKey={statementRefresh} />
           <StatementView yearId={company.year_id} refreshKey={statementRefresh} />
+          <AnalysisPanel yearId={company.year_id} refreshKey={statementRefresh} />
           <ApprovalPanel yearId={company.year_id} />
           <AdminPanel yearId={company.year_id} />
         </>
