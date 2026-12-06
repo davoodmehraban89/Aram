@@ -1,0 +1,327 @@
+{
+  "schema": "aram.connector/v1",
+  "connector_id": "demo-co-2",
+  "version": "1.0.0",
+  "company_label": "شرکت نمونه دوم (غیرواقعی؛ فقط برای آزمون)",
+  "account_key_prefix": "AR2-",
+  "notes": [
+    {
+      "external_id": "AR2-REV",
+      "printed": "1",
+      "title": "درآمد عملیاتی",
+      "kind": "K1",
+      "source": "L",
+      "statement": "IS",
+      "lines": [
+        "فروش کالا",
+        "درآمد خدمات"
+      ]
+    },
+    {
+      "external_id": "AR2-COS",
+      "printed": "2",
+      "title": "بهای تمام‌شده",
+      "kind": "K1",
+      "source": "L",
+      "statement": "IS",
+      "lines": [
+        "مواد",
+        "دستمزد",
+        "سربار"
+      ]
+    },
+    {
+      "external_id": "AR2-ADM",
+      "printed": "3",
+      "title": "هزینه‌های اداری",
+      "kind": "K1",
+      "source": "L",
+      "statement": "IS",
+      "lines": [
+        "حقوق",
+        "اجاره",
+        "استهلاک",
+        "سایر"
+      ]
+    },
+    {
+      "external_id": "AR2-PPE",
+      "printed": "10",
+      "title": "دارایی ثابت",
+      "kind": "K2",
+      "source": "L",
+      "statement": "BS",
+      "lines": [
+        "زمین",
+        "ساختمان",
+        "تجهیزات"
+      ]
+    },
+    {
+      "external_id": "AR2-CASH",
+      "printed": "11",
+      "title": "موجودی نقد",
+      "kind": "K1",
+      "source": "L",
+      "statement": "BS",
+      "lines": [
+        "بانک",
+        "صندوق"
+      ]
+    },
+    {
+      "external_id": "AR2-CAP",
+      "printed": "12",
+      "title": "سرمایه",
+      "kind": "K4",
+      "source": "X",
+      "statement": "EQ",
+      "lines": []
+    },
+    {
+      "external_id": "AR2-LIAB",
+      "printed": "13",
+      "title": "بدهی‌ها",
+      "kind": "K3",
+      "source": "L",
+      "statement": "BS",
+      "lines": [
+        "حساب‌های پرداختنی",
+        "ذخایر"
+      ]
+    },
+    {
+      "external_id": "AR2-RETE",
+      "printed": "14",
+      "title": "سود انباشته",
+      "kind": "K2",
+      "source": "D",
+      "statement": "EQ",
+      "lines": [
+        "افتتاحیه",
+        "سود دوره",
+        "اختتامیه"
+      ]
+    },
+    {
+      "external_id": "AR2-OPCF",
+      "printed": "20",
+      "title": "جریان نقد عملیاتی",
+      "kind": "K5",
+      "source": "D",
+      "statement": "CF",
+      "lines": [
+        "سود قبل از مالیات",
+        "تعدیلات"
+      ]
+    },
+    {
+      "external_id": "AR2-INVCF",
+      "printed": "21",
+      "title": "فعالیت‌های سرمایه‌گذاری",
+      "kind": "K5",
+      "source": "D",
+      "statement": "CF",
+      "lines": [
+        "خرید دارایی ثابت"
+      ]
+    }
+  ],
+  "internal_to_printed": {
+    "AR2-REV": "1",
+    "AR2-COS": "2",
+    "AR2-ADM": "3",
+    "AR2-PPE": "10",
+    "AR2-CASH": "11",
+    "AR2-CAP": "12",
+    "AR2-LIAB": "13",
+    "AR2-RETE": "14",
+    "AR2-OPCF": "20",
+    "AR2-INVCF": "21"
+  },
+  "statements": [
+    {
+      "statement": "BS",
+      "title": "صورت وضعیت مالی",
+      "periods": [
+        "current",
+        "prior_restatement"
+      ],
+      "rows": [
+        {
+          "order": 0,
+          "label": "دارایی‌های غیرجاری",
+          "note": {
+            "internal": "AR2-PPE",
+            "printed": "10"
+          }
+        },
+        {
+          "order": 1,
+          "label": "موجودی نقد",
+          "note": {
+            "internal": "AR2-CASH",
+            "printed": "11"
+          }
+        },
+        {
+          "order": 2,
+          "label": "جمع دارایی‌ها",
+          "is_total": true,
+          "sums": [
+            "AR2-PPE",
+            "AR2-CASH"
+          ]
+        },
+        {
+          "order": 3,
+          "label": "حقوق مالکانه",
+          "note": {
+            "internal": "AR2-CAP",
+            "printed": "12"
+          }
+        },
+        {
+          "order": 4,
+          "label": "بدهی‌ها",
+          "note": {
+            "internal": "AR2-LIAB",
+            "printed": "13"
+          }
+        },
+        {
+          "order": 5,
+          "label": "جمع حقوق مالکانه و بدهی‌ها",
+          "is_total": true,
+          "sums": [
+            "AR2-CAP",
+            "AR2-LIAB"
+          ]
+        }
+      ]
+    },
+    {
+      "statement": "IS",
+      "title": "صورت سود و زیان",
+      "periods": [
+        "current",
+        "prior_restatement"
+      ],
+      "rows": [
+        {
+          "order": 0,
+          "label": "درآمد عملیاتی",
+          "note": {
+            "internal": "AR2-REV",
+            "printed": "1"
+          }
+        },
+        {
+          "order": 1,
+          "label": "بهای تمام‌شده",
+          "note": {
+            "internal": "AR2-COS",
+            "printed": "2"
+          }
+        },
+        {
+          "order": 2,
+          "label": "سود ناخالص",
+          "is_total": true,
+          "sums": [
+            "AR2-REV",
+            "AR2-COS"
+          ]
+        },
+        {
+          "order": 3,
+          "label": "هزینه‌های اداری",
+          "note": {
+            "internal": "AR2-ADM",
+            "printed": "3"
+          }
+        },
+        {
+          "order": 4,
+          "label": "سود دوره",
+          "is_total": true,
+          "sums": [
+            "AR2-REV",
+            "AR2-COS",
+            "AR2-ADM"
+          ]
+        }
+      ]
+    },
+    {
+      "statement": "CF",
+      "title": "صورت جریان‌های نقدی",
+      "periods": [
+        "current",
+        "prior_restatement"
+      ],
+      "rows": [
+        {
+          "order": 0,
+          "label": "جریان نقد عملیاتی",
+          "note": {
+            "internal": "AR2-OPCF",
+            "printed": "20"
+          }
+        },
+        {
+          "order": 1,
+          "label": "جریان نقد سرمایه‌گذاری",
+          "note": {
+            "internal": "AR2-INVCF",
+            "printed": "21"
+          }
+        },
+        {
+          "order": 2,
+          "label": "تغییر خالص نقد",
+          "is_total": true,
+          "sums": [
+            "AR2-OPCF",
+            "AR2-INVCF"
+          ]
+        }
+      ]
+    },
+    {
+      "statement": "EQ",
+      "title": "صورت تغییرات حقوق مالکانه",
+      "periods": [
+        "current",
+        "prior_restatement"
+      ],
+      "rows": [
+        {
+          "order": 0,
+          "label": "سرمایه",
+          "note": {
+            "internal": "AR2-CAP",
+            "printed": "12"
+          }
+        },
+        {
+          "order": 1,
+          "label": "سود انباشته",
+          "note": {
+            "internal": "AR2-RETE",
+            "printed": "14"
+          }
+        },
+        {
+          "order": 2,
+          "label": "جمع حقوق مالکانه",
+          "is_total": true,
+          "sums": [
+            "AR2-CAP",
+            "AR2-RETE"
+          ]
+        }
+      ]
+    }
+  ]
+}

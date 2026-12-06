@@ -310,3 +310,15 @@ The implementation author does **not** merge or tag (§19 / booklet 2 §16). Tag
 - Backend **809 passed cov 92%**; frontend **110 passed** branches 86.99%. Matrix unchanged.
 - **Q8 complete** (UI + print: Word, print-Excel, PDF, bundled Vazirmatn, analysed statements,
   owner-gated panels). Next: **P7–P9**.
+
+## P7–P9 (this PR) — connector, second company, packaging bundle
+
+- **P7:** `domain/connector.py` maps an external vocabulary onto the engine and emits a validated
+  pack; unmapped/undisclosed note maps block rather than defaulting to identity. Second fictional
+  company shipped as `packs/demo-co-2/` (connector + emitted pack).
+- **P8:** fixed a real packaging defect — the PyInstaller spec never bundled the Vazirmatn fonts, so a
+  packaged app could not render PDF/Word. The recipe is now tested through PyInstaller's own hook.
+- **P9:** two-company shadow run test builds both packs side by side and asserts each is internally
+  consistent and fully data-described.
+- Backend **834 passed cov 92%** (domain 98%). Matrix unchanged: 895/3485, 918/5357, 28/28.
+- **Priority chain Q1→Q8 + P7–P9 delivered.**

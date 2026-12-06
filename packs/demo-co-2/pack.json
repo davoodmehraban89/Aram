@@ -1,0 +1,346 @@
+{
+  "schema": "aram.pack/v1",
+  "pack_id": "demo-co-2",
+  "version": "1.0.0",
+  "company_label": "شرکت نمونه دوم (غیرواقعی؛ فقط برای آزمون)",
+  "statements": [
+    {
+      "statement": "BS",
+      "title": "صورت وضعیت مالی",
+      "periods": [
+        "current",
+        "prior_restatement"
+      ],
+      "rows": [
+        {
+          "order": 0,
+          "label": "دارایی‌های غیرجاری",
+          "note": {
+            "internal": "10",
+            "printed": "10"
+          }
+        },
+        {
+          "order": 1,
+          "label": "موجودی نقد",
+          "note": {
+            "internal": "15",
+            "printed": "11"
+          }
+        },
+        {
+          "order": 2,
+          "label": "جمع دارایی‌ها",
+          "is_total": true,
+          "sums": [
+            "10",
+            "15"
+          ]
+        },
+        {
+          "order": 3,
+          "label": "حقوق مالکانه",
+          "note": {
+            "internal": "16",
+            "printed": "12"
+          }
+        },
+        {
+          "order": 4,
+          "label": "بدهی‌ها",
+          "note": {
+            "internal": "19",
+            "printed": "13"
+          }
+        },
+        {
+          "order": 5,
+          "label": "جمع حقوق مالکانه و بدهی‌ها",
+          "is_total": true,
+          "sums": [
+            "16",
+            "19"
+          ]
+        }
+      ]
+    },
+    {
+      "statement": "IS",
+      "title": "صورت سود و زیان",
+      "periods": [
+        "current",
+        "prior_restatement"
+      ],
+      "rows": [
+        {
+          "order": 0,
+          "label": "درآمد عملیاتی",
+          "note": {
+            "internal": "5",
+            "printed": "1"
+          }
+        },
+        {
+          "order": 1,
+          "label": "بهای تمام‌شده",
+          "note": {
+            "internal": "6",
+            "printed": "2"
+          }
+        },
+        {
+          "order": 2,
+          "label": "سود ناخالص",
+          "is_total": true,
+          "sums": [
+            "5",
+            "6"
+          ]
+        },
+        {
+          "order": 3,
+          "label": "هزینه‌های اداری",
+          "note": {
+            "internal": "7",
+            "printed": "3"
+          }
+        },
+        {
+          "order": 4,
+          "label": "سود دوره",
+          "is_total": true,
+          "sums": [
+            "5",
+            "6",
+            "7"
+          ]
+        }
+      ]
+    },
+    {
+      "statement": "CF",
+      "title": "صورت جریان‌های نقدی",
+      "periods": [
+        "current",
+        "prior_restatement"
+      ],
+      "rows": [
+        {
+          "order": 0,
+          "label": "جریان نقد عملیاتی",
+          "note": {
+            "internal": "23",
+            "printed": "20"
+          }
+        },
+        {
+          "order": 1,
+          "label": "جریان نقد سرمایه‌گذاری",
+          "note": {
+            "internal": "24",
+            "printed": "21"
+          }
+        },
+        {
+          "order": 2,
+          "label": "تغییر خالص نقد",
+          "is_total": true,
+          "sums": [
+            "23",
+            "24"
+          ]
+        }
+      ]
+    },
+    {
+      "statement": "EQ",
+      "title": "صورت تغییرات حقوق مالکانه",
+      "periods": [
+        "current",
+        "prior_restatement"
+      ],
+      "rows": [
+        {
+          "order": 0,
+          "label": "سرمایه",
+          "note": {
+            "internal": "16",
+            "printed": "12"
+          }
+        },
+        {
+          "order": 1,
+          "label": "سود انباشته",
+          "note": {
+            "internal": "18",
+            "printed": "14"
+          }
+        },
+        {
+          "order": 2,
+          "label": "جمع حقوق مالکانه",
+          "is_total": true,
+          "sums": [
+            "16",
+            "18"
+          ]
+        }
+      ]
+    }
+  ],
+  "notes": [
+    {
+      "printed": "1",
+      "title": "درآمد عملیاتی",
+      "kind": "K1",
+      "source": "L",
+      "statement": "IS",
+      "internal_ids": [
+        "5"
+      ],
+      "lines": [
+        "فروش کالا",
+        "درآمد خدمات"
+      ]
+    },
+    {
+      "printed": "2",
+      "title": "بهای تمام‌شده",
+      "kind": "K1",
+      "source": "L",
+      "statement": "IS",
+      "internal_ids": [
+        "6"
+      ],
+      "lines": [
+        "مواد",
+        "دستمزد",
+        "سربار"
+      ]
+    },
+    {
+      "printed": "3",
+      "title": "هزینه‌های اداری",
+      "kind": "K1",
+      "source": "L",
+      "statement": "IS",
+      "internal_ids": [
+        "7"
+      ],
+      "lines": [
+        "حقوق",
+        "اجاره",
+        "استهلاک",
+        "سایر"
+      ]
+    },
+    {
+      "printed": "10",
+      "title": "دارایی ثابت",
+      "kind": "K2",
+      "source": "L",
+      "statement": "BS",
+      "internal_ids": [
+        "10"
+      ],
+      "lines": [
+        "زمین",
+        "ساختمان",
+        "تجهیزات"
+      ]
+    },
+    {
+      "printed": "11",
+      "title": "موجودی نقد",
+      "kind": "K1",
+      "source": "L",
+      "statement": "BS",
+      "internal_ids": [
+        "15"
+      ],
+      "lines": [
+        "بانک",
+        "صندوق"
+      ]
+    },
+    {
+      "printed": "12",
+      "title": "سرمایه",
+      "kind": "K4",
+      "source": "X",
+      "statement": "EQ",
+      "internal_ids": [
+        "16"
+      ],
+      "lines": []
+    },
+    {
+      "printed": "13",
+      "title": "بدهی‌ها",
+      "kind": "K3",
+      "source": "L",
+      "statement": "BS",
+      "internal_ids": [
+        "19"
+      ],
+      "lines": [
+        "حساب‌های پرداختنی",
+        "ذخایر"
+      ]
+    },
+    {
+      "printed": "14",
+      "title": "سود انباشته",
+      "kind": "K2",
+      "source": "D",
+      "statement": "EQ",
+      "internal_ids": [
+        "18"
+      ],
+      "lines": [
+        "افتتاحیه",
+        "سود دوره",
+        "اختتامیه"
+      ]
+    },
+    {
+      "printed": "20",
+      "title": "جریان نقد عملیاتی",
+      "kind": "K5",
+      "source": "D",
+      "statement": "CF",
+      "internal_ids": [
+        "23"
+      ],
+      "lines": [
+        "سود قبل از مالیات",
+        "تعدیلات"
+      ]
+    },
+    {
+      "printed": "21",
+      "title": "فعالیت‌های سرمایه‌گذاری",
+      "kind": "K5",
+      "source": "D",
+      "statement": "CF",
+      "internal_ids": [
+        "24"
+      ],
+      "lines": [
+        "خرید دارایی ثابت"
+      ]
+    }
+  ],
+  "internal_to_printed": {
+    "5": "1",
+    "6": "2",
+    "7": "3",
+    "10": "10",
+    "15": "11",
+    "16": "12",
+    "18": "14",
+    "19": "13",
+    "23": "20",
+    "24": "21"
+  }
+}
