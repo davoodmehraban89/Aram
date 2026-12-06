@@ -22,6 +22,12 @@ python packaging\build_desktop.py --skip-frontend      :: reuse existing fronten
 python packaging\build_desktop.py --skip-pyinstaller   :: only build the frontend
 ```
 
+The bundle carries `backend/src/aram_backend/assets/fonts/*.ttf` (bundled Vazirmatn,
+OFL 1.1) so the packaged app can render the RTL PDF and Word outputs offline —
+see `collect_data_files("aram_backend", includes=["assets/fonts/*"])` in
+`aram.spec`. A missing font is a hard failure at render time (`PrintRenderError`),
+never a silent fallback to a system font.
+
 Manual PyInstaller (after the frontend is built):
 
 ```bat

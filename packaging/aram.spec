@@ -34,6 +34,11 @@ if migrations.exists():
 alembic_ini = ROOT / "backend" / "alembic.ini"
 if alembic_ini.exists():
     datas.append((str(alembic_ini), "."))
+# Bundled print font (Q8/D1-01): the PDF/Word renderers resolve
+# aram_backend/assets/fonts at runtime, so the TTFs must ship inside the bundle.
+# Without this the desktop build can open statements but cannot render a PDF or a
+# Word document — a silent feature loss in the packaged app.
+datas += collect_data_files("aram_backend", includes=["assets/fonts/*"])
 # openpyxl / sqlalchemy / uvicorn data files.
 datas += collect_data_files("openpyxl")
 datas += collect_data_files("uvicorn")
