@@ -160,3 +160,16 @@ Entries before 2026-12-04 (Phase 1B through booklet-2 C0) are in [`PROJECT_LOG_p
 - **Evidence:** `test_analysis_view.py` 11 tests (service + both HTTP routes), `test_cashflow.py` +1 regression. `analysis_view.py` 98% coverage. Full backend **788 passed, cov 92%**; domain **98%**; ruff + mypy domain/services Success (54 files). Frontend **103 passed** (18 files), `tsc --noEmit` clean, `vite build` OK.
 - **Matrix:** unchanged (الف) 895/3485 = 25.68%, (ب) 918/5357 = 17.14%, 28/28 — Q8 part 2 is presentation + wiring; no new note cells claimed.
 - Next: Q8 part 3 (PDF renderer, remaining F1 surface: notes/movements/asset/related-party/risk/disclosure sub-note panels), then P7–P9.
+
+## 2026-12-06 — Q8 part 3: offline RTL PDF output (bundled Vazirmatn, shaped)
+
+- Actor: Arena agent (B1 + T1), session `arena/094f314c-aram`. Base: live default `6f0294a` (PR #156, Q8 part 2). Protected trees unchanged; tag `v1.0.0` untouched.
+- **New renderer:** `services/print_render.py::render_pdf` — same content contract as the Word renderer (ADR-044: TOC, numbered sections, statements then notes; million-rial figures) with the bundled font **embedded** in the file, so it renders identically where Vazirmatn is not installed.
+- **RTL text shaping:** the PDF writer has no shaping engine, so `shape_rtl()` applies `arabic_reshaper.reshape` (contextual letter forms) + bidi `get_display` and the page draws the visual run. Verified: unshaped Persian cannot be measured/placed by fpdf2, shaped text can.
+- **Layout:** right-aligned hand-placed lines (fpdf2 rejects shaped presentation forms in `multi_cell`), word wrapping at the printable width and automatic page breaks at the bottom margin.
+- **Deduplicated:** statement/note row extraction lives once in `_section_rows`, used by both the Word and PDF renderers, so the two outputs cannot drift. Rows without a value print the label alone — never a zero.
+- **API/UI:** `format=pdf` on the export route; «خروجی PDF» button.
+- **Dependencies:** `fpdf2>=2.8,<3`, `arabic-reshaper>=3.0,<4`, `python-bidi>=0.6,<1` (all pure-Python or manylinux wheels); added to the mypy ignore list.
+- **Evidence:** `test_print_render.py` **20 tests** (was 11) — shaping, embedded font (`FontFile2`), `%PDF`/`%%EOF` validity, multi-page pagination, wrapping, rows without values, loud failure without the font, and the HTTP route with media type. `print_render.py` **98%**. Full backend **797 passed, cov 92%** (domain 98%); frontend **108 passed**, branches 88.49%, lint/tsc/build OK; ruff + mypy Success (54 files).
+- **Matrix:** unchanged (الف) 895/3485 = 25.68%, (ب) 918/5357 = 17.14%, 28/28.
+- Next: remaining F1 note panels, then P7–P9.
