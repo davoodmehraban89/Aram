@@ -493,6 +493,56 @@ def _parse_mv(movements: list) -> list:
     return parse_movements(movements)
 
 
+def _related_party_note_cells(doc: dict) -> dict[tuple[str, int, int], int]:
+    """{(sheet,row,col): MR} for the related-party registry (Q6, notes 27-2/27-3).
+
+    Balances: per-party receivable/payable + net (current/prior) + grand totals
+    (with documented Q0-1 residuals). Transactions: transferred assets + services
+    per party + grand totals.
+    """
+    from aram_backend.domain.related_party import (
+        aggregate_balances,
+        aggregate_transactions,
+        parse_balance,
+        parse_transaction,
+        party_net,
+    )
+
+    out: dict[tuple[str, int, int], int] = {}
+    bal = doc["balances"]
+    bs = [parse_balance(x) for x in bal["rows"]]
+    for x, b in zip(bal["rows"], bs, strict=True):
+        n = party_net(b)
+        r = x["row"]
+        out[(bal["sheet"], r, 4)] = b.receivable_mr
+        out[(bal["sheet"], r, 5)] = b.payable_mr
+        out[(bal["sheet"], r, 6)] = n.net_receivable_mr
+        out[(bal["sheet"], r, 7)] = n.net_payable_mr
+        out[(bal["sheet"], r, 8)] = x["net_receivable_prior"]
+        out[(bal["sheet"], r, 9)] = x["net_payable_prior"]
+    raw_nr = sum(party_net(b).net_receivable_mr for b in bs)
+    raw_np = sum(party_net(b).net_payable_mr for b in bs)
+    bt = aggregate_balances(
+        bs,
+        net_receivable_residual=bal["total_net_receivable_current"] - raw_nr,
+        net_payable_residual=bal["total_net_payable_current"] - raw_np,
+    )
+    tr = bal["total_row"]
+    out[(bal["sheet"], tr, 4)] = bt.total_receivable_mr
+    out[(bal["sheet"], tr, 5)] = bt.total_payable_mr
+    out[(bal["sheet"], tr, 6)] = bt.total_net_receivable_mr
+    out[(bal["sheet"], tr, 7)] = bt.total_net_payable_mr
+    tx = doc["transactions"]
+    ts = [parse_transaction(x) for x in tx["rows"]]
+    for x, t in zip(tx["rows"], ts, strict=True):
+        out[(tx["sheet"], x["row"], 7)] = t.transferred_assets_mr
+        out[(tx["sheet"], x["row"], 8)] = t.services_mr
+    tt = aggregate_transactions(ts)
+    out[(tx["sheet"], tx["total_row"], 7)] = tt.total_transferred_assets_mr
+    out[(tx["sheet"], tx["total_row"], 8)] = tt.total_services_mr
+    return out
+
+
 def build_matrix(year: int) -> dict:
     golden = json.loads(
         (ROOT / "tests" / "golden" / f"official_{year}.json").read_text(
@@ -540,6 +590,13 @@ def build_matrix(year: int) -> dict:
     if am_path.exists():
         built_note_cells.update(
             _asset_matrix_note_cells(json.loads(am_path.read_text(encoding="utf-8")))
+        )
+    # Q6: related-party registry (notes 27-2 transactions / 27-3 balances) is built
+    # from documented per-party amounts; inject per-party + total cells.
+    rp_path = ROOT / "tests" / "golden" / "fixtures" / f"related_parties_{year}.json"
+    if rp_path.exists():
+        built_note_cells.update(
+            _related_party_note_cells(json.loads(rp_path.read_text(encoding="utf-8")))
         )
     # Statement cells: current-period main amount column, keyed by internal note.
     rows = []
