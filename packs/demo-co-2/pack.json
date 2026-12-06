@@ -16,7 +16,7 @@
           "order": 0,
           "label": "دارایی‌های غیرجاری",
           "note": {
-            "internal": "10",
+            "internal": "AR2-PPE",
             "printed": "10"
           }
         },
@@ -24,7 +24,7 @@
           "order": 1,
           "label": "موجودی نقد",
           "note": {
-            "internal": "15",
+            "internal": "AR2-CASH",
             "printed": "11"
           }
         },
@@ -33,15 +33,15 @@
           "label": "جمع دارایی‌ها",
           "is_total": true,
           "sums": [
-            "10",
-            "15"
+            "AR2-PPE",
+            "AR2-CASH"
           ]
         },
         {
           "order": 3,
           "label": "حقوق مالکانه",
           "note": {
-            "internal": "16",
+            "internal": "AR2-CAP",
             "printed": "12"
           }
         },
@@ -49,7 +49,7 @@
           "order": 4,
           "label": "بدهی‌ها",
           "note": {
-            "internal": "19",
+            "internal": "AR2-LIAB",
             "printed": "13"
           }
         },
@@ -58,8 +58,8 @@
           "label": "جمع حقوق مالکانه و بدهی‌ها",
           "is_total": true,
           "sums": [
-            "16",
-            "19"
+            "AR2-CAP",
+            "AR2-LIAB"
           ]
         }
       ]
@@ -76,7 +76,7 @@
           "order": 0,
           "label": "درآمد عملیاتی",
           "note": {
-            "internal": "5",
+            "internal": "AR2-REV",
             "printed": "1"
           }
         },
@@ -84,7 +84,7 @@
           "order": 1,
           "label": "بهای تمام‌شده",
           "note": {
-            "internal": "6",
+            "internal": "AR2-COS",
             "printed": "2"
           }
         },
@@ -93,15 +93,15 @@
           "label": "سود ناخالص",
           "is_total": true,
           "sums": [
-            "5",
-            "6"
+            "AR2-REV",
+            "AR2-COS"
           ]
         },
         {
           "order": 3,
           "label": "هزینه‌های اداری",
           "note": {
-            "internal": "7",
+            "internal": "AR2-ADM",
             "printed": "3"
           }
         },
@@ -110,9 +110,9 @@
           "label": "سود دوره",
           "is_total": true,
           "sums": [
-            "5",
-            "6",
-            "7"
+            "AR2-REV",
+            "AR2-COS",
+            "AR2-ADM"
           ]
         }
       ]
@@ -129,7 +129,7 @@
           "order": 0,
           "label": "جریان نقد عملیاتی",
           "note": {
-            "internal": "23",
+            "internal": "AR2-OPCF",
             "printed": "20"
           }
         },
@@ -137,7 +137,7 @@
           "order": 1,
           "label": "جریان نقد سرمایه‌گذاری",
           "note": {
-            "internal": "24",
+            "internal": "AR2-INVCF",
             "printed": "21"
           }
         },
@@ -146,8 +146,8 @@
           "label": "تغییر خالص نقد",
           "is_total": true,
           "sums": [
-            "23",
-            "24"
+            "AR2-OPCF",
+            "AR2-INVCF"
           ]
         }
       ]
@@ -164,7 +164,7 @@
           "order": 0,
           "label": "سرمایه",
           "note": {
-            "internal": "16",
+            "internal": "AR2-CAP",
             "printed": "12"
           }
         },
@@ -172,7 +172,7 @@
           "order": 1,
           "label": "سود انباشته",
           "note": {
-            "internal": "18",
+            "internal": "AR2-RETE",
             "printed": "14"
           }
         },
@@ -181,8 +181,8 @@
           "label": "جمع حقوق مالکانه",
           "is_total": true,
           "sums": [
-            "16",
-            "18"
+            "AR2-CAP",
+            "AR2-RETE"
           ]
         }
       ]
@@ -196,7 +196,7 @@
       "source": "L",
       "statement": "IS",
       "internal_ids": [
-        "5"
+        "AR2-REV"
       ],
       "lines": [
         "فروش کالا",
@@ -210,7 +210,7 @@
       "source": "L",
       "statement": "IS",
       "internal_ids": [
-        "6"
+        "AR2-COS"
       ],
       "lines": [
         "مواد",
@@ -225,7 +225,7 @@
       "source": "L",
       "statement": "IS",
       "internal_ids": [
-        "7"
+        "AR2-ADM"
       ],
       "lines": [
         "حقوق",
@@ -241,7 +241,7 @@
       "source": "L",
       "statement": "BS",
       "internal_ids": [
-        "10"
+        "AR2-PPE"
       ],
       "lines": [
         "زمین",
@@ -256,7 +256,7 @@
       "source": "L",
       "statement": "BS",
       "internal_ids": [
-        "15"
+        "AR2-CASH"
       ],
       "lines": [
         "بانک",
@@ -270,7 +270,7 @@
       "source": "X",
       "statement": "EQ",
       "internal_ids": [
-        "16"
+        "AR2-CAP"
       ],
       "lines": []
     },
@@ -281,7 +281,7 @@
       "source": "L",
       "statement": "BS",
       "internal_ids": [
-        "19"
+        "AR2-LIAB"
       ],
       "lines": [
         "حساب‌های پرداختنی",
@@ -295,7 +295,7 @@
       "source": "D",
       "statement": "EQ",
       "internal_ids": [
-        "18"
+        "AR2-RETE"
       ],
       "lines": [
         "افتتاحیه",
@@ -310,7 +310,7 @@
       "source": "D",
       "statement": "CF",
       "internal_ids": [
-        "23"
+        "AR2-OPCF"
       ],
       "lines": [
         "سود قبل از مالیات",
@@ -324,7 +324,7 @@
       "source": "D",
       "statement": "CF",
       "internal_ids": [
-        "24"
+        "AR2-INVCF"
       ],
       "lines": [
         "خرید دارایی ثابت"
@@ -332,15 +332,15 @@
     }
   ],
   "internal_to_printed": {
-    "5": "1",
-    "6": "2",
-    "7": "3",
-    "10": "10",
-    "15": "11",
-    "16": "12",
-    "18": "14",
-    "19": "13",
-    "23": "20",
-    "24": "21"
+    "AR2-REV": "1",
+    "AR2-COS": "2",
+    "AR2-ADM": "3",
+    "AR2-PPE": "10",
+    "AR2-CASH": "11",
+    "AR2-CAP": "12",
+    "AR2-LIAB": "13",
+    "AR2-RETE": "14",
+    "AR2-OPCF": "20",
+    "AR2-INVCF": "21"
   }
 }

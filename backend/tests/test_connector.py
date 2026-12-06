@@ -72,7 +72,12 @@ def test_shipped_connector_emits_a_valid_pack_matching_the_committed_pack():
     assert len(built.notes) == len(committed.notes)
     # the connector's own external ids are what it maps; the pack keeps them as
     # internal_ids so the engine can resolve printed numbers in either direction
+    # the committed pack IS the connector's output: one source of truth, so a
+    # hand-edited pack can never drift from the mapping that produced it
     assert built.internal_to_printed == connector.internal_to_printed
+    assert committed.internal_to_printed == built.internal_to_printed
+    assert committed.company_label == built.company_label
+    assert [n.printed for n in committed.notes] == [n.printed for n in built.notes]
 
 
 @pytest.mark.parametrize(
