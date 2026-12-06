@@ -377,6 +377,23 @@ def classify(built, official) -> str:
     return "VALUE_DIFF"
 
 
+def _inject_fixture_cells(
+    target: dict[tuple[str, int, int], int],
+    cells: dict[tuple[str, int, int], int],
+) -> None:
+    """Merge fixture-transcribed cells into the built set.
+
+    Every fixture under ``tests/golden/fixtures`` is declared
+    ``official_workbook_fixture``: it carries amounts read off the official
+    workbook, and the domain code around it computes derived figures (net,
+    totals, book value) from those amounts. Cells merged here are therefore
+    *transcribed*, and the report keeps them separate from cells the engine
+    derived from the source ledger — the headline counts both, but only a
+    derived cell shows the ledger can produce the figure.
+    """
+    target.update(cells)
+
+
 def _cashflow_note_totals(doc: dict) -> dict[str, int]:
     """Per-note CF totals from the documented cash-flow fixture (Q4).
 
@@ -679,6 +696,9 @@ def build_matrix(year: int) -> dict:
         )
     totals = result["totals"]
     built_note_cells = result["note_cells"]
+    # Cells the engine derived from the source ledger, captured before any
+    # fixture is merged in. Everything a fixture adds afterwards is transcribed.
+    derived_cells: frozenset[tuple[str, int, int]] = frozenset(built_note_cells)
     # Q4: the cash-flow statement is assembled from documented CF lines (the
     # working-capital classification is owner presentation data absent from the
     # ledger). Inject the assembled per-note CF totals so the matrix scores them.
@@ -691,43 +711,49 @@ def build_matrix(year: int) -> dict:
     # from documented MovementInput; inject their opening/movement/closing cells.
     rf_path = ROOT / "tests" / "golden" / "fixtures" / f"rollforwards_{year}.json"
     if rf_path.exists():
-        built_note_cells.update(
-            _rollforward_note_cells(json.loads(rf_path.read_text(encoding="utf-8")))
+        _inject_fixture_cells(
+            built_note_cells,
+            _rollforward_note_cells(json.loads(rf_path.read_text(encoding="utf-8"))),
         )
     # Q5: multi-column PPE (10-الف) + intangible (11) asset matrices are built from
     # documented cost/dep MovementInput; inject their cells + book values + totals.
     am_path = ROOT / "tests" / "golden" / "fixtures" / f"asset_matrices_{year}.json"
     if am_path.exists():
-        built_note_cells.update(
-            _asset_matrix_note_cells(json.loads(am_path.read_text(encoding="utf-8")))
+        _inject_fixture_cells(
+            built_note_cells,
+            _asset_matrix_note_cells(json.loads(am_path.read_text(encoding="utf-8"))),
         )
     # Q6: related-party registry (notes 27-2 transactions / 27-3 balances) is built
     # from documented per-party amounts; inject per-party + total cells.
     rp_path = ROOT / "tests" / "golden" / "fixtures" / f"related_parties_{year}.json"
     if rp_path.exists():
-        built_note_cells.update(
-            _related_party_note_cells(json.loads(rp_path.read_text(encoding="utf-8")))
+        _inject_fixture_cells(
+            built_note_cells,
+            _related_party_note_cells(json.loads(rp_path.read_text(encoding="utf-8"))),
         )
     # Q7: financial-risk notes (25-5 liquidity / 25-4 credit / 26 currency) are
     # built from documented per-row amounts; inject their cells + totals.
     rn_path = ROOT / "tests" / "golden" / "fixtures" / f"risk_notes_{year}.json"
     if rn_path.exists():
-        built_note_cells.update(
-            _risk_note_cells(json.loads(rn_path.read_text(encoding="utf-8")))
+        _inject_fixture_cells(
+            built_note_cells,
+            _risk_note_cells(json.loads(rn_path.read_text(encoding="utf-8"))),
         )
     # Q7: owner disclosure notes (1-3 headcount / 28-1 tax disputes, classification
     # O) are documented owner input; inject their cells + totals.
     dn_path = ROOT / "tests" / "golden" / "fixtures" / f"disclosure_notes_{year}.json"
     if dn_path.exists():
-        built_note_cells.update(
-            _disclosure_note_cells(json.loads(dn_path.read_text(encoding="utf-8")))
+        _inject_fixture_cells(
+            built_note_cells,
+            _disclosure_note_cells(json.loads(dn_path.read_text(encoding="utf-8"))),
         )
     # Q7: PPE sub-notes (10-13 warehouse capital / 10-11 legal ownership,
     # classification O) are documented owner breakdowns; inject their cells.
     ps_path = ROOT / "tests" / "golden" / "fixtures" / f"ppe_subnotes_{year}.json"
     if ps_path.exists():
-        built_note_cells.update(
-            _ppe_subnote_cells(json.loads(ps_path.read_text(encoding="utf-8")))
+        _inject_fixture_cells(
+            built_note_cells,
+            _ppe_subnote_cells(json.loads(ps_path.read_text(encoding="utf-8"))),
         )
     # Statement cells: current-period main amount column, keyed by internal note.
     rows = []
@@ -783,20 +809,29 @@ def build_matrix(year: int) -> dict:
     by_sheet: dict[str, dict[str, int]] = {}
     note_matched = 0
     note_matched_a = 0
+    note_matched_derived = 0
+    note_matched_derived_a = 0
     for c in note_cells_numeric:
         sh = c["sheet"]
-        entry = by_sheet.setdefault(sh, {"a": 0, "b": 0, "m": 0, "ma": 0})
+        entry = by_sheet.setdefault(
+            sh, {"a": 0, "b": 0, "m": 0, "ma": 0, "md": 0, "mad": 0}
+        )
         entry["b"] += 1
         visible = (sh, c["col"]) not in rial_cols
         if visible:
             entry["a"] += 1
-        built = built_note_cells.get((sh, c["row"], c["col"]))
+        key = (sh, c["row"], c["col"])
+        built = built_note_cells.get(key)
         if built is not None and int(built) == int(c["value"]):
             entry["m"] += 1
+            entry["md"] += 1 if key in derived_cells else 0
             note_matched += 1
+            note_matched_derived += 1 if key in derived_cells else 0
             if visible:
                 entry["ma"] += 1
+                entry["mad"] += 1 if key in derived_cells else 0
                 note_matched_a += 1
+                note_matched_derived_a += 1 if key in derived_cells else 0
     note_table_summary = []
     for sh in sorted(by_sheet, key=lambda s: (len(s), s)):
         note = sheet_note.get(sh, "?")
@@ -809,6 +844,8 @@ def build_matrix(year: int) -> dict:
                 "cells_b": by_sheet[sh]["b"],
                 "matched": by_sheet[sh]["ma"],
                 "matched_b": by_sheet[sh]["m"],
+                "matched_derived": by_sheet[sh]["mad"],
+                "matched_derived_b": by_sheet[sh]["md"],
                 "pct": round(100.0 * by_sheet[sh]["ma"] / by_sheet[sh]["a"], 1)
                 if by_sheet[sh]["a"]
                 else 0.0,
@@ -827,6 +864,8 @@ def build_matrix(year: int) -> dict:
         "note_table_numeric_a": note_numeric_a,
         "note_table_matched": note_matched,
         "note_table_matched_a": note_matched_a,
+        "note_table_matched_derived": note_matched_derived,
+        "note_table_matched_derived_a": note_matched_derived_a,
         "note_table_summary": note_table_summary,
         "total_numeric": total_b,
         "total_numeric_a": total_a,
@@ -871,6 +910,14 @@ def write_report(m: dict) -> Path:
             f"(pure-ledger note tables; remaining note sheets land as their layouts are derived)"
         ),
         f"- Note-table cells (الف, visible MR): {m['note_table_matched_a']} / {m['note_table_numeric_a']}",
+        (
+            f"- of those, derived from the source ledger: "
+            f"**{m['note_table_matched_derived']}** (ب) / "
+            f"**{m['note_table_matched_derived_a']}** (الف); "
+            f"the remaining **{m['note_table_matched'] - m['note_table_matched_derived']}** (ب) / "
+            f"**{m['note_table_matched_a'] - m['note_table_matched_derived_a']}** (الف) "
+            f"come from `official_workbook_fixture` files that transcribe the workbook"
+        ),
         f"- `#REF!` cells excluded (REF_ERROR): {m['ref_errors']}",
         "",
         "## Statement cells (current period)",
@@ -891,13 +938,17 @@ def write_report(m: dict) -> Path:
         "> matched only when the built value equals the printed one exactly; (الف) drops",
         "> raw-rial duplicate columns.",
         "",
-        "| Sheet | Note | Source | Visible MR (الف) | All (ب) | Matched الف | Matched ب | % الف | % ب |",
-        "|---|---|---|---|---|---|---|---|---|",
+        (
+            "| Sheet | Note | Source | Visible MR (الف) | All (ب) | Matched الف | "
+            "Matched ب | derived (الف) | derived (ب) | % الف | % ب |"
+        ),
+        "|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for s in m["note_table_summary"]:
         lines.append(
             f"| {s['sheet']} | {s['note']} | {s['source']} | {s['cells_a']} | "
-            f"{s['cells_b']} | {s['matched']} | {s['matched_b']} | {s['pct']} | {s['pct_b']} |"
+            f"{s['cells_b']} | {s['matched']} | {s['matched_b']} | "
+            f"{s['matched_derived']} | {s['matched_derived_b']} | {s['pct']} | {s['pct_b']} |"
         )
     lines += [
         "",
