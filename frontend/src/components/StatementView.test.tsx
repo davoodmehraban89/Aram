@@ -95,6 +95,10 @@ describe('StatementView', () => {
     expect(api.downloadStatements).toHaveBeenCalledWith(1, 'xlsx')
     fireEvent.click(screen.getByRole('button', { name: 'خروجی JSON' }))
     expect(api.downloadStatements).toHaveBeenCalledWith(1, 'json')
+    fireEvent.click(screen.getByRole('button', { name: 'خروجی Word' }))
+    expect(api.downloadStatements).toHaveBeenCalledWith(1, 'docx')
+    fireEvent.click(screen.getByRole('button', { name: 'خروجی چاپی اکسل' }))
+    expect(api.downloadStatements).toHaveBeenCalledWith(1, 'xlsx-print')
   })
 
   it('shows the empty-state hint when no statement exists', async () => {

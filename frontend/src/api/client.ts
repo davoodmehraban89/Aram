@@ -124,7 +124,7 @@ export const api = {
   downloadMappings: (yearId: number) =>
     download(`/years/${yearId}/mappings/export`, `mappings-${yearId}.xlsx`),
 
-  downloadStatements: (yearId: number, format: 'xlsx' | 'json') =>
+  downloadStatements: (yearId: number, format: 'xlsx' | 'xlsx-print' | 'json' | 'docx') =>
     download(`/years/${yearId}/statements/export?format=${format}`, `statements-${yearId}.${format}`),
 
   listNotes: (yearId: number) =>

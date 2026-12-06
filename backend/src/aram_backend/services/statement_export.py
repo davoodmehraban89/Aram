@@ -39,6 +39,9 @@ from aram_backend.services.statement_build import (
 
 _MILLION = Decimal(1_000_000)
 _RTL = Alignment(horizontal="right", readingOrder=2)
+# Bundled offline print font (SIL OFL 1.1, shipped in assets/fonts); named on every
+# print sheet so a Word/Excel reader can use it without any network download.
+PRINT_FONT = "Vazirmatn"
 
 
 class StatementExportError(ValueError):
@@ -157,10 +160,37 @@ def export_statements_json(session: Session, year_id: int) -> dict[str, Any]:
 def _style_header(ws: Any, ncols: int) -> None:
     for col in range(1, ncols + 1):
         cell = ws.cell(row=1, column=col)
-        cell.font = Font(bold=True)
+        cell.font = Font(bold=True, name=PRINT_FONT)
         cell.alignment = _RTL
     ws.freeze_panes = "A2"
     ws.sheet_view.rightToLeft = True
+
+
+def _apply_print_font(ws: Any) -> None:
+    """Name the bundled print font on every populated cell (offline RTL)."""
+    for row in ws.iter_rows():
+        for cell in row:
+            if cell.value is None:
+                continue
+            current = cell.font
+            cell.font = Font(
+                name=PRINT_FONT,
+                bold=current.bold,
+                italic=current.italic,
+                size=current.size,
+            )
+
+
+def _letterhead(ws: Any, company: str, title: str, year: Any) -> None:
+    """Write the company letterhead block above a print sheet's table (B1-12)."""
+    ws.insert_rows(1, amount=3)
+    header = ws.cell(row=1, column=1, value=company)
+    header.font = Font(bold=True, size=14, name=PRINT_FONT)
+    header.alignment = _RTL
+    sub = ws.cell(row=2, column=1, value=f"{title} — سال {year}")
+    sub.font = Font(bold=True, size=11, name=PRINT_FONT)
+    sub.alignment = _RTL
+    ws.freeze_panes = "A5"
 
 
 def _autosize(ws: Any) -> None:
@@ -244,6 +274,61 @@ def export_statements_workbook(session: Session, year_id: int) -> bytes:
     return buf.getvalue()
 
 
+def export_statements_word_ready(session: Session, year_id: int) -> bytes:
+    """Print-template workbook: letterhead, RTL sheets, bundled Vazirmatn (B1-12/Q8).
+
+    Differs from the operational workbook only in presentation: one sheet per
+    statement with a company letterhead block, every figure in million rial with
+    thousands separators, right-to-left sheet views, and the bundled offline font
+    named on every cell. The exact integer-rial figures remain available through
+    the JSON export and the operational workbook.
+    """
+    payload = collect_export(session, year_id)
+    company = str(payload.get("company", ""))
+    year = payload.get("year", "")
+    wb = Workbook()
+
+    summary = wb.active
+    summary.title = "Summary"
+    summary.append(["field", "value"])
+    summary.append(["year", year])
+    summary.append(["company", company])
+    summary.append(["status", payload["status"]])
+    summary.append(["generated_at", payload["generated_at"]])
+    _style_header(summary, 2)
+    summary.sheet_view.rightToLeft = True
+
+    for st in payload["statements"]:
+        ws = wb.create_sheet(title=st["type"])
+        ws.append(["label", "million_rial"])
+        for line in st["lines"]:
+            ws.append([line["label"], line["mapped_total_million"]])
+        _style_header(ws, 2)
+        for row in ws.iter_rows(min_row=2, min_col=2, max_col=2):
+            for cell in row:
+                cell.number_format = "#,##0"
+                cell.alignment = _RTL
+        _letterhead(ws, company, str(st.get("label_fa", st["type"])), year)
+        _apply_print_font(ws)
+        _autosize(ws)
+
+    for note in payload["notes"]:
+        number = str(note.get("note_number", ""))
+        ws = wb.create_sheet(title=f"Note {number}"[:31])
+        ws.append(["label", "value_rial"])
+        for row in note.get("rows", []):
+            ws.append([row.get("label"), row.get("value")])
+        _style_header(ws, 2)
+        _letterhead(ws, company, f"یادداشت {number}", year)
+        _apply_print_font(ws)
+        _autosize(ws)
+
+    buf = BytesIO()
+    wb.save(buf)
+    wb.close()
+    return buf.getvalue()
+
+
 def export_statements_json_bytes(session: Session, year_id: int) -> bytes:
     return json.dumps(
         export_statements_json(session, year_id), ensure_ascii=False, indent=2
@@ -254,6 +339,8 @@ __all__ = [
     "collect_export",
     "export_statements_json",
     "export_statements_json_bytes",
+    "export_statements_word_ready",
     "export_statements_workbook",
+    "PRINT_FONT",
     "StatementExportError",
 ]

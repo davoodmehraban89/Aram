@@ -45,6 +45,7 @@ from aram_backend.services.mapping_workflow import (
     unknown_accounts,
 )
 from aram_backend.services.note_engine import NoteEngineError, evaluate_note
+from aram_backend.services.print_render import PrintRenderError, render_word
 from aram_backend.services.source_store import SourceStore, SourceStoreError
 from aram_backend.services.statement_build import (
     SECTION_LABELS_FA,
@@ -56,7 +57,9 @@ from aram_backend.services.statement_build import (
 from aram_backend.services.statement_compare import compare_built_statements
 from aram_backend.services.statement_export import (
     StatementExportError,
+    collect_export,
     export_statements_json_bytes,
+    export_statements_word_ready,
     export_statements_workbook,
 )
 from aram_backend.services.users import AuthorizationError, ensure_role
@@ -346,9 +349,20 @@ def export_statements(
             data = export_statements_workbook(session, year_id)
             media = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             ext = "xlsx"
+        elif format == "xlsx-print":
+            data = export_statements_word_ready(session, year_id)
+            media = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            ext = "xlsx"
+        elif format == "docx":
+            data = render_word(collect_export(session, year_id))
+            media = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            ext = "docx"
         else:
-            raise HTTPException(status_code=422, detail="format must be 'xlsx' or 'json'")
-    except StatementExportError as exc:
+            raise HTTPException(
+                status_code=422,
+                detail="format must be 'xlsx', 'xlsx-print', 'json', or 'docx'",
+            )
+    except (StatementExportError, PrintRenderError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return StreamingResponse(
         iter([data]),
