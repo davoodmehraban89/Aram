@@ -248,3 +248,64 @@ is deliberately left alone: re-cutting the drop rule to a per-cell test would ad
 779 cells to (الف) and would be changing the goalposts rather than meeting them.
 The honest reading is that the current per-sheet `%` column understates several
 sheets (28 shows 0.0 % الف against 3.9 % ب; 34 shows 41.7 % ب against 89.4 % الف).
+
+## Notes 7, 5-1, 12-1 sub-table and 10-10 sub-table — what the ledger actually holds
+
+A census of the 1404 ledger by «یادداشت کل» settles which printed sheets can be
+built at all. The file carries **24 distinct note codes**:
+
+```
+6(37539)  12-1(28977)  19-1(25121)  10(14899)  ''(8192)  12-2(7815)
+-(3910)   13(3657)     15(407)      14(385)    22(174)   11(65)
+20(47)     9(30)       #N/A(20)     8(14)      --(13)    19-2(7)
+5(5)       21(1)       17-1(1)      17-2(1)    16(1)     18(1)
+```
+
+Any sheet whose printed note code is absent from that list cannot be built from
+the ledger by any layout, because there are no rows to group.
+
+### Note 7 (sheet 13) — «هزینه‌های فروش، اداری و عمومی»
+
+**`7` is not in the census.** Sheet 13 prints eleven cost natures (`2111` حقوق,
+`2128` استهلاک, `2118` خدمات دریافتی, …) in two columns: **هزینه کل** 133,407,326
+and **سهم هزینه‌های سربار و دستمزد مستقیم تولید** 123,355,486. That second
+column is an internal cost-allocation split (overhead vs direct labour) that the
+general ledger does not carry at all.
+
+Note 6 on the same nature codes *is* in the ledger — but note 6 is «تسهیم
+هزینه‌ها» (the absorbed share) and its total is 245,897,444, while this sheet's
+«هزینه کل» column totals 133,407,326 and its overhead-share column totals
+123,355,486. Those three numbers have no simple relation to each other
+(245,897,444 − 123,355,486 = 122,541,958; 133,407,326 + 123,355,486 = 256,762,812),
+so note 6 cannot be repurposed into either column. Checked numerically rather
+than assumed; no layout was attempted.
+
+### Note 5-1 (sheet 11) — revenue by provincial gas company
+
+**Zero rows carry note `5-1`.** Note `5` has only 12 rows in the whole year —
+the aggregate revenue accounts (`4301` گاز خام, `4302` گاز متان, `4309` میعانات,
+`4399` سایر خدمات). Sheet 11 needs a per-province breakdown with a provincial
+code on each line (`803` تهران, `802` اصفهان, `801` خوزستان, …), and those codes
+appear nowhere in the ledger: the codes actually present on note-5 rows are
+`0`, `117001`, `117539`, `118901`, `4301`, `4302`, `4309`, `4399`, `618526`.
+Owner input.
+
+### Note 12-1 sub-table (sheet 20, rows 40–52) — the party table again
+
+The receivable note's second half is the same per-counterparty table already
+documented for sheets 25/26, printed with `22300000158xxx` account ids. It shows
+the identical `AccountId` mirroring defect — row 40 books `…158424` against the
+id `22300000158424` while row 41's *reference* column carries `…158439` for the
+same company. Same conclusion: the selection rule is unstated, so it stays
+unpublished.
+
+### Note 10 (sheet 14) — the ledger's `10` is a cost sub-ledger, not the asset matrix
+
+Sheet 14 is a 12-class × (cost / accumulated depreciation / book value) matrix
+for two years, 648 numeric cells. The ledger's `10` rows (14,899 of them) are
+**cost detail accounts** grouped under `211xxxx` (additions, repairs, rent,
+utilities), not asset classes with opening/movement/closing cost and
+depreciation. The existing `asset_matrices_1404.json` fixture reproduces 257 of
+the 270 cells it declares; the 378 unbuilt cells are the **entire 1403-block
+columns 45–77** plus the three capital-in-progress buckets (31, 33, 35) — a fixed
+asset register the ledger does not contain.
