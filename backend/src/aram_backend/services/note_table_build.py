@@ -90,8 +90,15 @@ def _group_rial(
     *,
     note: str | None = None,
     group_by: str = "label",
+    source_notes: tuple[str, ...] = (),
+    split_by_note: bool = False,
 ) -> dict[str, Decimal]:
     """Sum presentation-sign × statement-basis rial per grouping key.
+
+    When ``split_by_note`` is set the returned mapping is keyed by
+    ``f"{source_note}|{key}"`` as well, so a caller can prefer one ledger note's
+    figure for a printed cell that several notes feed.
+
 
     When ``note`` is given, only rows whose own source note (the ledger's
     «یادداشت کل» column) is that note are counted. One account can feed several
@@ -110,10 +117,20 @@ def _group_rial(
     has_sb = any(b.statement_balance is not None for b in rows)
     groups: dict[str, Decimal] = {}
     for b in rows:
-        if b.account_full_code not in accounts:
+        # The mapped-account filter is an account-level test. A note assembled
+        # from several ledger notes (note 27-3 draws on 12-1 and 19-1) keys on a
+        # counterparty code that is not a mapped ledger account, so filtering by
+        # the mapping set would drop every row it needs. For every other note the
+        # filter stands, code-level grouping included.
+        if not source_notes and b.account_full_code not in accounts:
             continue
         source_note = (b.source_note or "").strip()
-        if note is not None and source_note and source_note != note.strip():
+        # A printed note may be assembled from several ledger note codes: note
+        # 27-3 (related-party balances) draws its receivable side from ledger
+        # note 12-1 and its payable side from 19-1, because the party dimension
+        # lives on those notes rather than on a note of its own.
+        allowed = source_notes if source_notes else ((note.strip(),) if note else ())
+        if allowed and source_note and source_note not in allowed:
             continue
         figure = (b.statement_balance or _ZERO) if has_sb else b.closing
         if group_by == "label":
@@ -125,6 +142,9 @@ def _group_rial(
         if not key:
             continue
         groups[key] = groups.get(key, _ZERO) + sign * figure
+        if split_by_note and source_note:
+            tagged = f"{source_note}|{key}"
+            groups[tagged] = groups.get(tagged, _ZERO) + sign * figure
     return groups
 
 
@@ -209,6 +229,22 @@ def _leaf_value(groups: dict[str, Decimal], leaf: dict[str, Any]) -> tuple[bool,
     key = _match_leaf(groups, leaf)
     if key is None:
         return False, _ZERO
+    # ``prefer_note``: when several ledger notes feed one printed cell, the
+    # workbook shows one of them rather than their sum. Note 27-3 prints a
+    # party's receivable balance and only falls back to the payable note when
+    # the receivable note carries nothing for that party.
+    prefer = leaf.get("prefer_note")
+    if prefer:
+        tagged = f"{prefer}|{key}"
+        if tagged in groups and groups[tagged] != _ZERO:
+            return True, groups[tagged]
+        others = [
+            v
+            for k, v in groups.items()
+            if k.endswith("|" + key) and not k.startswith(str(prefer) + "|")
+        ]
+        if others:
+            return True, next((v for v in others if v != _ZERO), _ZERO)
     return True, groups[key]
 
 
@@ -260,13 +296,29 @@ def build_note_table(
     accounts = _note_accounts(session, year_id, note_number)
     rows = _latest_rows(session, year_id)
     group_by = str(layout.get("group_by", "label"))
-    groups = _group_rial(rows, accounts, sign, note=note_number, group_by=group_by)
+    source_notes = tuple(str(x).strip() for x in layout.get("source_notes", ()))
+    groups = _group_rial(
+        rows,
+        accounts,
+        sign,
+        note=note_number,
+        group_by=group_by,
+        source_notes=source_notes,
+        split_by_note=True,
+    )
 
     prior_groups: dict[str, Decimal] = {}
     if prior_year_id is not None:
         p_accounts = _note_accounts(session, prior_year_id, note_number)
         p_rows = _latest_rows(session, prior_year_id)
-        prior_groups = _group_rial(p_rows, p_accounts, sign, note=note_number, group_by=group_by)
+        prior_groups = _group_rial(
+            p_rows,
+            p_accounts,
+            sign,
+            note=note_number,
+            group_by=group_by,
+            source_notes=source_notes,
+        )
 
     leaves = layout.get("leaves", [])
     current_col = int(layout["current_col"])
@@ -325,6 +377,12 @@ def build_note_table(
                     cells[(r, col)] = int(cv)
                 elif role == "prior" and prior_col >= 0 and prior_groups:
                     cells[(r, col)] = int(pv)
+                elif role in ("positive", "negative"):
+                    # Sign-driven placement: a party note prints a receivable in
+                    # its «دریافتنی» column and a payable in its «پرداختنی»
+                    # column from the same signed ledger balance (note 27-3).
+                    matches = cv > 0 if role == "positive" else cv < 0
+                    cells[(r, col)] = int(cv) if matches else 0
         elif not isinstance(cols, dict):
             cells[(r, current_col)] = int(cv)
         row_current[r] = int(cv)

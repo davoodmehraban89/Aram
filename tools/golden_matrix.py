@@ -899,7 +899,26 @@ def write_report(m: dict) -> Path:
             f"| {s['sheet']} | {s['note']} | {s['source']} | {s['cells_a']} | "
             f"{s['cells_b']} | {s['matched']} | {s['matched_b']} | {s['pct']} | {s['pct_b']} |"
         )
-    lines += ["", "## Status counts (statement cells)", ""]
+    lines += [
+        "",
+        "### How the two match columns differ",
+        "",
+        "`Matched الف` counts only cells in columns the headline keeps, so a sheet",
+        "whose matching cells sit in a raw-rial duplicate column reports 0 there even",
+        "when it builds them. `Matched ب` counts every non-#REF! cell and is the",
+        "honest read on what a note table reproduces.",
+        "",
+        "The classification is coarse: a column is dropped from (الف) when any cell",
+        "in it is rial-scale. On this workbook 70 columns carry both scales (1,703",
+        "cells) - sheet 28 (note 20, tax payable) is one, where the roll-forward rows",
+        "7-11 print in million rial but rows 20-21 beneath them print in rial in the",
+        "same column. The headline denominator is not changed: narrowing the drop",
+        "rule to a per-cell test would add 779 cells, which would be moving the",
+        "target rather than hitting it.",
+        "",
+        "## Status counts (statement cells)",
+        "",
+    ]
     for k in (
         "MATCH",
         "SIGN_ONLY",
