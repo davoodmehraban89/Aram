@@ -422,6 +422,77 @@ def _rollforward_note_cells(doc: dict) -> dict[tuple[str, int, int], int]:
     return out
 
 
+def _asset_matrix_note_cells(doc: dict) -> dict[tuple[str, int, int], int]:
+    """{(sheet,row,col): MR} for the multi-column PPE/intangible matrices (Q5).
+
+    Emits cost/dep opening/movement/closing cells, per-class book value, and the
+    grand-total column for both years. Book value = cost closing − dep closing.
+    """
+    from aram_backend.domain.asset_matrix import parse_column, roll_forward_matrix
+    from aram_backend.domain.movement import closing_balance, roll_forward
+
+    rows_map = {
+        "ppe": {
+            "prior": {
+                "cost": (7, 12, [8, 9, 10, 11]),
+                "dep": (20, 24, [21, 22, 23]),
+                "book": 30,
+            },
+            "current": {
+                "cost": (12, 17, [13, 14, 15, 16]),
+                "dep": (24, 28, [25, 26, 27]),
+                "book": 29,
+            },
+        },
+        "intangible": {
+            "prior": {"cost": (8, 12, [9, 10, 11]), "dep": (17, 19, [18]), "book": 23},
+            "current": {"cost": (12, 15, [13, 14]), "dep": (19, 21, [20]), "book": 22},
+        },
+    }
+    out: dict[tuple[str, int, int], int] = {}
+    for group in ("ppe", "intangible"):
+        spec = doc[group]
+        sheet = spec["sheet"]
+        tcol = spec["total_col"]
+        for period in ("current", "prior"):
+            rm = rows_map[group][period]
+            columns = []
+            for cdata in spec["columns"]:
+                col = cdata["col"]
+                columns.append(
+                    parse_column(
+                        {
+                            "key": cdata["key"],
+                            "label": cdata["label"],
+                            "cost": cdata["cost"][period],
+                            "dep": cdata["dep"][period],
+                        }
+                    )
+                )
+                for blk in ("cost", "dep"):
+                    op_r, cl_r, mv_rs = rm[blk]
+                    block = cdata[blk][period]
+                    rows = roll_forward(block["opening"], _parse_mv(block["movements"]))
+                    out[(sheet, op_r, col)] = rows[0].balance_mr
+                    for mv, r in zip(block["movements"], mv_rs, strict=True):
+                        out[(sheet, r, col)] = mv["amount_mr"]
+                    out[(sheet, cl_r, col)] = closing_balance(rows)
+            result = roll_forward_matrix(columns)
+            for r in result.columns:
+                ccol = next(c["col"] for c in spec["columns"] if c["key"] == r.key)
+                out[(sheet, rm["book"], ccol)] = r.book_value_mr
+            out[(sheet, rm["cost"][1], tcol)] = result.total_cost_mr
+            out[(sheet, rm["dep"][1], tcol)] = result.total_dep_mr
+            out[(sheet, rm["book"], tcol)] = result.total_book_value_mr
+    return out
+
+
+def _parse_mv(movements: list) -> list:
+    from aram_backend.domain.movement import parse_movements
+
+    return parse_movements(movements)
+
+
 def build_matrix(year: int) -> dict:
     golden = json.loads(
         (ROOT / "tests" / "golden" / f"official_{year}.json").read_text(
@@ -462,6 +533,13 @@ def build_matrix(year: int) -> dict:
     if rf_path.exists():
         built_note_cells.update(
             _rollforward_note_cells(json.loads(rf_path.read_text(encoding="utf-8")))
+        )
+    # Q5: multi-column PPE (10-الف) + intangible (11) asset matrices are built from
+    # documented cost/dep MovementInput; inject their cells + book values + totals.
+    am_path = ROOT / "tests" / "golden" / "fixtures" / f"asset_matrices_{year}.json"
+    if am_path.exists():
+        built_note_cells.update(
+            _asset_matrix_note_cells(json.loads(am_path.read_text(encoding="utf-8")))
         )
     # Statement cells: current-period main amount column, keyed by internal note.
     rows = []

@@ -1,0 +1,1685 @@
+{
+  "_comment": "Golden/demo multi-column asset roll-forwards (Q5 part 3): PPE note 10-الف (12 classes, sheet 14) + intangible note 11 (2 classes, sheet 19), cost + accumulated depreciation blocks, both years. provenance=official_workbook_fixture TEST/DEMO only. Book value = cost closing - dep closing; cross-checks to BS note 10/11.",
+  "provenance": "official_workbook_fixture",
+  "year": 1404,
+  "ppe": {
+    "sheet": "14",
+    "note": "10",
+    "columns": [
+      {
+        "key": "land",
+        "label": "زمین",
+        "col": 5,
+        "cost": {
+          "prior": {
+            "opening": 1069944,
+            "closing": 15318290,
+            "movements": [
+              {
+                "label": "افزایش",
+                "amount_mr": 0,
+                "reason": "افزایش",
+                "evidence": "sheet14 R8C5"
+              },
+              {
+                "label": "واگذار/حذف",
+                "amount_mr": 0,
+                "reason": "واگذار/حذف",
+                "evidence": "sheet14 R9C5"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 14183100,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R10C5"
+              },
+              {
+                "label": "دریافتی از ملی گاز",
+                "amount_mr": 65246,
+                "reason": "دریافتی از ملی گاز",
+                "evidence": "sheet14 R11C5"
+              }
+            ]
+          },
+          "current": {
+            "opening": 15318290,
+            "closing": 15322953,
+            "movements": [
+              {
+                "label": "افزایش",
+                "amount_mr": 0,
+                "reason": "افزایش",
+                "evidence": "sheet14 R13C5"
+              },
+              {
+                "label": "حذف شده",
+                "amount_mr": 0,
+                "reason": "حذف شده",
+                "evidence": "sheet14 R14C5"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 0,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R15C5"
+              },
+              {
+                "label": "دریافتی از ملی گاز",
+                "amount_mr": 4663,
+                "reason": "دریافتی از ملی گاز",
+                "evidence": "sheet14 R16C5"
+              }
+            ]
+          }
+        },
+        "dep": {
+          "prior": {
+            "opening": 0,
+            "closing": 0,
+            "movements": [
+              {
+                "label": "استهلاک",
+                "amount_mr": 0,
+                "reason": "استهلاک",
+                "evidence": "sheet14 R21C5"
+              },
+              {
+                "label": "واگذار/حذف",
+                "amount_mr": 0,
+                "reason": "واگذار/حذف",
+                "evidence": "sheet14 R22C5"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 0,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R23C5"
+              }
+            ]
+          },
+          "current": {
+            "opening": 0,
+            "closing": 0,
+            "movements": [
+              {
+                "label": "استهلاک",
+                "amount_mr": 0,
+                "reason": "استهلاک",
+                "evidence": "sheet14 R25C5"
+              },
+              {
+                "label": "حذف شده",
+                "amount_mr": 0,
+                "reason": "حذف شده",
+                "evidence": "sheet14 R26C5"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 0,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R27C5"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "key": "buildings",
+        "label": "ساختمان",
+        "col": 7,
+        "cost": {
+          "prior": {
+            "opening": 35210786,
+            "closing": 55328309,
+            "movements": [
+              {
+                "label": "افزایش",
+                "amount_mr": 0,
+                "reason": "افزایش",
+                "evidence": "sheet14 R8C7"
+              },
+              {
+                "label": "واگذار/حذف",
+                "amount_mr": -709,
+                "reason": "واگذار/حذف",
+                "evidence": "sheet14 R9C7"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 15602361,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R10C7"
+              },
+              {
+                "label": "دریافتی از ملی گاز",
+                "amount_mr": 4515871,
+                "reason": "دریافتی از ملی گاز",
+                "evidence": "sheet14 R11C7"
+              }
+            ]
+          },
+          "current": {
+            "opening": 55328309,
+            "closing": 58617760,
+            "movements": [
+              {
+                "label": "افزایش",
+                "amount_mr": 0,
+                "reason": "افزایش",
+                "evidence": "sheet14 R13C7"
+              },
+              {
+                "label": "حذف شده",
+                "amount_mr": 0,
+                "reason": "حذف شده",
+                "evidence": "sheet14 R14C7"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 3289451,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R15C7"
+              },
+              {
+                "label": "دریافتی از ملی گاز",
+                "amount_mr": 0,
+                "reason": "دریافتی از ملی گاز",
+                "evidence": "sheet14 R16C7"
+              }
+            ]
+          }
+        },
+        "dep": {
+          "prior": {
+            "opening": 6798543,
+            "closing": 9646223,
+            "movements": [
+              {
+                "label": "استهلاک",
+                "amount_mr": 2848266,
+                "reason": "استهلاک",
+                "evidence": "sheet14 R21C7"
+              },
+              {
+                "label": "واگذار/حذف",
+                "amount_mr": -586,
+                "reason": "واگذار/حذف",
+                "evidence": "sheet14 R22C7"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 0,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R23C7"
+              }
+            ]
+          },
+          "current": {
+            "opening": 9646223,
+            "closing": 13340395,
+            "movements": [
+              {
+                "label": "استهلاک",
+                "amount_mr": 3694172,
+                "reason": "استهلاک",
+                "evidence": "sheet14 R25C7"
+              },
+              {
+                "label": "حذف شده",
+                "amount_mr": 0,
+                "reason": "حذف شده",
+                "evidence": "sheet14 R26C7"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 0,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R27C7"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "key": "pipeline",
+        "label": "خط لوله",
+        "col": 9,
+        "cost": {
+          "prior": {
+            "opening": 658968809,
+            "closing": 721694891,
+            "movements": [
+              {
+                "label": "افزایش",
+                "amount_mr": 0,
+                "reason": "افزایش",
+                "evidence": "sheet14 R8C9"
+              },
+              {
+                "label": "واگذار/حذف",
+                "amount_mr": 0,
+                "reason": "واگذار/حذف",
+                "evidence": "sheet14 R9C9"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 10656320,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R10C9"
+              },
+              {
+                "label": "دریافتی از ملی گاز",
+                "amount_mr": 52069762,
+                "reason": "دریافتی از ملی گاز",
+                "evidence": "sheet14 R11C9"
+              }
+            ]
+          },
+          "current": {
+            "opening": 721694891,
+            "closing": 888748575,
+            "movements": [
+              {
+                "label": "افزایش",
+                "amount_mr": 0,
+                "reason": "افزایش",
+                "evidence": "sheet14 R13C9"
+              },
+              {
+                "label": "حذف شده",
+                "amount_mr": 0,
+                "reason": "حذف شده",
+                "evidence": "sheet14 R14C9"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 20290773,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R15C9"
+              },
+              {
+                "label": "دریافتی از ملی گاز",
+                "amount_mr": 146762911,
+                "reason": "دریافتی از ملی گاز",
+                "evidence": "sheet14 R16C9"
+              }
+            ]
+          }
+        },
+        "dep": {
+          "prior": {
+            "opening": 346447268,
+            "closing": 410181748,
+            "movements": [
+              {
+                "label": "استهلاک",
+                "amount_mr": 63734480,
+                "reason": "استهلاک",
+                "evidence": "sheet14 R21C9"
+              },
+              {
+                "label": "واگذار/حذف",
+                "amount_mr": 0,
+                "reason": "واگذار/حذف",
+                "evidence": "sheet14 R22C9"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 0,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R23C9"
+              }
+            ]
+          },
+          "current": {
+            "opening": 410181748,
+            "closing": 470773417,
+            "movements": [
+              {
+                "label": "استهلاک",
+                "amount_mr": 60591669,
+                "reason": "استهلاک",
+                "evidence": "sheet14 R25C9"
+              },
+              {
+                "label": "حذف شده",
+                "amount_mr": 0,
+                "reason": "حذف شده",
+                "evidence": "sheet14 R26C9"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 0,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R27C9"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "key": "telecom",
+        "label": "سیستم‌های مخابراتی",
+        "col": 11,
+        "cost": {
+          "prior": {
+            "opening": 0,
+            "closing": 0,
+            "movements": [
+              {
+                "label": "افزایش",
+                "amount_mr": 0,
+                "reason": "افزایش",
+                "evidence": "sheet14 R8C11"
+              },
+              {
+                "label": "واگذار/حذف",
+                "amount_mr": 0,
+                "reason": "واگذار/حذف",
+                "evidence": "sheet14 R9C11"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 0,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R10C11"
+              },
+              {
+                "label": "دریافتی از ملی گاز",
+                "amount_mr": 0,
+                "reason": "دریافتی از ملی گاز",
+                "evidence": "sheet14 R11C11"
+              }
+            ]
+          },
+          "current": {
+            "opening": 0,
+            "closing": 0,
+            "movements": [
+              {
+                "label": "افزایش",
+                "amount_mr": 0,
+                "reason": "افزایش",
+                "evidence": "sheet14 R13C11"
+              },
+              {
+                "label": "حذف شده",
+                "amount_mr": 0,
+                "reason": "حذف شده",
+                "evidence": "sheet14 R14C11"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 0,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R15C11"
+              },
+              {
+                "label": "دریافتی از ملی گاز",
+                "amount_mr": 0,
+                "reason": "دریافتی از ملی گاز",
+                "evidence": "sheet14 R16C11"
+              }
+            ]
+          }
+        },
+        "dep": {
+          "prior": {
+            "opening": 0,
+            "closing": 0,
+            "movements": [
+              {
+                "label": "استهلاک",
+                "amount_mr": 0,
+                "reason": "استهلاک",
+                "evidence": "sheet14 R21C11"
+              },
+              {
+                "label": "واگذار/حذف",
+                "amount_mr": 0,
+                "reason": "واگذار/حذف",
+                "evidence": "sheet14 R22C11"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 0,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R23C11"
+              }
+            ]
+          },
+          "current": {
+            "opening": 0,
+            "closing": 0,
+            "movements": [
+              {
+                "label": "استهلاک",
+                "amount_mr": 0,
+                "reason": "استهلاک",
+                "evidence": "sheet14 R25C11"
+              },
+              {
+                "label": "حذف شده",
+                "amount_mr": 0,
+                "reason": "حذف شده",
+                "evidence": "sheet14 R26C11"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 0,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R27C11"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "key": "gas_processing",
+        "label": "تاسیسات فرآورش گاز",
+        "col": 13,
+        "cost": {
+          "prior": {
+            "opening": 409498,
+            "closing": 412846,
+            "movements": [
+              {
+                "label": "افزایش",
+                "amount_mr": 0,
+                "reason": "افزایش",
+                "evidence": "sheet14 R8C13"
+              },
+              {
+                "label": "واگذار/حذف",
+                "amount_mr": 0,
+                "reason": "واگذار/حذف",
+                "evidence": "sheet14 R9C13"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 3348,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R10C13"
+              },
+              {
+                "label": "دریافتی از ملی گاز",
+                "amount_mr": 0,
+                "reason": "دریافتی از ملی گاز",
+                "evidence": "sheet14 R11C13"
+              }
+            ]
+          },
+          "current": {
+            "opening": 412846,
+            "closing": 412846,
+            "movements": [
+              {
+                "label": "افزایش",
+                "amount_mr": 0,
+                "reason": "افزایش",
+                "evidence": "sheet14 R13C13"
+              },
+              {
+                "label": "حذف شده",
+                "amount_mr": 0,
+                "reason": "حذف شده",
+                "evidence": "sheet14 R14C13"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 0,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R15C13"
+              },
+              {
+                "label": "دریافتی از ملی گاز",
+                "amount_mr": 0,
+                "reason": "دریافتی از ملی گاز",
+                "evidence": "sheet14 R16C13"
+              }
+            ]
+          }
+        },
+        "dep": {
+          "prior": {
+            "opening": 388217,
+            "closing": 397969,
+            "movements": [
+              {
+                "label": "استهلاک",
+                "amount_mr": 9752,
+                "reason": "استهلاک",
+                "evidence": "sheet14 R21C13"
+              },
+              {
+                "label": "واگذار/حذف",
+                "amount_mr": 0,
+                "reason": "واگذار/حذف",
+                "evidence": "sheet14 R22C13"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 0,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R23C13"
+              }
+            ]
+          },
+          "current": {
+            "opening": 397969,
+            "closing": 402628,
+            "movements": [
+              {
+                "label": "استهلاک",
+                "amount_mr": 4659,
+                "reason": "استهلاک",
+                "evidence": "sheet14 R25C13"
+              },
+              {
+                "label": "حذف شده",
+                "amount_mr": 0,
+                "reason": "حذف شده",
+                "evidence": "sheet14 R26C13"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 0,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R27C13"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "key": "workshop",
+        "label": "تجهیزات ثابت کارگاهی",
+        "col": 15,
+        "cost": {
+          "prior": {
+            "opening": 0,
+            "closing": 0,
+            "movements": [
+              {
+                "label": "افزایش",
+                "amount_mr": 0,
+                "reason": "افزایش",
+                "evidence": "sheet14 R8C15"
+              },
+              {
+                "label": "واگذار/حذف",
+                "amount_mr": 0,
+                "reason": "واگذار/حذف",
+                "evidence": "sheet14 R9C15"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 0,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R10C15"
+              },
+              {
+                "label": "دریافتی از ملی گاز",
+                "amount_mr": 0,
+                "reason": "دریافتی از ملی گاز",
+                "evidence": "sheet14 R11C15"
+              }
+            ]
+          },
+          "current": {
+            "opening": 0,
+            "closing": 0,
+            "movements": [
+              {
+                "label": "افزایش",
+                "amount_mr": 0,
+                "reason": "افزایش",
+                "evidence": "sheet14 R13C15"
+              },
+              {
+                "label": "حذف شده",
+                "amount_mr": 0,
+                "reason": "حذف شده",
+                "evidence": "sheet14 R14C15"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 0,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R15C15"
+              },
+              {
+                "label": "دریافتی از ملی گاز",
+                "amount_mr": 0,
+                "reason": "دریافتی از ملی گاز",
+                "evidence": "sheet14 R16C15"
+              }
+            ]
+          }
+        },
+        "dep": {
+          "prior": {
+            "opening": 0,
+            "closing": 0,
+            "movements": [
+              {
+                "label": "استهلاک",
+                "amount_mr": 0,
+                "reason": "استهلاک",
+                "evidence": "sheet14 R21C15"
+              },
+              {
+                "label": "واگذار/حذف",
+                "amount_mr": 0,
+                "reason": "واگذار/حذف",
+                "evidence": "sheet14 R22C15"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 0,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R23C15"
+              }
+            ]
+          },
+          "current": {
+            "opening": 0,
+            "closing": 0,
+            "movements": [
+              {
+                "label": "استهلاک",
+                "amount_mr": 0,
+                "reason": "استهلاک",
+                "evidence": "sheet14 R25C15"
+              },
+              {
+                "label": "حذف شده",
+                "amount_mr": 0,
+                "reason": "حذف شده",
+                "evidence": "sheet14 R26C15"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 0,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R27C15"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "key": "control",
+        "label": "سیستم‌های کنترل مخابرات",
+        "col": 17,
+        "cost": {
+          "prior": {
+            "opening": 13052772,
+            "closing": 13390978,
+            "movements": [
+              {
+                "label": "افزایش",
+                "amount_mr": 0,
+                "reason": "افزایش",
+                "evidence": "sheet14 R8C17"
+              },
+              {
+                "label": "واگذار/حذف",
+                "amount_mr": 0,
+                "reason": "واگذار/حذف",
+                "evidence": "sheet14 R9C17"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 338206,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R10C17"
+              },
+              {
+                "label": "دریافتی از ملی گاز",
+                "amount_mr": 0,
+                "reason": "دریافتی از ملی گاز",
+                "evidence": "sheet14 R11C17"
+              }
+            ]
+          },
+          "current": {
+            "opening": 13390978,
+            "closing": 13976663,
+            "movements": [
+              {
+                "label": "افزایش",
+                "amount_mr": 0,
+                "reason": "افزایش",
+                "evidence": "sheet14 R13C17"
+              },
+              {
+                "label": "حذف شده",
+                "amount_mr": 0,
+                "reason": "حذف شده",
+                "evidence": "sheet14 R14C17"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 585685,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R15C17"
+              },
+              {
+                "label": "دریافتی از ملی گاز",
+                "amount_mr": 0,
+                "reason": "دریافتی از ملی گاز",
+                "evidence": "sheet14 R16C17"
+              }
+            ]
+          }
+        },
+        "dep": {
+          "prior": {
+            "opening": 5133808,
+            "closing": 6594118,
+            "movements": [
+              {
+                "label": "استهلاک",
+                "amount_mr": 1460310,
+                "reason": "استهلاک",
+                "evidence": "sheet14 R21C17"
+              },
+              {
+                "label": "واگذار/حذف",
+                "amount_mr": 0,
+                "reason": "واگذار/حذف",
+                "evidence": "sheet14 R22C17"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 0,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R23C17"
+              }
+            ]
+          },
+          "current": {
+            "opening": 6594118,
+            "closing": 8071930,
+            "movements": [
+              {
+                "label": "استهلاک",
+                "amount_mr": 1477812,
+                "reason": "استهلاک",
+                "evidence": "sheet14 R25C17"
+              },
+              {
+                "label": "حذف شده",
+                "amount_mr": 0,
+                "reason": "حذف شده",
+                "evidence": "sheet14 R26C17"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 0,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R27C17"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "key": "compressor",
+        "label": "موتور کمپرسور",
+        "col": 19,
+        "cost": {
+          "prior": {
+            "opening": 33620722,
+            "closing": 42890433,
+            "movements": [
+              {
+                "label": "افزایش",
+                "amount_mr": 0,
+                "reason": "افزایش",
+                "evidence": "sheet14 R8C19"
+              },
+              {
+                "label": "واگذار/حذف",
+                "amount_mr": 0,
+                "reason": "واگذار/حذف",
+                "evidence": "sheet14 R9C19"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 1354467,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R10C19"
+              },
+              {
+                "label": "دریافتی از ملی گاز",
+                "amount_mr": 7915244,
+                "reason": "دریافتی از ملی گاز",
+                "evidence": "sheet14 R11C19"
+              }
+            ]
+          },
+          "current": {
+            "opening": 42890433,
+            "closing": 58780200,
+            "movements": [
+              {
+                "label": "افزایش",
+                "amount_mr": 0,
+                "reason": "افزایش",
+                "evidence": "sheet14 R13C19"
+              },
+              {
+                "label": "حذف شده",
+                "amount_mr": 0,
+                "reason": "حذف شده",
+                "evidence": "sheet14 R14C19"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 2797910,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R15C19"
+              },
+              {
+                "label": "دریافتی از ملی گاز",
+                "amount_mr": 13091857,
+                "reason": "دریافتی از ملی گاز",
+                "evidence": "sheet14 R16C19"
+              }
+            ]
+          }
+        },
+        "dep": {
+          "prior": {
+            "opening": 5315947,
+            "closing": 8911910,
+            "movements": [
+              {
+                "label": "استهلاک",
+                "amount_mr": 3595963,
+                "reason": "استهلاک",
+                "evidence": "sheet14 R21C19"
+              },
+              {
+                "label": "واگذار/حذف",
+                "amount_mr": 0,
+                "reason": "واگذار/حذف",
+                "evidence": "sheet14 R22C19"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 0,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R23C19"
+              }
+            ]
+          },
+          "current": {
+            "opening": 8911910,
+            "closing": 12496326,
+            "movements": [
+              {
+                "label": "استهلاک",
+                "amount_mr": 3584416,
+                "reason": "استهلاک",
+                "evidence": "sheet14 R25C19"
+              },
+              {
+                "label": "حذف شده",
+                "amount_mr": 0,
+                "reason": "حذف شده",
+                "evidence": "sheet14 R26C19"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 0,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R27C19"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "key": "utilities",
+        "label": "وسایل آب و برق و گاز",
+        "col": 21,
+        "cost": {
+          "prior": {
+            "opening": 0,
+            "closing": 0,
+            "movements": [
+              {
+                "label": "افزایش",
+                "amount_mr": 0,
+                "reason": "افزایش",
+                "evidence": "sheet14 R8C21"
+              },
+              {
+                "label": "واگذار/حذف",
+                "amount_mr": 0,
+                "reason": "واگذار/حذف",
+                "evidence": "sheet14 R9C21"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 0,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R10C21"
+              },
+              {
+                "label": "دریافتی از ملی گاز",
+                "amount_mr": 0,
+                "reason": "دریافتی از ملی گاز",
+                "evidence": "sheet14 R11C21"
+              }
+            ]
+          },
+          "current": {
+            "opening": 0,
+            "closing": 0,
+            "movements": [
+              {
+                "label": "افزایش",
+                "amount_mr": 0,
+                "reason": "افزایش",
+                "evidence": "sheet14 R13C21"
+              },
+              {
+                "label": "حذف شده",
+                "amount_mr": 0,
+                "reason": "حذف شده",
+                "evidence": "sheet14 R14C21"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 0,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R15C21"
+              },
+              {
+                "label": "دریافتی از ملی گاز",
+                "amount_mr": 0,
+                "reason": "دریافتی از ملی گاز",
+                "evidence": "sheet14 R16C21"
+              }
+            ]
+          }
+        },
+        "dep": {
+          "prior": {
+            "opening": 0,
+            "closing": 0,
+            "movements": [
+              {
+                "label": "استهلاک",
+                "amount_mr": 0,
+                "reason": "استهلاک",
+                "evidence": "sheet14 R21C21"
+              },
+              {
+                "label": "واگذار/حذف",
+                "amount_mr": 0,
+                "reason": "واگذار/حذف",
+                "evidence": "sheet14 R22C21"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 0,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R23C21"
+              }
+            ]
+          },
+          "current": {
+            "opening": 0,
+            "closing": 0,
+            "movements": [
+              {
+                "label": "استهلاک",
+                "amount_mr": 0,
+                "reason": "استهلاک",
+                "evidence": "sheet14 R25C21"
+              },
+              {
+                "label": "حذف شده",
+                "amount_mr": 0,
+                "reason": "حذف شده",
+                "evidence": "sheet14 R26C21"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 0,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R27C21"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "key": "telecom_equip",
+        "label": "لوازم مخابراتی",
+        "col": 23,
+        "cost": {
+          "prior": {
+            "opening": 471773,
+            "closing": 616266,
+            "movements": [
+              {
+                "label": "افزایش",
+                "amount_mr": 0,
+                "reason": "افزایش",
+                "evidence": "sheet14 R8C23"
+              },
+              {
+                "label": "واگذار/حذف",
+                "amount_mr": 0,
+                "reason": "واگذار/حذف",
+                "evidence": "sheet14 R9C23"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 144493,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R10C23"
+              },
+              {
+                "label": "دریافتی از ملی گاز",
+                "amount_mr": 0,
+                "reason": "دریافتی از ملی گاز",
+                "evidence": "sheet14 R11C23"
+              }
+            ]
+          },
+          "current": {
+            "opening": 616266,
+            "closing": 927916,
+            "movements": [
+              {
+                "label": "افزایش",
+                "amount_mr": 0,
+                "reason": "افزایش",
+                "evidence": "sheet14 R13C23"
+              },
+              {
+                "label": "حذف شده",
+                "amount_mr": 0,
+                "reason": "حذف شده",
+                "evidence": "sheet14 R14C23"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 311650,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R15C23"
+              },
+              {
+                "label": "دریافتی از ملی گاز",
+                "amount_mr": 0,
+                "reason": "دریافتی از ملی گاز",
+                "evidence": "sheet14 R16C23"
+              }
+            ]
+          }
+        },
+        "dep": {
+          "prior": {
+            "opening": 238876,
+            "closing": 286916,
+            "movements": [
+              {
+                "label": "استهلاک",
+                "amount_mr": 48040,
+                "reason": "استهلاک",
+                "evidence": "sheet14 R21C23"
+              },
+              {
+                "label": "واگذار/حذف",
+                "amount_mr": 0,
+                "reason": "واگذار/حذف",
+                "evidence": "sheet14 R22C23"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 0,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R23C23"
+              }
+            ]
+          },
+          "current": {
+            "opening": 286916,
+            "closing": 347900,
+            "movements": [
+              {
+                "label": "استهلاک",
+                "amount_mr": 60984,
+                "reason": "استهلاک",
+                "evidence": "sheet14 R25C23"
+              },
+              {
+                "label": "حذف شده",
+                "amount_mr": 0,
+                "reason": "حذف شده",
+                "evidence": "sheet14 R26C23"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 0,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R27C23"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "key": "vehicles",
+        "label": "وسایل نقلیه",
+        "col": 25,
+        "cost": {
+          "prior": {
+            "opening": 5002408,
+            "closing": 5592484,
+            "movements": [
+              {
+                "label": "افزایش",
+                "amount_mr": 0,
+                "reason": "افزایش",
+                "evidence": "sheet14 R8C25"
+              },
+              {
+                "label": "واگذار/حذف",
+                "amount_mr": -13578,
+                "reason": "واگذار/حذف",
+                "evidence": "sheet14 R9C25"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 603654,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R10C25"
+              },
+              {
+                "label": "دریافتی از ملی گاز",
+                "amount_mr": 0,
+                "reason": "دریافتی از ملی گاز",
+                "evidence": "sheet14 R11C25"
+              }
+            ]
+          },
+          "current": {
+            "opening": 5592484,
+            "closing": 6553700,
+            "movements": [
+              {
+                "label": "افزایش",
+                "amount_mr": 0,
+                "reason": "افزایش",
+                "evidence": "sheet14 R13C25"
+              },
+              {
+                "label": "حذف شده",
+                "amount_mr": 0,
+                "reason": "حذف شده",
+                "evidence": "sheet14 R14C25"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 961216,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R15C25"
+              },
+              {
+                "label": "دریافتی از ملی گاز",
+                "amount_mr": 0,
+                "reason": "دریافتی از ملی گاز",
+                "evidence": "sheet14 R16C25"
+              }
+            ]
+          }
+        },
+        "dep": {
+          "prior": {
+            "opening": 3392513,
+            "closing": 4011432,
+            "movements": [
+              {
+                "label": "استهلاک",
+                "amount_mr": 632377,
+                "reason": "استهلاک",
+                "evidence": "sheet14 R21C25"
+              },
+              {
+                "label": "واگذار/حذف",
+                "amount_mr": -13458,
+                "reason": "واگذار/حذف",
+                "evidence": "sheet14 R22C25"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 0,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R23C25"
+              }
+            ]
+          },
+          "current": {
+            "opening": 4011432,
+            "closing": 4796779,
+            "movements": [
+              {
+                "label": "استهلاک",
+                "amount_mr": 785347,
+                "reason": "استهلاک",
+                "evidence": "sheet14 R25C25"
+              },
+              {
+                "label": "حذف شده",
+                "amount_mr": 0,
+                "reason": "حذف شده",
+                "evidence": "sheet14 R26C25"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 0,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R27C25"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "key": "safety",
+        "label": "وسایل ایمنی و آتش‌نشانی",
+        "col": 27,
+        "cost": {
+          "prior": {
+            "opening": 2992685,
+            "closing": 4614566,
+            "movements": [
+              {
+                "label": "افزایش",
+                "amount_mr": 0,
+                "reason": "افزایش",
+                "evidence": "sheet14 R8C27"
+              },
+              {
+                "label": "واگذار/حذف",
+                "amount_mr": -23,
+                "reason": "واگذار/حذف",
+                "evidence": "sheet14 R9C27"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 1617782,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R10C27"
+              },
+              {
+                "label": "دریافتی از ملی گاز",
+                "amount_mr": 4122,
+                "reason": "دریافتی از ملی گاز",
+                "evidence": "sheet14 R11C27"
+              }
+            ]
+          },
+          "current": {
+            "opening": 4614566,
+            "closing": 7000707,
+            "movements": [
+              {
+                "label": "افزایش",
+                "amount_mr": 0,
+                "reason": "افزایش",
+                "evidence": "sheet14 R13C27"
+              },
+              {
+                "label": "حذف شده",
+                "amount_mr": 0,
+                "reason": "حذف شده",
+                "evidence": "sheet14 R14C27"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 2386141,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R15C27"
+              },
+              {
+                "label": "دریافتی از ملی گاز",
+                "amount_mr": 0,
+                "reason": "دریافتی از ملی گاز",
+                "evidence": "sheet14 R16C27"
+              }
+            ]
+          }
+        },
+        "dep": {
+          "prior": {
+            "opening": 1385405,
+            "closing": 2079900,
+            "movements": [
+              {
+                "label": "استهلاک",
+                "amount_mr": 694518,
+                "reason": "استهلاک",
+                "evidence": "sheet14 R21C27"
+              },
+              {
+                "label": "واگذار/حذف",
+                "amount_mr": -23,
+                "reason": "واگذار/حذف",
+                "evidence": "sheet14 R22C27"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 0,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R23C27"
+              }
+            ]
+          },
+          "current": {
+            "opening": 2079900,
+            "closing": 3344231,
+            "movements": [
+              {
+                "label": "استهلاک",
+                "amount_mr": 1264331,
+                "reason": "استهلاک",
+                "evidence": "sheet14 R25C27"
+              },
+              {
+                "label": "حذف شده",
+                "amount_mr": 0,
+                "reason": "حذف شده",
+                "evidence": "sheet14 R26C27"
+              },
+              {
+                "label": "نقل و انتقالات",
+                "amount_mr": 0,
+                "reason": "نقل و انتقالات",
+                "evidence": "sheet14 R27C27"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "total_col": 29,
+    "book_value_current_row": 29,
+    "book_value_prior_row": 30,
+    "official": {
+      "cost_closing_current": {
+        "land": 15322953,
+        "buildings": 58617760,
+        "pipeline": 888748575,
+        "telecom": 0,
+        "gas_processing": 412846,
+        "workshop": 0,
+        "control": 13976663,
+        "compressor": 58780200,
+        "utilities": 0,
+        "telecom_equip": 927916,
+        "vehicles": 6553700,
+        "safety": 7000707
+      },
+      "cost_closing_prior": {
+        "land": 15318290,
+        "buildings": 55328309,
+        "pipeline": 721694891,
+        "telecom": 0,
+        "gas_processing": 412846,
+        "workshop": 0,
+        "control": 13390978,
+        "compressor": 42890433,
+        "utilities": 0,
+        "telecom_equip": 616266,
+        "vehicles": 5592484,
+        "safety": 4614566
+      },
+      "dep_closing_current": {
+        "land": 0,
+        "buildings": 13340395,
+        "pipeline": 470773417,
+        "telecom": 0,
+        "gas_processing": 402628,
+        "workshop": 0,
+        "control": 8071930,
+        "compressor": 12496326,
+        "utilities": 0,
+        "telecom_equip": 347900,
+        "vehicles": 4796779,
+        "safety": 3344231
+      },
+      "dep_closing_prior": {
+        "land": 0,
+        "buildings": 9646223,
+        "pipeline": 410181748,
+        "telecom": 0,
+        "gas_processing": 397969,
+        "workshop": 0,
+        "control": 6594118,
+        "compressor": 8911910,
+        "utilities": 0,
+        "telecom_equip": 286916,
+        "vehicles": 4011432,
+        "safety": 2079900
+      },
+      "book_current": {
+        "land": 15322953,
+        "buildings": 45277365,
+        "pipeline": 417975158,
+        "telecom": 0,
+        "gas_processing": 10218,
+        "workshop": 0,
+        "control": 5904733,
+        "compressor": 46283874,
+        "utilities": 0,
+        "telecom_equip": 580016,
+        "vehicles": 1756921,
+        "safety": 3656476
+      },
+      "book_prior": {
+        "land": 15318290,
+        "buildings": 45682086,
+        "pipeline": 311513143,
+        "telecom": 0,
+        "gas_processing": 14877,
+        "workshop": 0,
+        "control": 6796860,
+        "compressor": 33978523,
+        "utilities": 0,
+        "telecom_equip": 329350,
+        "vehicles": 1581052,
+        "safety": 2534666
+      },
+      "total_cost_current": 1050341320,
+      "total_cost_prior": 859859063,
+      "total_dep_current": 513573606,
+      "total_dep_prior": 442110216,
+      "total_book_current": 536767714,
+      "total_book_prior": 417748847
+    }
+  },
+  "intangible": {
+    "sheet": "19",
+    "note": "11",
+    "columns": [
+      {
+        "key": "concession",
+        "label": "حق امتیاز خدمات عمومی",
+        "col": 6,
+        "cost": {
+          "prior": {
+            "opening": 162625,
+            "closing": 162629,
+            "movements": [
+              {
+                "label": "افزایش",
+                "amount_mr": 4,
+                "reason": "افزایش",
+                "evidence": "sheet19 R9C6"
+              },
+              {
+                "label": "واگذار شده",
+                "amount_mr": 0,
+                "reason": "واگذار شده",
+                "evidence": "sheet19 R10C6"
+              },
+              {
+                "label": "سایر نقل و انتقالات",
+                "amount_mr": 0,
+                "reason": "سایر نقل و انتقالات",
+                "evidence": "sheet19 R11C6"
+              }
+            ]
+          },
+          "current": {
+            "opening": 162629,
+            "closing": 170009,
+            "movements": [
+              {
+                "label": "افزایش",
+                "amount_mr": 7380,
+                "reason": "افزایش",
+                "evidence": "sheet19 R13C6"
+              },
+              {
+                "label": "دریافتی از ملی گاز",
+                "amount_mr": 0,
+                "reason": "دریافتی از ملی گاز",
+                "evidence": "sheet19 R14C6"
+              }
+            ]
+          }
+        },
+        "dep": {
+          "prior": {
+            "opening": 0,
+            "closing": 0,
+            "movements": [
+              {
+                "label": "استهلاک",
+                "amount_mr": 0,
+                "reason": "استهلاک",
+                "evidence": "sheet19 R18C6"
+              }
+            ]
+          },
+          "current": {
+            "opening": 0,
+            "closing": 0,
+            "movements": [
+              {
+                "label": "استهلاک",
+                "amount_mr": 0,
+                "reason": "استهلاک",
+                "evidence": "sheet19 R20C6"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "key": "software",
+        "label": "نرم‌افزار رایانه‌ای",
+        "col": 8,
+        "cost": {
+          "prior": {
+            "opening": 304085,
+            "closing": 327971,
+            "movements": [
+              {
+                "label": "افزایش",
+                "amount_mr": 23886,
+                "reason": "افزایش",
+                "evidence": "sheet19 R9C8"
+              },
+              {
+                "label": "واگذار شده",
+                "amount_mr": 0,
+                "reason": "واگذار شده",
+                "evidence": "sheet19 R10C8"
+              },
+              {
+                "label": "سایر نقل و انتقالات",
+                "amount_mr": 0,
+                "reason": "سایر نقل و انتقالات",
+                "evidence": "sheet19 R11C8"
+              }
+            ]
+          },
+          "current": {
+            "opening": 327971,
+            "closing": 372803,
+            "movements": [
+              {
+                "label": "افزایش",
+                "amount_mr": 44832,
+                "reason": "افزایش",
+                "evidence": "sheet19 R13C8"
+              },
+              {
+                "label": "دریافتی از ملی گاز",
+                "amount_mr": 0,
+                "reason": "دریافتی از ملی گاز",
+                "evidence": "sheet19 R14C8"
+              }
+            ]
+          }
+        },
+        "dep": {
+          "prior": {
+            "opening": 252434,
+            "closing": 274363,
+            "movements": [
+              {
+                "label": "استهلاک",
+                "amount_mr": 21929,
+                "reason": "استهلاک",
+                "evidence": "sheet19 R18C8"
+              }
+            ]
+          },
+          "current": {
+            "opening": 274363,
+            "closing": 300618,
+            "movements": [
+              {
+                "label": "استهلاک",
+                "amount_mr": 26255,
+                "reason": "استهلاک",
+                "evidence": "sheet19 R20C8"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "total_col": 10,
+    "book_value_current_row": 22,
+    "book_value_prior_row": 23,
+    "official": {
+      "book_current": {
+        "concession": 170009,
+        "software": 72185
+      },
+      "book_prior": {
+        "concession": 162629,
+        "software": 53608
+      },
+      "total_cost_current": 542812,
+      "total_cost_prior": 490600,
+      "total_dep_current": 300618,
+      "total_dep_prior": 274363,
+      "total_book_current": 242194,
+      "total_book_prior": 216237
+    }
+  }
+}
