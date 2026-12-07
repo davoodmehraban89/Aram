@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from aram_backend.domain.controls import (
@@ -20,7 +21,7 @@ from aram_backend.domain.controls import (
     MappingTarget,
     run_controls,
 )
-from aram_backend.models import FiscalYear, FiscalYearStatus
+from aram_backend.models import FinancialStatement, FiscalYear, FiscalYearStatus
 from aram_backend.services.audit import append_entry
 from aram_backend.services.control_context import build_control_context, load_mappings, load_rows
 from aram_backend.services.manual_input import ManualInputError, assert_no_fixture_inputs
@@ -28,6 +29,10 @@ from aram_backend.services.manual_input import ManualInputError, assert_no_fixtu
 
 class ApprovalError(ValueError):
     """Raised when approval is attempted on an invalid state."""
+
+
+class AuditedApprovalRefusal(ApprovalError):
+    """Refusal already audited; caller must commit only this explicit outcome."""
 
 
 @dataclass(frozen=True)
@@ -65,10 +70,22 @@ def approve_year(session: Session, year_id: int, *, actor: str = "") -> Approval
             action="approve",
             actor=actor,
             year_id=year_id,
-            payload={"approved": False, "reason": "official_workbook_fixture_present"},
+            retain_payload=True,
+            payload={
+                "approved": False,
+                "reason": "official_workbook_fixture_present",
+                "statement_versions": [
+                    {"id": statement.id, "version": statement.version}
+                    for statement in session.scalars(
+                        select(FinancialStatement)
+                        .where(FinancialStatement.year_id == year_id)
+                        .order_by(FinancialStatement.id)
+                    )
+                ],
+            },
         )
         session.flush()
-        raise ApprovalError(str(exc)) from exc
+        raise AuditedApprovalRefusal(str(exc)) from exc
 
     rows = load_rows(session, year_id)
     mappings = load_mappings(session, year_id)

@@ -14,6 +14,8 @@
 | 4 · robustness and recovery | SQLite/PostgreSQL CI and synthetic second company available | End-to-end recovery, role/company isolation and measured scale. |
 | 5 · installation and acceptance | PyInstaller recipe and Linux PDF visual sample available | Reproducible candidate artifact, clean Windows acceptance and final integration evidence. |
 
+**PH1-01 in progress:** authenticated HTTP fixture refusal reproduced: HTTP422 and Draft unchanged, but zero durable approval audit entries after fresh-session reload. Focused fix retains hash-bound refusal reason and statement versions and commits only an explicitly audited refusal. [Work order](docs/work-orders/PH1-01_DURABLE_REFUSAL.md); independent T1/actual-head CI pending.
+
 **Resume:** fetch the actual default branch and open PR list. Start Phase 1 at the first unmet outcome above unless the live PR/CI evidence shows that it has advanced. Record the next executable action in the active PR or append-only log. The six C-01 rows and tax evidence gap remain period-specific.
 
 ## Prior corrective booklet (A01–A05)

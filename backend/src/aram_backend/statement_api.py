@@ -36,7 +36,7 @@ from aram_backend.services.analysis_view import (
     OwnerGatedInputs,
     build_analysis_views,
 )
-from aram_backend.services.approval import ApprovalError, approve_year
+from aram_backend.services.approval import ApprovalError, AuditedApprovalRefusal, approve_year
 from aram_backend.services.control_context import build_control_context, load_mappings, load_rows
 from aram_backend.services.ledger_import import import_ledger_balances
 from aram_backend.services.mapping_io import (
@@ -634,6 +634,10 @@ def approve(
     _year_or_404(session, year_id)
     try:
         result = approve_year(session, year_id, actor=user.username)
+    except AuditedApprovalRefusal as exc:
+        # Only the explicit audited refusal is committed, never arbitrary errors.
+        session.commit()
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     except ApprovalError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     if not result.approved:

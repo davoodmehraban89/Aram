@@ -161,6 +161,7 @@ class AuditEntry(Base):
     )
     actor: Mapped[str] = mapped_column(String(128), default="")
     action: Mapped[str] = mapped_column(String(64))
+    payload_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     payload_hash: Mapped[str] = mapped_column(String(64))
     previous_hash: Mapped[str] = mapped_column(String(64))
     chain_hash: Mapped[str] = mapped_column(String(64))

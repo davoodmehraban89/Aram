@@ -40,6 +40,7 @@ def append_entry(
     actor: str = "",
     year_id: int | None = None,
     payload: dict[str, object] | None = None,
+    retain_payload: bool = False,
 ) -> AuditEntry:
     """Append a new audit entry, chaining from the current head."""
     payload = payload or {}
@@ -51,6 +52,7 @@ def append_entry(
         actor=actor,
         action=action,
         payload_hash=payload_hash,
+        payload_json=payload if retain_payload else None,
         previous_hash=previous_hash,
         chain_hash=_chain_hash(previous_hash, payload_hash),
     )
@@ -64,6 +66,10 @@ def verify_chain(session: Session) -> bool:
     previous_hash = GENESIS_HASH
     entries = session.scalars(select(AuditEntry).order_by(AuditEntry.id.asc())).all()
     for entry in entries:
+        if entry.payload_json is not None and entry.payload_hash != _payload_hash(
+            entry.action, entry.actor, entry.year_id, entry.payload_json
+        ):
+            return False
         if entry.previous_hash != previous_hash:
             return False
         if entry.chain_hash != _chain_hash(previous_hash, entry.payload_hash):
