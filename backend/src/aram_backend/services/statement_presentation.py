@@ -1,0 +1,168 @@
+"""Read-only shared current/prior persisted-statement presentation.
+
+A persisted build is not automatically an authorised restatement or an
+as-reported ledger: adjustments may have been applied at build time. Keep that
+basis explicit. No source, import, restatement or opening value is invented.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from decimal import Decimal
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from aram_backend.domain.money import round_half_up
+from aram_backend.models import FinancialStatement, FiscalYear, StatementLine, StatementType
+from aram_backend.services.statement_build import ALL_STATEMENTS, STATEMENT_LABELS_FA
+
+
+def latest_statement(session: Session, year_id: int, code: str) -> FinancialStatement | None:
+    return session.scalar(
+        select(FinancialStatement)
+        .where(
+            FinancialStatement.year_id == year_id,
+            FinancialStatement.statement_type == StatementType(code),
+        )
+        .order_by(FinancialStatement.version.desc())
+        .limit(1)
+    )
+
+
+def ordered_lines(session: Session, statement_id: int) -> list[StatementLine]:
+    return list(
+        session.scalars(
+            select(StatementLine)
+            .where(StatementLine.statement_id == statement_id)
+            .order_by(StatementLine.line_order)
+        )
+    )
+
+
+def _key(line: StatementLine) -> tuple[str, str] | None:
+    note = line.target_note
+    if note is None:
+        return None
+    return (note.note_number, str((note.configuration_json or {}).get("section", "")))
+
+
+def _period(
+    year: int, line: StatementLine | None, status: str, year_id: int | None
+) -> dict[str, Any]:
+    value = line.mapped_total if line is not None else None
+    return {
+        "year": year,
+        "year_id": year_id,
+        "basis": "persisted_statement",
+        "unit": "rial",
+        "status": status,
+        "value_rial": str(value) if value is not None else None,
+        "value_million": int(round_half_up(value / Decimal(1_000_000), 0))
+        if value is not None
+        else None,
+        "provenance": {
+            "statement_id": line.statement_id,
+            "statement_version": line.statement.version,
+            "line_id": line.id,
+            "target_note_id": line.target_note_id,
+            "note_number": line.target_note.note_number if line.target_note else None,
+        }
+        if line is not None
+        else None,
+    }
+
+
+def collect_statement_presentation(session: Session, year_id: int) -> list[dict[str, Any]]:
+    year = session.get(FiscalYear, year_id)
+    if year is None:
+        raise ValueError(f"fiscal year {year_id} does not exist")
+    prior = session.scalar(
+        select(FiscalYear).where(
+            FiscalYear.company_id == year.company_id, FiscalYear.year == year.year - 1
+        )
+    )
+    payload = []
+    for code in ALL_STATEMENTS:
+        current = latest_statement(session, year_id, code)
+        if current is None:
+            continue
+        previous = latest_statement(session, prior.id, code) if prior is not None else None
+        current_lines = ordered_lines(session, current.id)
+        prior_lines = ordered_lines(session, previous.id) if previous is not None else []
+        by_key: dict[tuple[str, str], list[StatementLine]] = defaultdict(list)
+        current_keys: dict[tuple[str, str], int] = defaultdict(int)
+        for line in prior_lines:
+            key = _key(line)
+            if key is not None:
+                by_key[key].append(line)
+        for line in current_lines:
+            key = _key(line)
+            if key is not None:
+                current_keys[key] += 1
+        paired: set[int] = set()
+        rows = []
+        for line in current_lines:
+            key = _key(line)
+            matches = by_key.get(key, []) if key is not None else []
+            match = None
+            if prior is None:
+                status = "missing_year"
+            elif previous is None:
+                status = "missing_statement"
+            elif key is None:
+                status = "missing_identity"
+            elif len(matches) > 1 or current_keys[key] > 1:
+                status = "ambiguous_identity"
+            elif not matches:
+                status = "missing_note"
+            else:
+                match = matches[0]
+                paired.add(match.id)
+                status = "available" if match.mapped_total is not None else "missing_value"
+            periods = {
+                "current": _period(
+                    year.year,
+                    line,
+                    "available" if line.mapped_total is not None else "missing_value",
+                    year.id,
+                ),
+                "comparative": _period(year.year - 1, match, status, prior.id if prior else None),
+            }
+            rows.append(
+                {
+                    "id": line.id,
+                    "line_order": line.line_order,
+                    "label": line.line_label,
+                    "mapped_total": periods["current"]["value_rial"],
+                    "mapped_total_rial": periods["current"]["value_rial"],
+                    "mapped_total_million": periods["current"]["value_million"],
+                    "target_note_id": line.target_note_id,
+                    "periods": periods,
+                }
+            )
+        payload.append(
+            {
+                "id": current.id,
+                "type": code,
+                "label_fa": STATEMENT_LABELS_FA.get(code, code),
+                "version": current.version,
+                "lines": rows,
+                "unmatched_comparative_lines": [
+                    {
+                        "label": line.line_label,
+                        "line_order": line.line_order,
+                        "comparative": _period(
+                            year.year - 1,
+                            line,
+                            "available" if line.mapped_total is not None else "missing_value",
+                            prior.id if prior else None,
+                        ),
+                    }
+                    for line in prior_lines
+                    if line.id not in paired
+                ],
+            }
+        )
+    return payload

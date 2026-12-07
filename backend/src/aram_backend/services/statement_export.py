@@ -13,31 +13,19 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, datetime
-from decimal import Decimal
 from io import BytesIO
 from typing import Any, cast
 
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font
 from openpyxl.utils import get_column_letter
-from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from aram_backend.domain.money import round_half_up
-from aram_backend.models import (
-    FinancialStatement,
-    FiscalYear,
-    StatementLine,
-    StatementType,
-)
+from aram_backend.models import FiscalYear
 from aram_backend.services.note_engine import evaluate_year_notes
-from aram_backend.services.statement_build import (
-    ALL_STATEMENTS,
-    STATEMENT_LABELS_FA,
-    drill_down,
-)
+from aram_backend.services.statement_build import drill_down
+from aram_backend.services.statement_presentation import collect_statement_presentation
 
-_MILLION = Decimal(1_000_000)
 _RTL = Alignment(horizontal="right", readingOrder=2)
 # Bundled offline print font (SIL OFL 1.1, shipped in assets/fonts); named on every
 # print sheet so a Word/Excel reader can use it without any network download.
@@ -48,69 +36,16 @@ class StatementExportError(ValueError):
     """Raised when statements cannot be exported safely."""
 
 
-def _latest_statement(
-    session: Session, year_id: int, stype: StatementType
-) -> FinancialStatement | None:
-    version = session.scalar(
-        select(func.max(FinancialStatement.version)).where(
-            FinancialStatement.year_id == year_id,
-            FinancialStatement.statement_type == stype,
-        )
-    )
-    if version is None:
-        return None
-    return session.scalar(
-        select(FinancialStatement).where(
-            FinancialStatement.year_id == year_id,
-            FinancialStatement.statement_type == stype,
-            FinancialStatement.version == version,
-        )
-    )
-
-
-def _ordered_lines(session: Session, statement_id: int) -> list[StatementLine]:
-    return list(
-        session.scalars(
-            select(StatementLine)
-            .where(StatementLine.statement_id == statement_id)
-            .order_by(StatementLine.line_order)
-        ).all()
-    )
-
-
-def _million(rial: Decimal | None) -> int | None:
-    if rial is None:
-        return None
-    return int(round_half_up(rial / _MILLION, 0))
-
-
 def collect_export(session: Session, year_id: int) -> dict[str, Any]:
-    """Assemble the full export payload (statements + notes + lineage)."""
+    """Shared persisted-period statements, evaluated notes and current lineage."""
     year = session.get(FiscalYear, year_id)
     if year is None:
         raise StatementExportError(f"fiscal year {year_id} does not exist")
-
-    statements: list[dict[str, Any]] = []
+    statements = collect_statement_presentation(session, year_id)
     lineage: list[dict[str, Any]] = []
-    for code in ALL_STATEMENTS:
-        statement = _latest_statement(session, year_id, StatementType(code))
-        if statement is None:
-            continue
-        lines = _ordered_lines(session, statement.id)
-        line_payload = []
-        for line in lines:
-            line_payload.append(
-                {
-                    "line_order": line.line_order,
-                    "label": line.line_label,
-                    "mapped_total_rial": str(line.mapped_total)
-                    if line.mapped_total is not None
-                    else None,
-                    "mapped_total_million": _million(line.mapped_total),
-                    "target_note_id": line.target_note_id,
-                }
-            )
-            detail = drill_down(session, line.id)
+    for statement in statements:
+        for line in statement["lines"]:
+            detail = drill_down(session, line["id"])
             note = detail.get("note")
             note_number = note.get("note_number") if isinstance(note, dict) else None
             for acc in cast(list[Any], detail.get("accounts", [])):
@@ -119,8 +54,8 @@ def collect_export(session: Session, year_id: int) -> dict[str, Any]:
                 source = acc.get("source", {})
                 lineage.append(
                     {
-                        "statement": code,
-                        "line_label": line.line_label,
+                        "statement": statement["type"],
+                        "line_label": line["label"],
                         "note_number": note_number,
                         "account_full_code": acc.get("account_full_code"),
                         "account_name": acc.get("account_name"),
@@ -131,16 +66,6 @@ def collect_export(session: Session, year_id: int) -> dict[str, Any]:
                         "source_row": source.get("row"),
                     }
                 )
-        statements.append(
-            {
-                "type": code,
-                "label_fa": STATEMENT_LABELS_FA.get(code, code),
-                "version": statement.version,
-                "lines": line_payload,
-            }
-        )
-
-    notes = evaluate_year_notes(session, year_id)
     return {
         "year": year.year,
         "year_id": year_id,
@@ -148,7 +73,7 @@ def collect_export(session: Session, year_id: int) -> dict[str, Any]:
         "status": year.status.value,
         "generated_at": datetime.now(UTC).isoformat(),
         "statements": statements,
-        "notes": notes,
+        "notes": evaluate_year_notes(session, year_id),
         "lineage": lineage,
     }
 

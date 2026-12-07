@@ -4,13 +4,13 @@
 
 ## Current corrective work
 
-Verified integration baseline for this update: `4721ec3e6c3346821f4370f2e68dc10c06874972` (PR #170); fetch remote before new work. [Acceptance ledger and A03 trace](docs/analysis/A03_PIPELINE_TRACE.md).
+Verified integration baseline before A03a: `b90207f3882ffe2bf8bd0ab3751b4290734f0e21` (PR #171); fetch remote before new work. [Acceptance ledger and A03 trace](docs/analysis/A03_PIPELINE_TRACE.md).
 
 | Task | Evidence / current state | Remaining work | Integration |
 |---|---|---|---|
 | A01 exact rials | BigInt display; 129 frontend tests; fresh-checkout T1 and CI | No open A01 code item | MERGED #167 → `2fc5c53` |
 | A02 download lifecycle | 138 tests; actual transport success/500/retry/401/network; T1 and CI | No open A02 code item | MERGED #168 → `5e2ec27` |
-| A03 comparative pipeline | [Trace/work order](docs/analysis/A03_PIPELINE_TRACE.md); 46 helper/export/render tests pass | Shared operational contract, API/UI/all exports; not implemented | OPEN; trace only |
+| A03 comparative pipeline | [A03a work order](docs/work-orders/A03A_PERSISTED_PERIODS.md): shared persisted-period API/JSON contract locally verified; backend 869 PASS/1 skip | UI/Excel/print consumers; documented restatement/opening input wiring; official comparative validation | PARTIAL; A03a awaiting T1/CI |
 | A04 source extraction | [86-cell reprobe](docs/analysis/COUNTERPARTY_REPROBE_1404.md), corrected residual coordinates; backend 860 PASS/1 skip | Independent account-selection/netting/rounding basis; no layout published | Audit MERGED #170 → `4721ec3`; extraction OPEN |
 | A05 financial evidence | [Six-row decision package](docs/analysis/A05_DECISION_PACKAGE.md); source/refusal/audit reproduced | Authorised source correction/decision and tax-year/type/unit bridge | Technical package MERGED #169 → `26e9e8b`; financial resolution BLOCKED |
 
