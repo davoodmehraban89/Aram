@@ -15,6 +15,8 @@ export default function StatementView({ yearId, refreshKey }: Props) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [unmapped, setUnmapped] = useState<string[]>([])
+  const [downloading, setDownloading] = useState<Parameters<typeof api.downloadStatements>[1] | null>(null)
+  const [downloadError, setDownloadError] = useState<string | null>(null)
   const [drill, setDrill] = useState<DrillDownResult | null>(null)
 
   const load = useCallback(async () => {
@@ -44,6 +46,18 @@ export default function StatementView({ yearId, refreshKey }: Props) {
     }
   }
 
+  async function download(format: Parameters<typeof api.downloadStatements>[1]) {
+    setDownloading(format)
+    setDownloadError(null)
+    try {
+      await api.downloadStatements(yearId, format)
+    } catch (err) {
+      setDownloadError(`دریافت خروجی ناموفق بود: ${err instanceof ApiError ? err.message : String(err)}`)
+    } finally {
+      setDownloading(null)
+    }
+  }
+
   async function openDrill(lineId: number) {
     setError(null)
     try {
@@ -59,22 +73,22 @@ export default function StatementView({ yearId, refreshKey }: Props) {
     <section className="card">
       <h2>صورت‌های مالی</h2>
       <div className="row">
-        <button type="button" onClick={build} disabled={busy}>
+        <button type="button" onClick={build} disabled={busy || downloading !== null}>
           {busy ? 'در حال ساخت…' : 'ساخت صورت‌های مالی'}
         </button>
-        <button type="button" onClick={() => void api.downloadStatements(yearId, 'xlsx')} disabled={busy}>
+        <button type="button" onClick={() => void download('xlsx')} disabled={busy || downloading !== null}>
           خروجی اکسل
         </button>
-        <button type="button" onClick={() => void api.downloadStatements(yearId, 'json')} disabled={busy}>
+        <button type="button" onClick={() => void download('json')} disabled={busy || downloading !== null}>
           خروجی JSON
         </button>
-        <button type="button" onClick={() => void api.downloadStatements(yearId, 'docx')} disabled={busy}>
+        <button type="button" onClick={() => void download('docx')} disabled={busy || downloading !== null}>
           خروجی Word
         </button>
-        <button type="button" onClick={() => void api.downloadStatements(yearId, 'xlsx-print')} disabled={busy}>
+        <button type="button" onClick={() => void download('xlsx-print')} disabled={busy || downloading !== null}>
           خروجی چاپی اکسل
         </button>
-        <button type="button" onClick={() => void api.downloadStatements(yearId, 'pdf')} disabled={busy}>
+        <button type="button" onClick={() => void download('pdf')} disabled={busy || downloading !== null}>
           خروجی PDF
         </button>
         <div className="tabs">
@@ -91,6 +105,8 @@ export default function StatementView({ yearId, refreshKey }: Props) {
         </div>
       </div>
 
+      {downloading && <p role="status">در حال دریافت خروجی…</p>}
+      {downloadError && <p className="error" role="alert">{downloadError}</p>}
       {unmapped.length > 0 && (
         <p className="error">حساب‌های نگاشت‌نشده: {unmapped.join('، ')}</p>
       )}
