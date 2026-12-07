@@ -128,3 +128,33 @@ def test_audit_write_failure_does_not_change_state(api_client, monkeypatch):
         assert fresh.get(FiscalYear, year_id).status == FiscalYearStatus.DRAFT
         assert fresh.scalar(select(AuditEntry).where(AuditEntry.action == "approve")) is None
         assert verify_chain(fresh)
+
+
+def test_audit_migration_preserves_historical_chain(tmp_path):
+    from alembic import command
+    from sqlalchemy import inspect
+
+    from aram_backend.database import build_engine
+    from aram_backend.services.audit import GENESIS_HASH, _chain_hash, _payload_hash
+    from aram_backend.services.schema import alembic_config
+
+    engine = build_engine(f"sqlite:///{tmp_path / 'migration.db'}")
+    cfg = alembic_config(str(engine.url))
+    command.upgrade(cfg, "20261205_12")
+    digest = _payload_hash("legacy", "", None, {})
+    with engine.begin() as connection:
+        connection.exec_driver_sql(
+            "INSERT INTO audit_entries (action,actor,payload_hash,previous_hash,chain_hash,created_at) VALUES (?,?,?,?,?,CURRENT_TIMESTAMP)",
+            ("legacy", "", digest, GENESIS_HASH, _chain_hash(GENESIS_HASH, digest)),
+        )
+    command.upgrade(cfg, "head")
+    with Session(engine) as db:
+        entry = db.scalar(select(AuditEntry))
+        assert entry.payload_json is None and entry.payload_hash == digest
+        assert verify_chain(db)
+    command.downgrade(cfg, "20261205_12")
+    assert "payload_json" not in {c["name"] for c in inspect(engine).get_columns("audit_entries")}
+    command.upgrade(cfg, "head")
+    with Session(engine) as db:
+        assert verify_chain(db)
+    engine.dispose()
