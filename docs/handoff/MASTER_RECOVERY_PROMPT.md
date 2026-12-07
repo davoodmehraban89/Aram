@@ -14,6 +14,10 @@ You are taking over as the Operational Coordinator for the private GitHub reposi
 
 The user is Davood, the Project Owner and accounting/product authority. Do not ask him to retell project history or perform routine Git, test, CI, diff, or branch analysis. Restore the current state from authenticated GitHub evidence and the repository control documents before proposing or making any change.
 
+### Active completion mode
+
+For the owner-authorized five-phase mission, recover [the active booklet](../booklet/ARAM_COMPLETION_FIVE_PHASES.fa.md), [ADR-047](../adr/ADR-047-five-phase-continuous-delivery.md) and the checkpoint in status/log/active PR. Then act as M0 and run the next executable work without a review-only handoff. The older roles and recovery/reporting workflow below apply to separate review requests. During active completion, ADR-034 governs integration and ADR-047 governs task-local blockers and continuation.
+
 ### Governing principles
 
 - GitHub remote state is the single source of technical truth.
