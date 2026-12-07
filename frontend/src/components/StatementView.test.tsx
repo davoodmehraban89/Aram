@@ -61,6 +61,21 @@ describe('StatementView', () => {
     expect(await screen.findByText('دارایی‌های جاری')).toBeInTheDocument()
   })
 
+  it.each([
+    ['9007199254740993', '۹٬۰۰۷٬۱۹۹٬۲۵۴٬۷۴۰٬۹۹۳'],
+    ['-9007199254740993', '\u200e−۹٬۰۰۷٬۱۹۹٬۲۵۴٬۷۴۰٬۹۹۳'],
+    ['0', '۰'],
+    [null, '—'],
+  ])('renders the exact API amount %s in the statement row', async (amount, expected) => {
+    vi.mocked(api.listStatements).mockResolvedValue({
+      statements: [{ ...bs, lines: [{ ...bs.lines[0], mapped_total: amount }] }],
+      section_labels_fa: {},
+    })
+    render(<StatementView yearId={1} refreshKey={0} />)
+    const row = (await screen.findByText('دارایی‌های جاری')).closest('tr')!
+    expect(row.cells[2].textContent).toBe(expected)
+  })
+
   it('switches to the income statement tab', async () => {
     render(<StatementView yearId={1} refreshKey={0} />)
     await screen.findByText('دارایی‌های جاری')
