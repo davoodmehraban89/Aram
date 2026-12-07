@@ -273,3 +273,10 @@ Entries before 2026-12-04 (Phase 1B through booklet-2 C0) are in [`PROJECT_LOG_p
 - Red/green evidence: added unit and actual statement-row regressions failed before the fix (10 failed, 23 passed across the two suites); after the fix all 129 frontend tests pass. Sample `9007199254740993` and its negative retain the final 3, including in the rendered statement row. Formatter branch coverage 100%.
 - Local gates: lint, typecheck, test:coverage (statements 96.37%, branches 86.99%, functions 95.33%, lines 97.39%), build, production npm audit (0 vulnerabilities) PASS. T1 fresh-checkout and actual-head CI required before integration.
 - Corrected stale current-status #154/Q10g-pending claims with live #166 merge/CI evidence; prior log entries retained as history. No source, financial value, matrix, dependency or release change. Q10g historical pending wording above is superseded by PR #166 MERGED at `cd8a329`.
+
+## 2026-12-03 — A02: observable export lifecycle
+
+- Base `2fc5c53784b432dc492c93e69aa2e726681a0246` verified after A01 PR #167 merge; A01 T1 fresh checkout and quality/real-backend Playwright/Hygiene CI PASS. Work order: `docs/work-orders/A02_DOWNLOAD_FAILURES.md`.
+- F1 adds a shared awaited/caught download handler for all five statement formats, accessible pending/error feedback, disables competing export/build requests until finally cleanup, and permits retry. Existing authenticated transport and 401 session clearing are unchanged.
+- Nine new user-interaction tests keep the real API transport: all five successful formats with auth headers/object URL cleanup, deferred request locking, HTTP 500 + successful retry, HTTP 401 clears/notifies session, network rejection caught. Existing formatter/statement regressions remain intact.
+- Local gates PASS: 138 tests, coverage statements 96.44%, branches 87.87%, functions 95.36%, lines 97.44%; lint, typecheck, build, production audit (0 vulnerabilities), diff check. T1 fresh checkout and actual-head CI still required before merge. No backend/source/financial value/dependency change.
