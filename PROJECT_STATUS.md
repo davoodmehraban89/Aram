@@ -2,6 +2,10 @@
 
 > Canonical status entry point. Update this file in every meaningful pull request. Always fetch the live accepted-branch head before acting; a committed snapshot is not a substitute for GitHub remote evidence.
 
+## Current local investigation
+
+- Q10g (verified locally; awaiting PR/CI): tax note 20-2 has a reproducible [209-cell witness](docs/analysis/TAX_GRID_20_2.md). Two closing totals reconcile; assessment-year allocation remains unestablished. Account `388519` movements under note `13` correct the earlier account-wide absence claim. No financial values, runtime behavior or matrix scores changed. Working base: `da4e2c2`.
+
 ## Repository baseline
 
 - Repository: [davoodmehraban89/Aram](https://github.com/davoodmehraban89/Aram)
