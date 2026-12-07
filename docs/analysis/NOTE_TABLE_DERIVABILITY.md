@@ -102,55 +102,47 @@ correctly, under note `12-1` the ledger carries:
 - all **23** codes printed on sheet `25` (18-1-2, gas/pipeline companies),
 - all **20** codes printed on sheet `26` (18-1-3, "other companies").
 
-### But a naive sum does not reproduce the printed figure
+### Independent A04 reprobe supersedes the historical residual claims
 
-Summing `statement_balance` × −1 per T2 code under note `12-1` gives:
+The reproducible [86-cell report](COUNTERPARTY_REPROBE_1404.md) explicitly queries
+source note `12-1`, year, T2_CODE (N), statement balance (Z) grouped by AccountId
+(J). Current is target G; comparative is I. Missing source is **None**, not zero.
+All candidates round once per cell, half-up to MR; no global residual allocation.
 
-| Table | Cells exact | Printed total | Ledger total |
-|---|---|---|---|
-| 18-1-2 (sheet 25) | 29 / 46 | 3,236,728 | 3,442,947 |
-| 18-1-3 (sheet 26) | 32 / 40 | 4,799,247 | 4,638,200 |
+| Candidate (analytical, NOT an approved pack rule) | Sheet 25 | Sheet 26 |
+|---|---:|---:|
+| A: negate sum of all account totals | 29/46 | 32/40 |
+| B: negate minimum account total | 38/46 | 35/40 |
+| C: negate sum of negative account totals | 42/46 | 37/40 |
 
-### Why — one T2 code can hold several AccountIds that net to zero
+The old text did not define its account-selection/rounding algorithm precisely
+and attributed the three remaining sheet-26 cells to codes …158414, …158402,
+…158695. **Those coordinates are not independently reproduced and that residual
+claim is withdrawn.** Under the fully specified candidate C, the remaining cells
+are instead:
 
-The ledger's `AccountId` column (10) is a *sub-ledger* within a T2 code. A code
-like `22300000158414` carries both the real payable **and** a mirrored account
-that cancels it:
+| Cell | Year | T2_CODE | Official MR | Candidate C MR | Evidence |
+|---|---:|---|---:|---:|---|
+| 26!I17 | 1403 | 22300000158431 | 1062 | 1063 | account 158360 raw −1,062,918,728 rial |
+| 26!G24 | 1404 | 22300000158696 | 33 | 32 | account 158360 raw −32,372,665 rial |
+| 26!I22 | 1403 | 22300000158698 | 0 | MISSING | no matching source under this query |
 
-```
-1403  acct=158360  sb=  4,583,842,595   (the exposure)
-1403  acct=158414  sb= -4,583,842,595   (its mirror)
-```
+A zero-filled missing group would incorrectly score 38/40 instead of 37/40.
+For sheet 25, candidate C's 42/46 is also not a safe publication rule: at G10 it
+counts both the main negative exposure and the negative half of an offsetting
+pair (−48,075,000,000 / +48,075,000,000), yielding 526,161 instead of 478,086.
+The other three differences are G23 (969 vs 970), G24 (343 vs 344) and I30
+(298 vs 296). No per-cell rounding override is justified merely by parity.
 
-Summing every AccountId of the code therefore yields 0 where the workbook prints
-a real balance. Choosing, per code, the AccountId whose net is the actual
-exposure (the negative one under note 12-1) reproduces **37 / 40** cells of
-18-1-3 — but that choice is a *rule the ledger does not state*: nothing in the
-26 columns marks one AccountId as "the real exposure" and the other as "the
-mirror". Deriving it from the sign would be guessing presentation with data, which
-§8 rule 11 forbids.
+### Decision
 
-### Remaining three cells (of 18-1-3)
-
-| Code | 1404 printed | 1404 ledger | 1403 printed | 1403 ledger |
-|---|---|---|---|---|
-| `…158414` | 166 | 166 | 0 | −5,274 |
-| `…158402` | 0 | −158,174 | 136,411 | 136,411 |
-| `…158695` | 0 | −1,137 | 344 | 344 |
-
-Each code shows the real balance in exactly one year and a small negative noise
-residue in the other, where the workbook prints zero. Even with the
-"negative AccountId" rule these three stay wrong in one year.
-
-### Decision recorded
-
-The engine gained a general capability — `group_by: detail1…detail4` plus an
-explicit `code` key on a leaf — so a per-counterparty note *can* be laid out as
-pack data once the owner supplies the sub-ledger selection rule. **No layout was
-published for sheets 25/26**, because the numbers it would print (3,442,947 and
-4,638,200) are not the printed figures and pretending otherwise would be
-manufacturing agreement with the workbook. The gap is an owner input: which
-AccountId is the real exposure.
+The dimension is present; broad source-absence claims remain rejected. The engine
+can group by detail code, but **no layout is published for sheets 25/26** without
+a documented account-selection/netting basis and missing/rounding/subtotal
+policy. The generated report exposes raw account totals for each cell; its
+hypotheses are not engine output and do not increment derived-cell counters.
+Baseline matrix independently reproduced in a separate checkout: 1009/3485
+(الف), 1032/5357 (ب), tested current statement cells 28/28; no denominator change.
 
 ## Note 6 (sheet 12) — «تسهیم هزینه‌ها» is a straight ledger read
 
