@@ -17,9 +17,23 @@ describe('formatRial', () => {
     expect(out).not.toContain('1234567')
   })
 
-  it('passes through non-numeric strings', () => {
-    expect(formatRial('abc')).toBe('abc')
+  it.each([
+    ['9007199254740993', '۹٬۰۰۷٬۱۹۹٬۲۵۴٬۷۴۰٬۹۹۳'],
+    ['-9007199254740993', '\u200e−۹٬۰۰۷٬۱۹۹٬۲۵۴٬۷۴۰٬۹۹۳'],
+    ['123456789012345678901234567890', '۱۲۳٬۴۵۶٬۷۸۹٬۰۱۲٬۳۴۵٬۶۷۸٬۹۰۱٬۲۳۴٬۵۶۷٬۸۹۰'],
+    ['0', '۰'],
+    ['-0', '۰'],
+    ['+0001234', '۱٬۲۳۴'],
+    ['1234567', '۱٬۲۳۴٬۵۶۷'],
+    ['-1234', '\u200e−۱٬۲۳۴'],
+  ])('formats %s without losing an integer digit', (input, expected) => {
+    expect(formatRial(input)).toBe(expected)
   })
+
+  it.each(['abc', 'NaN', 'Infinity', '1.5', '1e6', '0x10', ' ', '۱۲۳'])(
+    'passes unsupported integer syntax through: %s',
+    (value) => expect(formatRial(value)).toBe(value),
+  )
 })
 
 describe('faNumber', () => {
