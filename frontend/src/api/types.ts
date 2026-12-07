@@ -13,12 +13,30 @@ export interface LedgerImportResult {
   rows_for_year: number
 }
 
+export interface StatementPeriod {
+  year: number
+  year_id: number | null
+  basis: 'persisted_statement'
+  unit: 'rial'
+  status: string
+  value_rial: string | null
+  value_million: number | null
+  provenance: {
+    statement_id: number
+    statement_version: number
+    line_id: number
+    target_note_id: number | null
+    note_number: string | null
+  } | null
+}
+
 export interface StatementLine {
   id: number
   line_order: number
   label: string
   mapped_total: string | null
   target_note_id: number | null
+  periods?: { current: StatementPeriod; comparative: StatementPeriod }
 }
 
 export interface Statement {
@@ -27,6 +45,7 @@ export interface Statement {
   label_fa: string
   version: number
   lines: StatementLine[]
+  unmatched_comparative_lines?: { label: string; line_order: number; comparative: StatementPeriod }[]
 }
 
 export interface StatementsResult {
