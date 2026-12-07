@@ -21,7 +21,6 @@ from aram_backend.ingestion import SourceRegistrationError, register_source_docu
 from aram_backend.ledger_parser import LedgerParseError, SkippedRow, parse_ledger
 from aram_backend.models import (
     Company,
-    FinancialStatement,
     FiscalYear,
     LedgerBalance,
     MappingRule,
@@ -55,7 +54,6 @@ from aram_backend.services.print_render import PrintRenderError, render_pdf, ren
 from aram_backend.services.source_store import SourceStore, SourceStoreError
 from aram_backend.services.statement_build import (
     SECTION_LABELS_FA,
-    STATEMENT_LABELS_FA,
     StatementBuildError,
     build_statements,
     drill_down,
@@ -68,6 +66,7 @@ from aram_backend.services.statement_export import (
     export_statements_word_ready,
     export_statements_workbook,
 )
+from aram_backend.services.statement_presentation import collect_statement_presentation
 from aram_backend.services.users import AuthorizationError, ensure_role
 
 # R1 (booklet 2.1): every statement route requires a server-side session; reads
@@ -306,39 +305,10 @@ def build(year_id: int, session: Session = Depends(get_session)) -> dict:
 @router.get("/years/{year_id}/statements")
 def list_statements(year_id: int, session: Session = Depends(get_session)) -> dict:
     _year_or_404(session, year_id)
-    statements = session.scalars(
-        select(FinancialStatement)
-        .where(FinancialStatement.year_id == year_id)
-        .order_by(FinancialStatement.statement_type, FinancialStatement.version)
-    ).all()
-    payload = []
-    for statement in statements:
-        lines = session.scalars(
-            select(StatementLine)
-            .where(StatementLine.statement_id == statement.id)
-            .order_by(StatementLine.line_order)
-        ).all()
-        payload.append(
-            {
-                "id": statement.id,
-                "type": statement.statement_type.value,
-                "label_fa": STATEMENT_LABELS_FA.get(statement.statement_type.value, ""),
-                "version": statement.version,
-                "lines": [
-                    {
-                        "id": ln.id,
-                        "line_order": ln.line_order,
-                        "label": ln.line_label,
-                        "mapped_total": str(ln.mapped_total)
-                        if ln.mapped_total is not None
-                        else None,
-                        "target_note_id": ln.target_note_id,
-                    }
-                    for ln in lines
-                ],
-            }
-        )
-    return {"statements": payload, "section_labels_fa": SECTION_LABELS_FA}
+    return {
+        "statements": collect_statement_presentation(session, year_id),
+        "section_labels_fa": SECTION_LABELS_FA,
+    }
 
 
 _DEMO_FIXTURES = {
