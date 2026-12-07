@@ -2,6 +2,10 @@
 
 These instructions apply to every AI coding agent working in this repository, including Jules, Copilot, and Codex.
 
+## Active completion program
+
+Start or resume the [five-phase Aram completion booklet](docs/booklet/ARAM_COMPLETION_FIVE_PHASES.fa.md). [ADR-047](docs/adr/ADR-047-five-phase-continuous-delivery.md) makes it the active queue for M0 and the five existing roles. Routine technical decisions, independent review, CI, and gated integration are delegated. Continue to the next executable task after each verification and merge. On "ادامه" or "continue", recover the checkpoint and start the next executable action after verifying GitHub. Stop conditions suspend the affected candidate, not independent work. Never count missing evidence as acceptance.
+
 ## Source of truth
 
 GitHub remote state is authoritative. Before editing:
@@ -9,7 +13,7 @@ GitHub remote state is authoritative. Before editing:
 1. Fetch the remote.
 2. Read `PROJECT_STATUS.md`, `docs/ACCEPTANCE_POLICY.md`, and `docs/PROJECT_LOG.md`.
 3. Verify the requested base branch and full base SHA.
-4. If the actual SHA or repository state differs from the task, stop without changes and report the mismatch.
+4. If the actual SHA or repository state differs from the task, leave that candidate untouched, record the mismatch, and recover the work order or pick independent work.
 
 Never treat a local file, task summary, or agent report as proof that a branch, PR, CI run, artifact, tag, or release exists.
 

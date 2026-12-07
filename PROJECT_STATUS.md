@@ -2,7 +2,21 @@
 
 > Canonical status entry point. Update this file in every meaningful pull request. Always fetch the live accepted-branch head before acting; a committed snapshot is not a substitute for GitHub remote evidence.
 
-## Current corrective work
+## Active execution and continuation
+
+[Five-phase Aram completion booklet](docs/booklet/ARAM_COMPLETION_FIVE_PHASES.fa.md) · [ADR-047](docs/adr/ADR-047-five-phase-continuous-delivery.md). This section and current GitHub evidence determine the next work. Historical program tables remain below.
+
+| Phase | Checkpoint at activation | First unmet outcome |
+| --- | --- | --- |
+| 1 · baseline and atomic controls | Five-role audit at `69533c0`; A01/A02 complete | Reproduce and fix durable refusal audit, then immutable build lineage and transaction gates. |
+| 2 · complete financial engine | A03a–d merged; A04 reprobe and A05 evidence recorded | Four operational statements, controlled notes and official comparative reconciliation. |
+| 3 · user workflow and outputs | React and five exports shipped; generic RTL tables merged | Reopen existing period after restart, workflow completeness and pack-specific output parity. |
+| 4 · robustness and recovery | SQLite/PostgreSQL CI and synthetic second company available | End-to-end recovery, role/company isolation and measured scale. |
+| 5 · installation and acceptance | PyInstaller recipe and Linux PDF visual sample available | Reproducible candidate artifact, clean Windows acceptance and final integration evidence. |
+
+**Resume:** fetch the actual default branch and open PR list. Start Phase 1 at the first unmet outcome above unless the live PR/CI evidence shows that it has advanced. Record the next executable action in the active PR or append-only log. The six C-01 rows and tax evidence gap remain period-specific.
+
+## Prior corrective booklet (A01–A05)
 
 Verified integration baseline before A03d: `a8b7d4db5f866a6ecd8e8a0c55ed3892e4275db0` ([PR #175](https://github.com/davoodmehraban89/Aram/pull/175), MERGED); fetch remote before new work. [Acceptance ledger and A03 trace](docs/analysis/A03_PIPELINE_TRACE.md).
 
@@ -10,7 +24,7 @@ Verified integration baseline before A03d: `a8b7d4db5f866a6ecd8e8a0c55ed3892e427
 |---|---|---|---|
 | A01 exact rials | BigInt display; 129 frontend tests; fresh-checkout T1 and CI | No open A01 code item | MERGED #167 → `2fc5c53` |
 | A02 download lifecycle | 138 tests; actual transport success/500/retry/401/network; T1 and CI | No open A02 code item | MERGED #168 → `5e2ec27` |
-| A03 comparative pipeline | A03a API/JSON MERGED #172; A03b web MERGED #173 (145 tests, fresh-checkout T1/CI). [A03c](docs/work-orders/A03C_PERIOD_EXPORTS.md) exports MERGED #174; recorded T1: 879 passed/1 skipped, coverage92.04%, domain98%; [A03d](docs/work-orders/A03D_TABULAR_PRINT.md) generic tabular Word/PDF locally verified (40 relevant tests, Linux PDF raster review) | Documented restatement/opening input wiring; official comparative validation; approved per-pack print layout and Windows/Word visual review | PARTIAL overall; A03a/b/c MERGED, A03d awaiting T1/CI |
+| A03 comparative pipeline | API/JSON #172, web #173, all five exports #174, generic RTL Word/PDF tables #176; independent T1 889 passed/1 skipped on #176. | Authorised restatement/opening, official comparative validation, pack-specific print layout, Windows visual review and immutable lineage. | PARTIAL overall; A03a–d MERGED through `69533c0` |
 | A04 source extraction | [86-cell reprobe](docs/analysis/COUNTERPARTY_REPROBE_1404.md), corrected residual coordinates; backend 860 PASS/1 skip | Independent account-selection/netting/rounding basis; no layout published | Audit MERGED #170 → `4721ec3`; extraction OPEN |
 | A05 financial evidence | [Six-row decision package](docs/analysis/A05_DECISION_PACKAGE.md); source/refusal/audit reproduced | Authorised source correction/decision and tax-year/type/unit bridge | Technical package MERGED #169 → `26e9e8b`; financial resolution BLOCKED |
 

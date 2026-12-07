@@ -4,6 +4,10 @@ Audit-safe backend foundation for Aram financial statements (FastAPI + SQLAlchem
 
 ## Start here — AI agents
 
+The [five-phase completion booklet](docs/booklet/ARAM_COMPLETION_FIVE_PHASES.fa.md)
+is the active work order. Send **ادامه** to resume from remote evidence and
+the last checkpoint.
+
 **Read [`AGENTS.md`](AGENTS.md) first.** It is the entry point for every AI coding
 agent working in this repository (Jules, Copilot, Codex, Arena, …). It carries the
 source-of-truth rules, the work rules, and the pointer to the five-role agent

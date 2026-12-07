@@ -4,6 +4,12 @@
 > GitHub remote evidence remains authoritative. Always fetch the live branch head and open PRs before acting; recorded SHAs are verified events, not perpetual current-head claims.
 > Handoff cadence: refreshed at the end of each B-category (B0…B12) and on governance change, not after every commit (booklet §0.5; ADR-026).
 
+## Active five-phase handoff
+
+The [five-phase completion booklet](../booklet/ARAM_COMPLETION_FIVE_PHASES.fa.md) is the active M0 work order. Fetch the live default branch and PRs, then use the checkpoint in the status/log and active PR. At plan preparation, #176 had merged at `69533c010688c0e9150917a0a15f7fdf53904238`; A01/A02 were done, A03a–d merged with financial/Windows acceptance open, A04 extraction open and A05 financial evidence blocked.
+
+On "ادامه" or "continue", begin the first eligible phase task immediately after recovery. Keep review, gated integration and checkpointing inside the five roles plus M0. See [ADR-047](../adr/ADR-047-five-phase-continuous-delivery.md). The sections below preserve historical handoff context.
+
 ## Accepted repository state
 
 - Repository: davoodmehraban89/Aram

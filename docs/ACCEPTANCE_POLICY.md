@@ -27,7 +27,7 @@ A local file or a file committed to an unmerged branch is not a release. Accepta
 
 ## Stop conditions
 
-Stop and report without making changes if the base SHA differs, required files are unavailable, canonical data would be changed outside explicit scope, unrelated changes are present, tests cannot run, authentication blocks remote publication, or evidence cannot be obtained.
+Stop edits and integration for the affected candidate if the base SHA differs, required files are unavailable, canonical data would be changed outside explicit scope, unrelated changes are present, tests cannot run, authentication blocks remote publication, or evidence cannot be obtained. Record the exact blocker, recover the candidate when verified evidence becomes available, and advance independent work under [ADR-047](adr/ADR-047-five-phase-continuous-delivery.md). This rule leaves every applicable acceptance gate in force.
 
 ## Decision record
 

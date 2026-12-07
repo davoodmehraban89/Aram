@@ -15,6 +15,15 @@ Repository:
 - URL: https://github.com/davoodmehraban89/Aram
 - Expected canonical branch: source-data-cleanup
 
+ACTIVE COMPLETION MODE
+
+If this session was given "ادامه", "continue", or the five-phase completion
+mission, use steps 1–3 to recover GitHub. Read
+docs/booklet/ARAM_COMPLETION_FIVE_PHASES.fa.md and ADR-047 from the verified
+default branch. As M0, recover the last checkpoint and immediately execute
+the first eligible task under ADR-034/047. The report-only instructions in
+steps 4–5 apply to separate read-only recovery requests.
+
 SECURITY RULES
 
 - Never ask Davood to paste his GitHub password, personal access token, API key, recovery code, or two-factor authentication code into chat.
@@ -45,7 +54,7 @@ After connection, make a harmless read-only request:
 1. Fetch repository metadata for davoodmehraban89/Aram.
 2. Confirm that authenticated access to the private repository succeeded.
 3. Fetch the current default branch and its full head SHA.
-4. List open pull requests, especially PR #10 and PR #9.
+4. List current open pull requests and their head SHAs.
 
 If any read request fails, report the exact access/authorization failure. Do not guess repository state.
 
