@@ -4,8 +4,18 @@
 
 ## Current corrective work
 
-- A01 **VERIFIED_AND_MERGED**, [PR #167](https://github.com/davoodmehraban89/Aram/pull/167) → `2fc5c53784b432dc492c93e69aa2e726681a0246`: exact integer-rial Persian display, with regression tests through the statement row. Work order: [A01](docs/work-orders/A01_EXACT_RIAL.md). A02 **VERIFIED_AND_MERGED**, [PR #168](https://github.com/davoodmehraban89/Aram/pull/168) → `5e2ec271d66816a017f954ea35ea3be6a51b8cb3`; 138 frontend tests and actual-head quality/Playwright/Hygiene passed. A03 remains open. A04 has an [86-cell independent reprobe](docs/analysis/COUNTERPARTY_REPROBE_1404.md); no account-selection rule is approved and no layout is published. A05 technical [decision package](docs/analysis/A05_DECISION_PACKAGE.md) is **VERIFIED_AND_MERGED** in [PR #169](https://github.com/davoodmehraban89/Aram/pull/169) → `26e9e8b223fdea47dabb6fe627995be8b03f4a29`; financial decisions remain blocked on authoritative evidence. No matrix gain is claimed.
-- Q10g is **VERIFIED_AND_MERGED**, [PR #166](https://github.com/davoodmehraban89/Aram/pull/166) → `cd8a329bb38ee583ae295b4cbf5dbf3eca5d8880`. [Backend CI](https://github.com/davoodmehraban89/Aram/actions/runs/47758057524) and [Repo Hygiene](https://github.com/davoodmehraban89/Aram/actions/runs/47758057619) passed on its PR head. Its [209-cell tax witness](docs/analysis/TAX_GRID_20_2.md) proves Q44/S44 closing totals only; assessment-year allocation remains open. Account `388519` has note `13` movements; the earlier account-wide absence claim was corrected.
+Verified integration baseline for this update: `4721ec3e6c3346821f4370f2e68dc10c06874972` (PR #170); fetch remote before new work. [Acceptance ledger and A03 trace](docs/analysis/A03_PIPELINE_TRACE.md).
+
+| Task | Evidence / current state | Remaining work | Integration |
+|---|---|---|---|
+| A01 exact rials | BigInt display; 129 frontend tests; fresh-checkout T1 and CI | No open A01 code item | MERGED #167 → `2fc5c53` |
+| A02 download lifecycle | 138 tests; actual transport success/500/retry/401/network; T1 and CI | No open A02 code item | MERGED #168 → `5e2ec27` |
+| A03 comparative pipeline | [Trace/work order](docs/analysis/A03_PIPELINE_TRACE.md); 46 helper/export/render tests pass | Shared operational contract, API/UI/all exports; not implemented | OPEN; trace only |
+| A04 source extraction | [86-cell reprobe](docs/analysis/COUNTERPARTY_REPROBE_1404.md), corrected residual coordinates; backend 860 PASS/1 skip | Independent account-selection/netting/rounding basis; no layout published | Audit MERGED #170 → `4721ec3`; extraction OPEN |
+| A05 financial evidence | [Six-row decision package](docs/analysis/A05_DECISION_PACKAGE.md); source/refusal/audit reproduced | Authorised source correction/decision and tax-year/type/unit bridge | Technical package MERGED #169 → `26e9e8b`; financial resolution BLOCKED |
+
+- Q10g is **VERIFIED_AND_MERGED**, [PR #166](https://github.com/davoodmehraban89/Aram/pull/166) → `cd8a329bb38ee583ae295b4cbf5dbf3eca5d8880`. [Backend CI](https://github.com/davoodmehraban89/Aram/actions/runs/47758057524) and [Repo Hygiene](https://github.com/davoodmehraban89/Aram/actions/runs/47758057619) passed on its PR head. The [209-cell tax witness](docs/analysis/TAX_GRID_20_2.md) proves Q44/S44 closing totals only; assessment-year allocation remains open.
+- No source values or matrix scores changed by A01/A02/A04/A05. Windows/offline visual acceptance remains UNVERIFIED.
 
 ## Repository baseline
 
