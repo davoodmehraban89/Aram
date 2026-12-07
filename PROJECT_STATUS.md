@@ -4,13 +4,13 @@
 
 ## Current corrective work
 
-Verified integration baseline after A03c: `440b2acb4ff6b7f9e697ce56c39bd125c6d55326` ([PR #174](https://github.com/davoodmehraban89/Aram/pull/174), MERGED); fetch remote before new work. [Acceptance ledger and A03 trace](docs/analysis/A03_PIPELINE_TRACE.md).
+Verified integration baseline before A03d: `a8b7d4db5f866a6ecd8e8a0c55ed3892e4275db0` ([PR #175](https://github.com/davoodmehraban89/Aram/pull/175), MERGED); fetch remote before new work. [Acceptance ledger and A03 trace](docs/analysis/A03_PIPELINE_TRACE.md).
 
 | Task | Evidence / current state | Remaining work | Integration |
 |---|---|---|---|
 | A01 exact rials | BigInt display; 129 frontend tests; fresh-checkout T1 and CI | No open A01 code item | MERGED #167 → `2fc5c53` |
 | A02 download lifecycle | 138 tests; actual transport success/500/retry/401/network; T1 and CI | No open A02 code item | MERGED #168 → `5e2ec27` |
-| A03 comparative pipeline | A03a API/JSON MERGED #172; A03b web MERGED #173 (145 tests, fresh-checkout T1/CI). [A03c](docs/work-orders/A03C_PERIOD_EXPORTS.md) exports MERGED #174; recorded T1: 879 passed/1 skipped, coverage92.04%, domain98% | Documented restatement/opening input wiring; official comparative validation; governed print-column layout and Windows visual review | PARTIAL overall; A03a/b/c MERGED |
+| A03 comparative pipeline | A03a API/JSON MERGED #172; A03b web MERGED #173 (145 tests, fresh-checkout T1/CI). [A03c](docs/work-orders/A03C_PERIOD_EXPORTS.md) exports MERGED #174; recorded T1: 879 passed/1 skipped, coverage92.04%, domain98%; [A03d](docs/work-orders/A03D_TABULAR_PRINT.md) generic tabular Word/PDF locally verified (40 relevant tests, Linux PDF raster review) | Documented restatement/opening input wiring; official comparative validation; approved per-pack print layout and Windows/Word visual review | PARTIAL overall; A03a/b/c MERGED, A03d awaiting T1/CI |
 | A04 source extraction | [86-cell reprobe](docs/analysis/COUNTERPARTY_REPROBE_1404.md), corrected residual coordinates; backend 860 PASS/1 skip | Independent account-selection/netting/rounding basis; no layout published | Audit MERGED #170 → `4721ec3`; extraction OPEN |
 | A05 financial evidence | [Six-row decision package](docs/analysis/A05_DECISION_PACKAGE.md); source/refusal/audit reproduced | Authorised source correction/decision and tax-year/type/unit bridge | Technical package MERGED #169 → `26e9e8b`; financial resolution BLOCKED |
 
