@@ -161,6 +161,7 @@ class AuditEntry(Base):
     )
     actor: Mapped[str] = mapped_column(String(128), default="")
     action: Mapped[str] = mapped_column(String(64))
+    payload_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     payload_hash: Mapped[str] = mapped_column(String(64))
     previous_hash: Mapped[str] = mapped_column(String(64))
     chain_hash: Mapped[str] = mapped_column(String(64))
@@ -303,9 +304,7 @@ class LedgerBalance(TimestampMixin, YearOwnedMixin, Base):
     source_note: Mapped[str] = mapped_column(String(32), default="", server_default="")
     # Detail-note (یادداشت جزء) the source row assigns: the disclosure display
     # line this row belongs to (Q1, booklet 3.1). Grouping key for note tables.
-    source_detail_note: Mapped[str] = mapped_column(
-        String(256), default="", server_default=""
-    )
+    source_detail_note: Mapped[str] = mapped_column(String(256), default="", server_default="")
     entry_type: Mapped[str] = mapped_column(String(32), default="")
 
 

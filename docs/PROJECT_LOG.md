@@ -37,3 +37,9 @@ Prior append-only history (300 lines) is preserved byte-for-byte in [PROJECT_LOG
 - Review baseline `source-data-cleanup` at `69533c010688c0e9150917a0a15f7fdf53904238` (#176). A01/A02 complete, generic persisted-period A03a–d merged, A04 extraction open, A05 awaiting financial evidence.
 - Added the [five-phase work order](booklet/ARAM_COMPLETION_FIVE_PHASES.fa.md) and [ADR-047](adr/ADR-047-five-phase-continuous-delivery.md), with entry points for M0, the five roles, and recovery. No product code, source data or artifact changes.
 - Next: verify current default/PRs, recover the first eligible Phase 1 item, and independently reproduce the PH1-01 approval refusal audit before fixing it. The PR records candidate-head review/CI and integration evidence.
+
+## 2026-12-03 — PH1-01 durable approval refusal
+
+- M0 recovered live accepted base `447a6790bc5618e215ca3d168cab4fbc9496c5ec` (#177), zero open PRs. Read active five-phase booklet and governing roles; sequential A1/B1/F1/D1 then independent fresh-checkout T1.
+- A1 baseline HTTP regression FAIL: authenticated fixture approval returned422 and Draft, but a fresh SQLite session found0 approval audit rows (expected1). B1 fixes only explicit audited refusal commit; ordinary ApprovalError remains uncommitted. F1: existing422 detail contract unchanged, no UI changes. D1: nullable audit payload migration, opt-in retention only for structured fixture refusal (reason, statement IDs/versions, approved:false); no general audit-data exposure/retention expansion. Historical hash-only entries remain NULL; new retained payload content is hash-verified.
+- Local four regression tests PASS plus26 initial approval/fixture tests PASS before additional negatives; mypy services PASS. Pending full T1/actual-head CI. No protected data or financial source changes. Next after PH1-01: PH1-02 immutable build lineage analysis/reproduction; do not mark phase1 complete.
