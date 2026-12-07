@@ -23,7 +23,7 @@ Every phase must satisfy all applicable gates below.
 
 ## Artifact and release gate
 
-A local file or a file committed to an unmerged branch is not a release. Acceptance requires a reproducible workflow, successful run URL, artifact metadata/checksum, tag, release URL, correct target commit, downloadable assets, and clean-environment verification appropriate to the artifact.
+Technical acceptance of a candidate artifact requires a reproducible workflow, successful run URL, artifact metadata and checksum, the correct target commit, a downloadable artifact, and clean-environment verification appropriate to the artifact. Formal release acceptance additionally requires an authorized tag, release URL, and downloadable release assets targeting the accepted commit. A local file or a file committed to an unmerged branch is not a release.
 
 ## Stop conditions
 
