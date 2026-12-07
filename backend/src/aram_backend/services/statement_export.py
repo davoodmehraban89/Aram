@@ -24,7 +24,12 @@ from sqlalchemy.orm import Session
 from aram_backend.models import FiscalYear
 from aram_backend.services.note_engine import evaluate_year_notes
 from aram_backend.services.statement_build import drill_down
-from aram_backend.services.statement_presentation import collect_statement_presentation
+from aram_backend.services.statement_presentation import (
+    collect_statement_presentation,
+    period_display,
+    period_reference,
+    presentation_rows,
+)
 
 _RTL = Alignment(horizontal="right", readingOrder=2)
 # Bundled offline print font (SIL OFL 1.1, shipped in assets/fonts); named on every
@@ -143,17 +148,55 @@ def export_statements_workbook(session: Session, year_id: int) -> bytes:
 
     for st in payload["statements"]:
         ws = wb.create_sheet(title=st["type"])
-        ws.append(["line_order", "label", "mapped_total_rial", "mapped_total_million"])
-        for line in st["lines"]:
+        ws.append(
+            [
+                "line_order",
+                "label",
+                "mapped_total_rial",
+                "mapped_total_million",
+                "comparative_rial",
+                "comparative_million",
+                "current_year",
+                "comparative_year",
+                "basis",
+                "comparative_status",
+                "comparative_statement_id",
+                "comparative_version",
+                "comparative_line_id",
+                "current_status",
+                "current_statement_id",
+                "current_version",
+                "current_line_id",
+            ]
+        )
+        for line in presentation_rows(st):
+            periods = line.get("periods", {})
+            current = periods.get("current", {})
+            prior = periods.get("comparative", {})
+            source = prior.get("provenance") or {}
+            current_source = current.get("provenance") or {}
             ws.append(
                 [
                     line["line_order"],
                     line["label"],
                     line["mapped_total_rial"],
                     line["mapped_total_million"],
+                    prior.get("value_rial"),
+                    prior.get("value_million"),
+                    current.get("year"),
+                    prior.get("year"),
+                    prior.get("basis"),
+                    prior.get("status"),
+                    source.get("statement_id"),
+                    source.get("statement_version"),
+                    source.get("line_id"),
+                    current.get("status"),
+                    current_source.get("statement_id"),
+                    current_source.get("statement_version"),
+                    current_source.get("line_id"),
                 ]
             )
-        _style_header(ws, 4)
+        _style_header(ws, 17)
         _autosize(ws)
 
     for note in payload["notes"]:
@@ -225,11 +268,39 @@ def export_statements_word_ready(session: Session, year_id: int) -> bytes:
 
     for st in payload["statements"]:
         ws = wb.create_sheet(title=st["type"])
-        ws.append(["label", "million_rial"])
-        for line in st["lines"]:
-            ws.append([line["label"], line["mapped_total_million"]])
-        _style_header(ws, 2)
-        for row in ws.iter_rows(min_row=2, min_col=2, max_col=2):
+        ws.append(
+            [
+                "label",
+                "million_rial",
+                "مقایسه‌ای (میلیون ریال)",
+                "سال جاری",
+                "سال مقایسه‌ای",
+                "مبنا",
+                "وضعیت منبع مقایسه‌ای",
+                "منشأ جاری",
+                "منشأ مقایسه‌ای",
+            ]
+        )
+        for line in presentation_rows(st):
+            periods = line.get("periods", {})
+            current, prior = periods.get("current", {}), periods.get("comparative", {})
+            ws.append(
+                [
+                    line["label"],
+                    line["mapped_total_million"],
+                    prior.get("value_million")
+                    if prior.get("status") == "available"
+                    else period_display(prior),
+                    current.get("year"),
+                    prior.get("year"),
+                    "صورت ساخته‌شده؛ بدون ادعای تجدید ارائه",
+                    prior.get("status"),
+                    period_reference(current),
+                    period_reference(prior),
+                ]
+            )
+        _style_header(ws, 9)
+        for row in ws.iter_rows(min_row=2, min_col=2, max_col=3):
             for cell in row:
                 cell.number_format = "#,##0"
                 cell.alignment = _RTL
