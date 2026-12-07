@@ -79,23 +79,33 @@ def test_word_and_pdf_receive_same_explicit_period_values(session, years, monkey
     word = render_word(payload)
     with ZipFile(BytesIO(word)) as archive:
         xml = archive.read("word/document.xml").decode()
-    assert "جاری 1404: 10" in xml
-    assert "مقایسه‌ای 1403: -3" in xml
-    assert "میلیون ریال" in xml and "بدون ادعای تجدید ارائه" in xml
-    from fpdf import FPDF
+    from xml.etree import ElementTree as ET
 
-    text = []
-    original = FPDF.text
+    from fpdf.table import Table
 
-    def capture(self, x, y, value):
-        text.append(value)
-        return original(self, x, y, value)
+    root = ET.fromstring(xml)
+    ns = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
+    rows = root.findall(".//w:tbl/w:tr", ns)
+    header = ["".join(c.itertext()) for c in rows[0].findall("w:tc", ns)]
+    assert header == ["شرح", "جاری 1404 (میلیون ریال)", "مقایسه‌ای 1403 (میلیون ریال)"]
+    cells = ["".join(c.itertext()) for c in rows[1].findall("w:tc", ns)]
+    assert cells[1].startswith("10") and cells[2].startswith("-3")
+    assert "بدون ادعای تجدید ارائه" in xml
+    assert "صورت" in cells[1] and "ردیف" in cells[2]
+    captured = []
+    original = Table.row
 
-    monkeypatch.setattr(FPDF, "text", capture)
+    def capture(self, cells=(), *args, **kwargs):
+        captured.append(list(cells))
+        return original(self, cells, *args, **kwargs)
+
+    monkeypatch.setattr(Table, "row", capture)
     pdf = render_pdf(payload)
     assert pdf.startswith(b"%PDF-")
-    assert any(shape_rtl("جاری 1404: 10") in t for t in text)
-    assert any(shape_rtl("مقایسه‌ای 1403: -3") in t for t in text)
+    # Physical PDF order is prior/current/description, so description is rightmost.
+    assert captured[0][0] == shape_rtl("مقایسه‌ای 1403 (میلیون ریال)")
+    assert captured[1][0].split("\n")[0] == "-3"
+    assert captured[1][1].split("\n")[0] == "10"
 
 
 @pytest.mark.parametrize(
@@ -134,7 +144,13 @@ def test_multiperiod_pdf_paginates_with_bundled_font_without_network(session, ye
     assert b"/FontFile2" in pdf
     with ZipFile(BytesIO(render_word(payload))) as archive:
         xml = archive.read("word/document.xml").decode()
-    assert xml.count("مقایسه‌ای 1403: -3") == 160
+    from xml.etree import ElementTree as ET
+
+    root = ET.fromstring(xml)
+    ns = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
+    rows = root.findall(".//w:tbl/w:tr", ns)
+    assert len(rows) == 161
+    assert all("".join(row.findall("w:tc", ns)[2].itertext()).startswith("-3") for row in rows[1:])
 
 
 def test_actual_build_api_and_export_agree_on_different_periods(session):

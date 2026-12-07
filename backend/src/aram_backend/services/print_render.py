@@ -153,6 +153,50 @@ def _section_rows(
     ]
 
 
+def statement_print_table(payload: dict[str, Any], key: str) -> list[list[str]] | None:
+    """Logical RTL columns; cells use shared amounts, not paragraph parsing."""
+    statement = next((st for st in payload.get("statements", []) if st["type"] == key), None)
+    rows = presentation_rows(statement) if statement is not None else []
+    if not rows or not any(row.get("periods") for row in rows):
+        return None
+    if not all(row.get("periods") for row in rows):
+        raise PrintRenderError("mixed period and legacy statement rows")
+    first = rows[0]["periods"]
+    years = (first["current"]["year"], first["comparative"]["year"])
+    table = [["شرح", f"جاری {years[0]} (میلیون ریال)", f"مقایسه‌ای {years[1]} (میلیون ریال)"]]
+    for row in rows:
+        current, prior = row["periods"]["current"], row["periods"]["comparative"]
+        if (current["year"], prior["year"]) != years:
+            raise PrintRenderError("inconsistent period years in statement table")
+        if any(
+            period.get("basis") != "persisted_statement" or period.get("unit") != "rial"
+            for period in (current, prior)
+        ):
+            raise PrintRenderError("unsupported period basis or unit in statement table")
+        table.append(
+            [
+                str(row.get("label", "")),
+                f"{period_display(current)}\n{period_reference(current)}",
+                f"{period_display(prior)}\n{period_reference(prior)}",
+            ]
+        )
+    return table
+
+
+def _word_statement_table(doc: Any, rows: list[list[str]]) -> None:
+    table = doc.add_table(rows=1, cols=3)
+    table.style = "Table Grid"
+    table._tbl.tblPr.append(OxmlElement("w:bidiVisual"))
+    table.rows[0]._tr.get_or_add_trPr().append(OxmlElement("w:tblHeader"))
+    for index, values in enumerate(rows):
+        row = table.rows[0] if index == 0 else table.add_row()
+        row._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
+        for cell, value in zip(row.cells, values, strict=True):
+            paragraph = cell.paragraphs[0]
+            _set_rtl(paragraph)
+            _style_run(paragraph.add_run(value), bold=index == 0, size=10)
+
+
 def shape_rtl(text: str) -> str:
     """Join Arabic/Persian letter forms and apply the bidi algorithm.
 
@@ -229,8 +273,31 @@ def render_pdf(payload: dict[str, Any], document: PrintDocument | None = None) -
         if state["y"] > bottom:
             new_page()
         line(f"{section.number}. {section.title}", bold=True, size=13)
-        for label, value in _section_rows(payload, section.number, section.kind):
-            line(f"{label}: {value}" if value is not None else label)
+        cells = (
+            statement_print_table(payload, section.number) if section.kind == "statement" else None
+        )
+        if cells:
+            line("مبنای ارقام: صورت ساخته‌شده؛ بدون ادعای تجدید ارائه", size=10)
+            pdf.set_font(FONT_NAME, size=9)
+            pdf.set_xy(pdf.l_margin, state["y"] + 3)
+            # FPDF table coordinates are physically LTR: put description on the right.
+            shaped = [
+                ["\n".join(shape_rtl(part) for part in cell.split("\n")) for cell in reversed(row)]
+                for row in cells
+            ]
+            with pdf.table(
+                rows=shaped,
+                col_widths=(45, 45, 90),
+                text_align="RIGHT",
+                line_height=5,
+                padding=2,
+                repeat_headings=1,
+            ):
+                pass
+            state["y"] = pdf.get_y() + 2
+        else:
+            for label, value in _section_rows(payload, section.number, section.kind):
+                line(f"{label}: {value}" if value is not None else label)
 
     return bytes(pdf.output())
 
@@ -257,9 +324,16 @@ def render_word(payload: dict[str, Any], document: PrintDocument | None = None) 
 
     for section in resolved.sections:
         _add_par(doc, f"{section.number}. {section.title}", bold=True, size=13)
-        for label, value in _section_rows(payload, section.number, section.kind):
-            text = f"{label}: {value}" if value is not None else f"{label}:"
-            _add_par(doc, text)
+        cells = (
+            statement_print_table(payload, section.number) if section.kind == "statement" else None
+        )
+        if cells:
+            _add_par(doc, "مبنای ارقام: صورت ساخته‌شده؛ بدون ادعای تجدید ارائه", size=10)
+            _word_statement_table(doc, cells)
+        else:
+            for label, value in _section_rows(payload, section.number, section.kind):
+                text = f"{label}: {value}" if value is not None else f"{label}:"
+                _add_par(doc, text)
 
     buf = BytesIO()
     doc.save(buf)
