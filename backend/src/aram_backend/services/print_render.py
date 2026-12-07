@@ -30,6 +30,11 @@ from aram_backend.domain.print_document import (
     PrintDocument,
     build_print_document,
 )
+from aram_backend.services.statement_presentation import (
+    period_display,
+    period_reference,
+    presentation_rows,
+)
 
 FONT_NAME = "Vazirmatn"
 _ASSETS = Path(__file__).resolve().parent.parent / "assets" / "fonts"
@@ -120,10 +125,21 @@ def _section_rows(
         if st is None:
             return []
         rows: list[tuple[str, str | None]] = []
-        for line in st.get("lines", []):
+        for line in presentation_rows(st):
             million = line.get("mapped_total_million")
             label = str(line.get("label", ""))
-            rows.append((label, f"{million:,}" if million is not None else None))
+            periods = line.get("periods")
+            if periods:
+                current, prior = periods["current"], periods["comparative"]
+                value = (
+                    f"جاری {current['year']}: {period_display(current)}؛ "
+                    f"مقایسه‌ای {prior['year']}: {period_display(prior)} "
+                    "(میلیون ریال؛ صورت ساخته‌شده، بدون ادعای تجدید ارائه) "
+                    f"منشأ جاری: {period_reference(current)}؛ منشأ مقایسه‌ای: {period_reference(prior)}"
+                )
+                rows.append((label, value))
+            else:
+                rows.append((label, f"{million:,}" if million is not None else None))
         return rows
     note = next(
         (n for n in payload.get("notes", []) if str(n.get("note_number", "")) == section_key),

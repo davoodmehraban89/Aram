@@ -166,3 +166,49 @@ def collect_statement_presentation(session: Session, year_id: int) -> list[dict[
             }
         )
     return payload
+
+
+def presentation_rows(statement: dict[str, Any]) -> list[dict[str, Any]]:
+    """Expose unmatched prior rows without overwriting legacy current values."""
+    rows = list(statement.get("lines", []))
+    for line in statement.get("unmatched_comparative_lines", []):
+        prior = line["comparative"]
+        rows.append(
+            {
+                "label": f"{line['label']} — ردیف سال قبل بدون تطبیق قطعی",
+                "line_order": line["line_order"],
+                "mapped_total_rial": None,
+                "mapped_total_million": None,
+                "periods": {
+                    "current": {
+                        "year": prior["year"] + 1,
+                        "year_id": None,
+                        "basis": "persisted_statement",
+                        "unit": "rial",
+                        "status": "missing_note",
+                        "value_rial": None,
+                        "value_million": None,
+                        "provenance": None,
+                    },
+                    "comparative": prior,
+                },
+            }
+        )
+    return rows
+
+
+def period_display(period: dict[str, Any]) -> str:
+    """Human-readable MR value, never a fabricated zero for missing data."""
+    if period.get("status") == "ambiguous_identity":
+        return "تطبیق هویت مبهم است"
+    value = period.get("value_million")
+    if period.get("status") != "available" or value is None:
+        return "مبلغ موجود نیست" if period.get("status") == "missing_value" else "منبع موجود نیست"
+    return f"{value:,}"
+
+
+def period_reference(period: dict[str, Any]) -> str:
+    source = period.get("provenance")
+    if not source:
+        return "منبع موجود نیست"
+    return f"صورت {source['statement_id']}، نسخه {source['statement_version']}، ردیف {source['line_id']}"
