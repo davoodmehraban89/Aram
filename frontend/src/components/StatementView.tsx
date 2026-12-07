@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError } from '../api/client'
-import type { DrillDownResult, Statement } from '../api/types'
+import type { DrillDownResult, Statement, StatementPeriod } from '../api/types'
 import { faNumber, formatRial } from '../lib/format'
 import DrillDown from './DrillDown'
 
@@ -68,6 +68,22 @@ export default function StatementView({ yearId, refreshKey }: Props) {
   }
 
   const current = statements.find((s) => s.type === active)
+  const unmatched = current?.unmatched_comparative_lines ?? []
+  const periodHeader = current?.lines.find((line) => line.periods)?.periods
+  const hasPeriods = !!periodHeader || unmatched.length > 0
+  const priorYear = periodHeader?.comparative.year ?? unmatched[0]?.comparative.year
+
+  function priorCell(period: StatementPeriod | undefined) {
+    const missing = period?.status === 'ambiguous_identity' ? 'تطبیق هویت مبهم است' : period?.status === 'missing_value' ? 'مبلغ موجود نیست' : 'منبع موجود نیست'
+    return <>
+      <span>{period?.status === 'available' && period.value_rial !== null ? formatRial(period.value_rial) : missing}</span>
+      {period?.provenance && (
+        <button type="button" onClick={() => void openDrill(period.provenance!.line_id)}>
+          مشاهدهٔ منبع سال قبل
+        </button>
+      )}
+    </>
+  }
 
   return (
     <section className="card">
@@ -114,11 +130,13 @@ export default function StatementView({ yearId, refreshKey }: Props) {
 
       {current ? (
         <table>
+          {hasPeriods && <caption>مبنای ارقام: صورت ساخته‌شده؛ بدون ادعای تجدید ارائه</caption>}
           <thead>
             <tr>
               <th>ردیف</th>
               <th>شرح</th>
-              <th>مبلغ (ریال)</th>
+              <th>{periodHeader ? `جاری ${faNumber(periodHeader.current.year)} (ریال)` : 'مبلغ (ریال)'}</th>
+              {hasPeriods && <th>مقایسه‌ای {priorYear !== undefined ? faNumber(priorYear) : ''} (ریال)</th>}
               <th>ریشه‌یابی</th>
             </tr>
           </thead>
@@ -127,7 +145,8 @@ export default function StatementView({ yearId, refreshKey }: Props) {
               <tr key={line.id}>
                 <td className="num">{faNumber(line.line_order)}</td>
                 <td>{line.label}</td>
-                <td className="num">{formatRial(line.mapped_total)}</td>
+                <td className="num">{formatRial(line.periods ? line.periods.current.value_rial : line.mapped_total)}</td>
+                {hasPeriods && <td className="num">{priorCell(line.periods?.comparative)}</td>}
                 <td>
                   <button type="button" onClick={() => void openDrill(line.id)}>
                     مشاهدهٔ منبع
@@ -135,9 +154,18 @@ export default function StatementView({ yearId, refreshKey }: Props) {
                 </td>
               </tr>
             ))}
-            {current.lines.length === 0 && (
+            {unmatched.map((line, index) => (
+              <tr key={`prior-${line.comparative.provenance?.line_id ?? index}`}>
+                <td className="num">{faNumber(line.line_order)}</td>
+                <td>{line.label} — ردیف سال قبل بدون تطبیق قطعی</td>
+                <td>—</td>
+                <td className="num">{priorCell(line.comparative)}</td>
+                <td>منبع جاری موجود نیست</td>
+              </tr>
+            ))}
+            {current.lines.length === 0 && unmatched.length === 0 && (
               <tr>
-                <td colSpan={4} className="muted">
+                <td colSpan={hasPeriods ? 5 : 4} className="muted">
                   این صورت هنوز ساخته نشده است.
                 </td>
               </tr>

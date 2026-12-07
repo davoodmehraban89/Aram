@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { DrillDownResult, Statement } from '../api/types'
+import type { DrillDownResult, Statement, StatementPeriod } from '../api/types'
 import StatementView from './StatementView'
 
 vi.mock('../api/client', async () => {
@@ -158,5 +158,64 @@ describe('StatementView', () => {
     })
     render(<StatementView yearId={1} refreshKey={0} />)
     expect(await screen.findByText('این صورت هنوز ساخته نشده است.')).toBeInTheDocument()
+  })
+})
+
+function period(value: string | null, status = 'available'): StatementPeriod {
+  return {
+    year: 1403, year_id: 2, basis: 'persisted_statement', unit: 'rial', status,
+    value_rial: value, value_million: null,
+    provenance: { statement_id: 9, statement_version: 3, line_id: 99, target_note_id: 19, note_number: '13' },
+  }
+}
+
+function comparativeStatement(prior: StatementPeriod): Statement {
+  return { ...bs, lines: [{ ...bs.lines[0], periods: {
+    current: { ...period('9007199254740993'), year: 1404 }, comparative: prior,
+  } }] }
+}
+
+describe('StatementView period contract', () => {
+  beforeEach(() => { vi.clearAllMocks() })
+
+  it('renders distinct exact signed amounts and explicit fiscal years/unit/basis', async () => {
+    vi.mocked(api.listStatements).mockResolvedValue({ statements: [comparativeStatement(period('-9007199254740993'))], section_labels_fa: {} })
+    render(<StatementView yearId={1} refreshKey={0} />)
+    const row = (await screen.findByText('دارایی‌های جاری')).closest('tr')!
+    expect(row.cells[2].textContent).toBe('۹٬۰۰۷٬۱۹۹٬۲۵۴٬۷۴۰٬۹۹۳')
+    expect(row.cells[3].textContent).toContain('−۹٬۰۰۷٬۱۹۹٬۲۵۴٬۷۴۰٬۹۹۳')
+    expect(screen.getByRole('columnheader', { name: 'جاری ۱۴۰۴ (ریال)' })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'مقایسه‌ای ۱۴۰۳ (ریال)' })).toBeInTheDocument()
+    expect(screen.getByText(/بدون ادعای تجدید ارائه/)).toBeInTheDocument()
+  })
+
+  it.each([
+    ['available', '0', '۰'],
+    ['missing_year', null, 'منبع موجود نیست'],
+    ['missing_value', null, 'مبلغ موجود نیست'],
+    ['ambiguous_identity', null, 'تطبیق هویت مبهم است'],
+  ])('keeps %s distinct from an inferred zero', async (status, value, expected) => {
+    vi.mocked(api.listStatements).mockResolvedValue({ statements: [comparativeStatement(period(value, status))], section_labels_fa: {} })
+    render(<StatementView yearId={1} refreshKey={0} />)
+    const row = (await screen.findByText('دارایی‌های جاری')).closest('tr')!
+    expect(row.cells[3].textContent).toContain(expected)
+  })
+
+  it('drills the comparative source line rather than the current line', async () => {
+    vi.mocked(api.listStatements).mockResolvedValue({ statements: [comparativeStatement(period('200'))], section_labels_fa: {} })
+    vi.mocked(api.drillDown).mockResolvedValue({ ...drill, line_id: 99 })
+    render(<StatementView yearId={1} refreshKey={0} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'مشاهدهٔ منبع سال قبل' }))
+    await waitFor(() => expect(api.drillDown).toHaveBeenCalledWith(99))
+  })
+
+  it('shows prior-only rows without fabricating a current zero or empty-state hint', async () => {
+    const st = { ...bs, lines: [], unmatched_comparative_lines: [{ label: 'فقط سال قبل', line_order: 2, comparative: period('1234') }] }
+    vi.mocked(api.listStatements).mockResolvedValue({ statements: [st], section_labels_fa: {} })
+    render(<StatementView yearId={1} refreshKey={0} />)
+    const row = (await screen.findByText(/فقط سال قبل/)).closest('tr')!
+    expect(row.cells[2].textContent).toBe('—')
+    expect(row.cells[3].textContent).toContain('۱٬۲۳۴')
+    expect(screen.queryByText('این صورت هنوز ساخته نشده است.')).not.toBeInTheDocument()
   })
 })
