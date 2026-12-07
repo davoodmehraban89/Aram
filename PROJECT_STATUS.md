@@ -4,7 +4,7 @@
 
 ## Current corrective work
 
-- A01 **VERIFIED_AND_MERGED**, [PR #167](https://github.com/davoodmehraban89/Aram/pull/167) → `2fc5c53784b432dc492c93e69aa2e726681a0246`: exact integer-rial Persian display, with regression tests through the statement row. Work order: [A01](docs/work-orders/A01_EXACT_RIAL.md). A02 download lifecycle is locally verified and awaiting actual-head CI; A03–A04 remain open; A05 financial decisions remain blocked on authoritative evidence. No matrix gain is claimed.
+- A01 **VERIFIED_AND_MERGED**, [PR #167](https://github.com/davoodmehraban89/Aram/pull/167) → `2fc5c53784b432dc492c93e69aa2e726681a0246`: exact integer-rial Persian display, with regression tests through the statement row. Work order: [A01](docs/work-orders/A01_EXACT_RIAL.md). A02 **VERIFIED_AND_MERGED**, [PR #168](https://github.com/davoodmehraban89/Aram/pull/168) → `5e2ec271d66816a017f954ea35ea3be6a51b8cb3`; 138 frontend tests and actual-head quality/Playwright/Hygiene passed. A03–A04 remain open. A05 technical [decision package](docs/analysis/A05_DECISION_PACKAGE.md) is locally reproduced; financial decisions remain blocked on authoritative evidence. No matrix gain is claimed.
 - Q10g is **VERIFIED_AND_MERGED**, [PR #166](https://github.com/davoodmehraban89/Aram/pull/166) → `cd8a329bb38ee583ae295b4cbf5dbf3eca5d8880`. [Backend CI](https://github.com/davoodmehraban89/Aram/actions/runs/47758057524) and [Repo Hygiene](https://github.com/davoodmehraban89/Aram/actions/runs/47758057619) passed on its PR head. Its [209-cell tax witness](docs/analysis/TAX_GRID_20_2.md) proves Q44/S44 closing totals only; assessment-year allocation remains open. Account `388519` has note `13` movements; the earlier account-wide absence claim was corrected.
 
 ## Repository baseline
