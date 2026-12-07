@@ -4,17 +4,18 @@
 
 ## Current corrective work
 
-Verified integration baseline before A03c: `ec8f33662d7a4c41ad24e4410ca860a1557a7abe` (PR #173); fetch remote before new work. [Acceptance ledger and A03 trace](docs/analysis/A03_PIPELINE_TRACE.md).
+Verified integration baseline after A03c: `440b2acb4ff6b7f9e697ce56c39bd125c6d55326` ([PR #174](https://github.com/davoodmehraban89/Aram/pull/174), MERGED); fetch remote before new work. [Acceptance ledger and A03 trace](docs/analysis/A03_PIPELINE_TRACE.md).
 
 | Task | Evidence / current state | Remaining work | Integration |
 |---|---|---|---|
 | A01 exact rials | BigInt display; 129 frontend tests; fresh-checkout T1 and CI | No open A01 code item | MERGED #167 → `2fc5c53` |
 | A02 download lifecycle | 138 tests; actual transport success/500/retry/401/network; T1 and CI | No open A02 code item | MERGED #168 → `5e2ec27` |
-| A03 comparative pipeline | A03a API/JSON MERGED #172; A03b web MERGED #173 (145 tests, fresh-checkout T1/CI). [A03c](docs/work-orders/A03C_PERIOD_EXPORTS.md) exports locally verified (33 relevant tests) | Documented restatement/opening input wiring; official comparative validation; governed print-column layout and Windows visual review | PARTIAL; A03c awaiting T1/CI |
+| A03 comparative pipeline | A03a API/JSON MERGED #172; A03b web MERGED #173 (145 tests, fresh-checkout T1/CI). [A03c](docs/work-orders/A03C_PERIOD_EXPORTS.md) exports MERGED #174; recorded T1: 879 passed/1 skipped, coverage92.04%, domain98% | Documented restatement/opening input wiring; official comparative validation; governed print-column layout and Windows visual review | PARTIAL overall; A03a/b/c MERGED |
 | A04 source extraction | [86-cell reprobe](docs/analysis/COUNTERPARTY_REPROBE_1404.md), corrected residual coordinates; backend 860 PASS/1 skip | Independent account-selection/netting/rounding basis; no layout published | Audit MERGED #170 → `4721ec3`; extraction OPEN |
 | A05 financial evidence | [Six-row decision package](docs/analysis/A05_DECISION_PACKAGE.md); source/refusal/audit reproduced | Authorised source correction/decision and tax-year/type/unit bridge | Technical package MERGED #169 → `26e9e8b`; financial resolution BLOCKED |
 
 - Q10g is **VERIFIED_AND_MERGED**, [PR #166](https://github.com/davoodmehraban89/Aram/pull/166) → `cd8a329bb38ee583ae295b4cbf5dbf3eca5d8880`. [Backend CI](https://github.com/davoodmehraban89/Aram/actions/runs/47758057524) and [Repo Hygiene](https://github.com/davoodmehraban89/Aram/actions/runs/47758057619) passed on its PR head. The [209-cell tax witness](docs/analysis/TAX_GRID_20_2.md) proves Q44/S44 closing totals only; assessment-year allocation remains open.
+- A03c merge/check evidence: [Backend CI](https://github.com/davoodmehraban89/Aram/actions/runs/47781415980) and [Hygiene](https://github.com/davoodmehraban89/Aram/actions/runs/47781416003) passed on PR head `4b9a18da2f8e58c4f358a84c821bffb2d60ecc61`, not a claimed new run on the squash commit. [Recorded T1 verdict](https://github.com/davoodmehraban89/Aram/pull/174#issuecomment-7476661118); test counts are prior verification evidence, not rerun by this status-only update.
 - No source values or matrix scores changed by A01/A02/A04/A05. Windows/offline visual acceptance remains UNVERIFIED.
 
 ## Repository baseline
