@@ -163,8 +163,8 @@ def test_actual_build_api_and_export_agree_on_different_periods(session):
     session.flush()
     current = _seed_year(session, company, 1404, "111101", 10, "10")
     prior = _seed_year(session, company, 1403, "111101", 7, "10")
-    build_statements(session, current.id, statement_types=("BS",))
     build_statements(session, prior.id, statement_types=("BS",))
+    build_statements(session, current.id, statement_types=("BS",))
     api = list_statements(current.id, session)["statements"]
     assert api == collect_export(session, current.id)["statements"]
     wb = load_workbook(BytesIO(export_statements_workbook(session, current.id)))

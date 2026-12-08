@@ -369,6 +369,7 @@ class FinancialStatement(TimestampMixin, YearOwnedMixin, Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     statement_type: Mapped[StatementType] = mapped_column(Enum(StatementType, native_enum=False))
     version: Mapped[int] = mapped_column(Integer, default=1)
+    presentation_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     lines: Mapped[list[StatementLine]] = relationship(
         back_populates="statement", cascade="all, delete-orphan"
     )
