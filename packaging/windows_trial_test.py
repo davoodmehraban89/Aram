@@ -58,7 +58,8 @@ with sync_playwright() as p:
     page.get_by_text("حساب نگاشت‌نشده‌ای وجود ندارد.", exact=True).wait_for()
     with page.expect_download() as pending:
         page.get_by_role("button", name="دانلود نمونهٔ مصنوعی دفتر", exact=True).click()
-    sample = out / "app-downloaded-synthetic-ledger.xlsx"
+    sample = out / "aram-ledger-synthetic.xlsx"
+    assert pending.value.suggested_filename == sample.name
     pending.value.save_as(sample)
     page.get_by_label("فایل دفتر کل", exact=True).set_input_files(sample)
     page.get_by_role("button", name="پیش‌نمایش دفتر", exact=True).click()
@@ -73,7 +74,7 @@ with sync_playwright() as p:
     ):
         page.get_by_label("شمارهٔ یادداشت", exact=True).fill(number)
         page.get_by_label("عنوان یادداشت", exact=True).fill(title)
-        page.get_by_label("صورت مالی", exact=True).select_option(statement)
+        page.get_by_role("combobox", name="صورت مالی", exact=True).select_option(statement)
         page.get_by_label("بخش", exact=True).fill(section)
         page.get_by_role("row").filter(has=page.get_by_role("cell", name=code, exact=True)).get_by_role("button", name="نگاشت به یادداشت بالا", exact=True).click()
         page.get_by_text(f"حساب {code} به یادداشت {number} نگاشت شد.", exact=True).wait_for()
@@ -88,7 +89,7 @@ with sync_playwright() as p:
     page.screenshot(path=str(out / "01-built.png"), full_page=True)
     # Current-period drilldown is the statement label button, not prior-period button.
     page.get_by_role("row").filter(has_text="1 — نقد و بانک نمونه").get_by_role("button", name="مشاهدهٔ منبع", exact=True).click()
-    page.get_by_text("aram-ledger-synthetic.xlsx", exact=False).first.wait_for()
+    page.get_by_text(sample.name, exact=False).first.wait_for()
     page.screenshot(path=str(out / "02-lineage.png"), full_page=True)
     with page.expect_download() as pending:
         page.get_by_role("button", name="خروجی اکسل", exact=True).click()
