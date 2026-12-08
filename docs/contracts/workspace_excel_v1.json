@@ -1,0 +1,34 @@
+{
+  "status": "proposed-for-architecture-review-not-an-import-endpoint",
+  "contract": "aram.workspace",
+  "version": 1,
+  "sheets": {
+    "Guide": ["field", "description_fa", "example"],
+    "Period": ["contract", "version", "company_id", "year_id", "fiscal_year", "base_revision", "ledger_mode", "file_id"],
+    "Ledger": ["حساب", "kol", "ACCOUNT_NAME", "year", "نوع", "T1_CODE", "T2_CODE", "T3_CODE", "T4_CODE", "OPENING", "Debit", "Credit", "CLOSING"],
+    "Notes": ["operation", "identity", "expected_revision", "statement", "section", "note_number", "note_title", "subnote_identity", "subnote_number", "subnote_title", "position"],
+    "Mappings": ["operation", "identity", "expected_revision", "account_code", "note_identity", "subnote_identity", "mapping_type"],
+    "FormulaRows": ["operation", "identity", "expected_revision", "note_identity", "subnote_identity", "row_order", "label", "formula_logic", "bindings_json"]
+  },
+  "operations": ["add", "update", "move", "delete", "keep"],
+  "numbering_policies": ["preserve", "renumber"],
+  "ledger_modes": ["keep", "replace"],
+  "diagnostic_fields": ["sheet", "row", "column", "code", "message_fa"],
+  "period_rows": 1,
+  "header_row": 1,
+  "first_data_row": 2,
+  "amount_format": "exact base-10 integer rial string; Excel numeric integers limited to 2^53-1",
+  "code_format": "text, preserving leading zeros",
+  "deletion": "explicit operation=delete only; missing rows are not deletions",
+  "identity_format": "server-assigned opaque UUID for retained objects; file-scoped temporary IDs for add resolved once in the atomic plan",
+  "mapping_target": "note_identity required; optional subnote_identity must belong to that note; exactly one effective destination",
+  "import": "preview then explicit confirmation; reject wrong period, stale base_revision and invalid graph; one transaction; idempotent file_id bound to payload hash",
+  "notes_columns_fa": {
+    "statement": "نوع صورت مالی",
+    "section": "بخش",
+    "note_number": "شماره یادداشت",
+    "note_title": "عنوان یادداشت",
+    "subnote_number": "شماره زیر‌یادداشت",
+    "subnote_title": "عنوان زیر‌یادداشت"
+  }
+}
