@@ -57,7 +57,7 @@ export default function ReferenceCatalog() {
       <p>{faNumber(data.coverage.table_components)} جزء جدول و {faNumber(data.coverage.table_axes)} محور جدول؛ این اجزا زیر‌یادداشت شماره‌دار نیستند.</p>
       <p>{data.navigation_warning}</p>
       <label>مسیر مرور سرفصل‌ها
-        <select value={navigation} onChange={(e) => setNavigation(e.target.value)}>
+        <select aria-label="مسیر مرور سرفصل‌ها" value={navigation} onChange={(e) => setNavigation(e.target.value)}>
           <option value="">همهٔ سرفصل‌ها ـ هر شناسه فقط یک بار</option>
           {data.navigation.map((n) => <option key={n.key} value={n.key}>{path(n.key)}</option>)}
         </select>
