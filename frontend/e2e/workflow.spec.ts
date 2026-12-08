@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 import { loginAsAdmin } from './helpers'
 
@@ -37,7 +38,11 @@ test.describe('full workbench workflow', () => {
     expect(sample.suggestedFilename()).toBe('aram-ledger-synthetic.xlsx')
     const samplePath = await sample.path()
     expect(samplePath).not.toBeNull()
-    await page.getByLabel('فایل دفتر کل', { exact: true }).setInputFiles(samplePath!)
+    await page.getByLabel('فایل دفتر کل', { exact: true }).setInputFiles({
+      name: sample.suggestedFilename(),
+      mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      buffer: await readFile(samplePath!),
+    })
     await page.getByRole('button', { name: 'پیش‌نمایش دفتر', exact: true }).click()
     await expect(page.getByText(/آمادهٔ ثبت/)).toBeVisible()
     await page.getByRole('button', { name: 'درون‌ریزی', exact: true }).click()
