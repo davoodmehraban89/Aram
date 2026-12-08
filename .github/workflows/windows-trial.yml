@@ -99,3 +99,81 @@ jobs:
             trial-evidence/*
             install.log
           retention-days: 30
+  windows-upgrade-t1:
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: write
+    needs: build
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: Aram-Windows-Trial
+          path: installer
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: '16172940949'
+          run-id: 48070379891
+          github-token: ${{ github.token }}
+          path: previous-installer
+          merge-multiple: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare independent upgrade verifier
+        run: |
+          python -m pip install playwright openpyxl
+          python -m playwright install chromium
+          python -m unittest discover -s packaging -p 'test_windows_upgrade_snapshot.py'
+      - name: Install exact previous delivered EXE
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $baseline = Get-Content packaging/upgrade_baseline.json | ConvertFrom-Json
+          $file = "previous-installer/$($baseline.filename)"
+          if ((Get-FileHash $file -Algorithm SHA256).Hash.ToLower() -ne $baseline.sha256) { throw 'Exact baseline installer hash mismatch' }
+          $setup = Start-Process $file -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/LOG=upgrade-old-install.log' -Wait -PassThru
+          if ($setup.ExitCode -ne 0) { throw "Old installer failed $($setup.ExitCode)" }
+          $exe = "$env:LOCALAPPDATA\Programs\AramTrial\Aram.exe"
+          New-NetFirewallRule -DisplayName AramUpgradeOffline -Direction Outbound -Program $exe -RemoteAddress Internet -Action Block
+      - name: Create retained data with old installed application
+        shell: pwsh
+        run: |
+          $env:GITHUB_SHA = git rev-parse HEAD
+          python packaging/windows_upgrade_test.py seed
+          exit $LASTEXITCODE
+      - name: Install candidate in place without uninstall
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $expected = (Get-Content installer/SHA256SUMS.txt).Split(' ')[0]
+          if ((Get-FileHash installer/Aram-Trial-Setup.exe -Algorithm SHA256).Hash.ToLower() -ne $expected) { throw 'Candidate checksum mismatch' }
+          $setup = Start-Process installer/Aram-Trial-Setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/LOG=upgrade-new-install.log' -Wait -PassThru
+          if ($setup.ExitCode -ne 0) { throw "Upgrade installer failed $($setup.ExitCode)" }
+      - name: Verify same users and retained data with upgraded application
+        shell: pwsh
+        run: |
+          $env:GITHUB_SHA = git rev-parse HEAD
+          python packaging/windows_upgrade_test.py verify
+          exit $LASTEXITCODE
+      - name: Record upgrade verdict on PR
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const files = ['trial-evidence/upgrade-result.json','trial-evidence/upgrade-seed-diagnostic.txt','trial-evidence/upgrade-verify-diagnostic.txt'];
+            const report = files.filter(f=>fs.existsSync(f)).map(f=>f+'\n'+fs.readFileSync(f,'utf8')).join('\n');
+            await github.rest.issues.createComment({owner:context.repo.owner,repo:context.repo.repo,issue_number:context.issue.number,body:'Exact-installer upgrade T1 for '+context.payload.pull_request.head.sha+'\nRun: https://github.com/'+context.repo.owner+'/'+context.repo.repo+'/actions/runs/'+context.runId+'\n```text\n'+(report || 'No upgrade result; inspect failed job').slice(-14000)+'\n```'});
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Aram-Windows-Upgrade-T1-Evidence
+          path: |
+            trial-evidence/*
+            upgrade-*-install.log
+          retention-days: 30
