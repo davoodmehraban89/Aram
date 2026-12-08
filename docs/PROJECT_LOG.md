@@ -88,3 +88,4 @@ Prior append-only history (300 lines) is preserved byte-for-byte in [PROJECT_LOG
 ### WIN2-01 Windows selector and source filename correction
 
 Actual-head run48093007572 built Setup but installed workflow FAILED on exact label lookup for the statement select. Use its accessible combobox role/name instead. Save the app download under its asserted suggested filename and reuse that same name for lineage verification. Previous build is not a passing delivery. Full Windows rerun and fresh-head T1 pending; no upgrade claim.
+- Shared Playwright workflow also required preview before the now-disabled-until-valid import button. It now downloads the in-app synthetic sample, previews it and strictly imports before existing mapping/build/lineage/control checks; real-source parser/API coverage remains separate. Rechecked uploads: only older 12.md and completion-booklet PDF are present, not the requested Windows-upgrade brief.
