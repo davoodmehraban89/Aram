@@ -49,7 +49,11 @@ with sync_playwright() as p:
     page.goto(launch())
     login(page, True)
     page.get_by_role("button", name="ساخت صورت‌های مالی", exact=True).click()
-    page.get_by_text("صورت سود و زیان", exact=False).first.wait_for()
+    page.get_by_role("button", name="1 — نقد و بانک نمونه", exact=True).wait_for()
+    page.get_by_role("button", name="IS", exact=True).click()
+    page.get_by_role("button", name="3 — فروش نمونه", exact=True).wait_for()
+    page.screenshot(path=str(out / "00-income-statement.png"), full_page=True)
+    page.get_by_role("button", name="BS", exact=True).click()
     page.screenshot(path=str(out / "01-built.png"), full_page=True)
     # Current-period drilldown is the statement label button, not prior-period button.
     page.get_by_role("button", name="1 — نقد و بانک نمونه", exact=True).click()
