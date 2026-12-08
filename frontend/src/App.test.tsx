@@ -7,7 +7,7 @@ vi.mock('./api/client', async () => {
   return {
     ...actual,
     api: {
-      createCompany: vi.fn(),
+      listPeriods: vi.fn().mockResolvedValue({ periods: [] }), createCompany: vi.fn(),
       uploadLedger: vi.fn(),
       unknownAccounts: vi.fn().mockResolvedValue({ count: 0, accounts: [] }),
       listStatements: vi.fn().mockResolvedValue({ statements: [], section_labels_fa: {} }),

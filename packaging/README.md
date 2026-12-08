@@ -51,3 +51,21 @@ Then open `http://127.0.0.1:8765/`. Data lives under `%APPDATA%\Aram`
   source of truth.
 - Loopback-only binding; no network interface is exposed.
 - First launch creates the schema + immutability triggers idempotently.
+
+## Trial installer (PH5-01)
+
+`Windows trial installer` Actions workflow builds the frozen app on Windows and
+compiles `packaging/trial.iss` with Inno Setup 6. `Aram-Windows-Trial` artifact
+contains `Aram-Trial-Setup.exe`, `SHA256SUMS.txt`, build commit/base manifest and
+Python dependency inventory. It is unsigned, per-user and adds **Aram Trial** to
+Start Menu. `--demo` selects `%APPDATA%\AramTrial`, separate from normal Aram;
+synthetic fixture is loaded once, never overwrites saved trial work. No preset
+credentials: create a first administrator in the UI. See `TRIAL_README.txt`.
+
+A separate Windows runner installs the artifact and drives the installed EXE
+through the actual shortcut. App external Internet traffic is firewall-blocked;
+Playwright aborts browser non-loopback requests. Synthetic screenshots, XLSX and
+result JSON go to `Aram-Windows-T1-Evidence`. This scoped offline simulation does
+not prove a physically disconnected customer Windows installation. No release,
+code-signing or financial acceptance is implied. Trial approval is not a real-data
+acceptance path; PH1-03a stale-build approval gate is still open.
