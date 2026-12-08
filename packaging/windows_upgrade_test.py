@@ -28,7 +28,7 @@ os.environ["BROWSER"] = (
     f'"{sys.executable}" "{ROOT / "packaging/capture_browser.py"}" %s'
 )
 # Test-only synthetic credentials; never customer credentials.
-PASSWORD = "synthetic-upgrade-test-password"
+PASSWORD = "synthetic-upgrade-test-password"  # pragma: allowlist secret -- synthetic CI accounts only
 
 
 def launch():
