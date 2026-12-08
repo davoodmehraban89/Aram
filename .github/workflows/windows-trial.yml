@@ -37,7 +37,7 @@ jobs:
           $file = 'dist/installer/Aram-Trial-Setup.exe'
           $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLower()
           "$hash  Aram-Trial-Setup.exe" | Set-Content -Encoding ascii dist/installer/SHA256SUMS.txt
-          @{ commit=$sha; base='d17e30b209c1545467223e7fcd19df8a7fe8badb'; installer_sha256=$hash; unsigned=$true; physical_offline_customer_vm='NOT_TESTED' } | ConvertTo-Json | Set-Content dist/installer/build-manifest.json
+          @{ commit=$sha; base='${{ github.event.pull_request.base.sha }}'; installer_sha256=$hash; unsigned=$true; physical_offline_customer_vm='NOT_TESTED' } | ConvertTo-Json | Set-Content dist/installer/build-manifest.json
           python -m pip freeze | Set-Content dist/installer/python-dependencies.txt
       - uses: actions/upload-artifact@v4
         with:
