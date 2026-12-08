@@ -1,7 +1,7 @@
 {
-  "run_id": 48070379891,
-  "artifact_id": 16172940949,
-  "sha256": "c78fe2f4d9fb34c32774aba49b76803eabed454f758af9b646859c8b7ac68148",
+  "run_id": 48130644278,
+  "artifact_id": 16200815096,
+  "sha256": "9934a0177727d8412e6b606bfcd8da50bb433cf910f98b8c640159fcb9029932",
   "filename": "Aram-Trial-Setup.exe",
-  "build_commit": "340e48db6ff5fba3e79f0f1dab75504b9b70da0e"
+  "build_commit": "7e2ba70a378736fed50261b086f2ca71b33f89b2"
 }

@@ -114,10 +114,29 @@ jobs:
         with:
           name: Aram-Windows-Trial
           path: installer
+      - name: Validate delivered installer provenance
+        id: delivered
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const baseline = JSON.parse(fs.readFileSync('packaging/upgrade_baseline.json','utf8'));
+            if (!Number.isSafeInteger(baseline.artifact_id) || baseline.artifact_id <= 0 ||
+                !Number.isSafeInteger(baseline.run_id) || baseline.run_id <= 0 ||
+                !/^[a-f0-9]{64}$/.test(baseline.sha256) || !/^[a-f0-9]{40}$/.test(baseline.build_commit) ||
+                baseline.filename !== 'Aram-Trial-Setup.exe') throw new Error('Invalid delivered baseline manifest');
+            const {data: artifact} = await github.rest.actions.getArtifact({...context.repo, artifact_id: baseline.artifact_id});
+            const {data: run} = await github.rest.actions.getWorkflowRun({...context.repo, run_id: baseline.run_id});
+            if (artifact.expired || artifact.name !== 'Aram-Windows-Trial' ||
+                artifact.workflow_run?.id !== baseline.run_id || artifact.workflow_run?.head_sha !== baseline.build_commit ||
+                run.head_sha !== baseline.build_commit || run.conclusion !== 'success')
+              throw new Error('Delivered installer artifact/run provenance mismatch');
+            core.setOutput('artifact_id', String(baseline.artifact_id));
+            core.setOutput('run_id', String(baseline.run_id));
       - uses: actions/download-artifact@v4
         with:
-          artifact-ids: '16172940949'
-          run-id: 48070379891
+          artifact-ids: ${{ steps.delivered.outputs.artifact_id }}
+          run-id: ${{ steps.delivered.outputs.run_id }}
           github-token: ${{ github.token }}
           path: previous-installer
           merge-multiple: true
