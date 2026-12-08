@@ -109,3 +109,13 @@ describe('MappingPanel', () => {
     expect(await screen.findByText('فایل نامعتبر')).toBeInTheDocument()
   })
 })
+
+it('reloads the mapping queue when a ledger import increments refreshKey', async () => {
+  vi.mocked(api.unknownAccounts).mockResolvedValueOnce({count: 0, accounts: []})
+    .mockResolvedValueOnce({count: 1, accounts: [account]})
+  const {rerender} = render(<MappingPanel yearId={1} refreshKey={0} />)
+  await screen.findByText('حساب نگاشت‌نشده‌ای وجود ندارد.')
+  rerender(<MappingPanel yearId={1} refreshKey={1} />)
+  expect(await screen.findByText('121669')).toBeInTheDocument()
+  expect(api.unknownAccounts).toHaveBeenLastCalledWith(1)
+})

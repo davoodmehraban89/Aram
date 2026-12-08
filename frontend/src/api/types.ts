@@ -165,3 +165,5 @@ export interface AnalysisResult {
   year_id: number
   views: AnalysisView[]
 }
+
+export interface LedgerPreview { rows_for_year: number; can_import: boolean; errors: { row: number; reason: string }[]; rows: { row: number; account: string; name: string; closing: string }[] }
