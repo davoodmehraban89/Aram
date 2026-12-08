@@ -180,8 +180,10 @@ export interface ReferenceCatalogData {
   title: string
   profile: string
   warning: string
-  coverage: { root_headings: number; named_children: number; complete_subnotes: boolean }
+  coverage: { root_headings: number; named_children: number; table_components: number; table_axes: number; complete_subnotes: boolean }
   source: { path: string; sha256: string; pages: number }
   groups: Record<string, string>
-  nodes: { key: string; parent: string | null; title: string; group: string; assigned_number: null; source_page: number; source_label: string }[]
+  navigation_warning: string
+  navigation: { key: string; parent: string | null; title: string; source_page: number }[]
+  nodes: { key: string; parent: string | null; title: string; group: string; assigned_number: null; source_page: number; source_label: string; kind: string; source_kind: string; aggregation: string; account_target: false; navigation_keys: string[] }[]
 }

@@ -16,20 +16,64 @@ def reference_catalog() -> dict[str, Any]:
     data: dict[str, Any] = json.loads(
         (root / "packs/reference-audit-1405/catalog.json").read_text(encoding="utf-8")
     )
+    validate_catalog(data)
+    return data
+
+
+def _tree(items: list[dict[str, Any]], label: str) -> dict[str, dict[str, Any]]:
+    by_key = {item["key"]: item for item in items}
+    if len(by_key) != len(items) or any(not key for key in by_key):
+        raise ValueError(f"duplicate/empty {label} identity")
+    for item in items:
+        visited = {item["key"]}
+        parent = item["parent"]
+        while parent is not None:
+            if parent not in by_key or parent in visited:
+                raise ValueError(f"invalid {label} parent or cycle")
+            visited.add(parent)
+            parent = by_key[parent]["parent"]
+    return by_key
+
+
+def validate_catalog(data: dict[str, Any]) -> None:
+    """Fail closed on malformed packaged data; this does not certify accounting rules."""
     nodes = data["nodes"]
-    by_key = {node["key"]: node for node in nodes}
-    if len(by_key) != len(nodes):
-        raise ValueError("duplicate reference identity")
-    for node in nodes:
-        if node["assigned_number"] is not None:
-            raise ValueError("reference catalog cannot assign year numbers")
-        if node["parent"] is not None:
-            parent = by_key.get(node["parent"])
-            if parent is None or parent["parent"] is not None:
-                raise ValueError("invalid reference parent")
+    by_key = _tree(nodes, "reference")
+    navigation = _tree(data["navigation"], "navigation")
+    for node in [*nodes, *data["navigation"]]:
         if not 1 <= node["source_page"] <= data["source"]["pages"]:
             raise ValueError("invalid reference page")
-    return data
+    for node in nodes:
+        if node["assigned_number"] is not None or node["account_target"] is not False:
+            raise ValueError("reference catalog cannot assign numbers or mapping targets")
+        if node["kind"] not in {"note", "disclosure", "table_component", "table_axis"}:
+            raise ValueError("unknown reference kind")
+        if (node["parent"] is None) != (node["kind"] == "note"):
+            raise ValueError("only note roots may have navigation memberships")
+        if node["group"] not in data["groups"]:
+            raise ValueError("unknown reference group")
+        memberships = node["navigation_keys"]
+        if (node["parent"] is None and not memberships) or (
+            node["parent"] is not None and memberships
+        ):
+            raise ValueError("invalid navigation memberships")
+        if len(memberships) != len(set(memberships)) or any(
+            key not in navigation for key in memberships
+        ):
+            raise ValueError("unknown/duplicate navigation membership")
+        if node["parent"] is not None and by_key[node["parent"]]["group"] != node["group"]:
+            raise ValueError("cross-group reference parent")
+    counts = {
+        "root_headings": "note",
+        "named_children": "disclosure",
+        "table_components": "table_component",
+        "table_axes": "table_axis",
+    }
+    if any(
+        data["coverage"][field] != sum(node["kind"] == kind for node in nodes)
+        for field, kind in counts.items()
+    ):
+        raise ValueError("reference coverage does not match actual nodes")
 
 
 def reference_workbook() -> bytes:
@@ -47,6 +91,11 @@ def reference_workbook() -> bytes:
             "assigned_number",
             "source_page",
             "source_label",
+            "kind",
+            "source_kind",
+            "aggregation",
+            "navigation_keys",
+            "account_target",
         ]
     )
     for node in data["nodes"]:
@@ -60,6 +109,11 @@ def reference_workbook() -> bytes:
                 None,
                 node["source_page"],
                 node["source_label"],
+                node["kind"],
+                node["source_kind"],
+                node["aggregation"],
+                ",".join(node["navigation_keys"]),
+                node["account_target"],
             ]
         )
     guide = wb.create_sheet("Guide")
@@ -78,6 +132,17 @@ def reference_workbook() -> bytes:
     guide.append(
         ["کلید موضوع و والد مستقل از شماره‌اند؛ تغییر شماره نباید مقصد حساب یا فرمول را تغییر دهد."]
     )
+    guide.append([data["navigation_warning"]])
+    guide.append(
+        [
+            "table_component/table_axis",
+            "جزء یا محور جدول است، نه زیر‌یادداشت شماره‌دار یا مقصد نگاشت. نمای تحلیلی، گردش و مبلغ مانده را با هم جمع نکنید.",
+        ]
+    )
+    nav = wb.create_sheet("Navigation")
+    nav.append(["key", "parent_key", "title", "source_page"])
+    for entry in data["navigation"]:
+        nav.append([entry["key"], entry["parent"], entry["title"], entry["source_page"]])
     guide.append(["source_sha256", data["source"]["sha256"]])
     for sheet in wb:
         sheet.freeze_panes = "A2"

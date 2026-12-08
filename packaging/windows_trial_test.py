@@ -56,6 +56,34 @@ with sync_playwright() as p:
     page.get_by_label("سال مالی", exact=True).fill("1404")
     page.get_by_role("button", name="ایجاد", exact=True).click()
     page.get_by_text("حساب نگاشت‌نشده‌ای وجود ندارد.", exact=True).wait_for()
+    # Exercise newly packaged reference data through the installed shared UI.
+    page.get_by_text("کتابخانهٔ سرفصل‌های مرجع ـ مستقل از شمارهٔ یادداشت", exact=True).click()
+    page.get_by_label("مسیر مرور سرفصل‌ها", exact=True).select_option("current-assets")
+    page.get_by_label("جست‌وجوی سرفصل مرجع", exact=True).fill("دریافتنی")
+    page.get_by_text("دریافتنی‌های تجاری و سایر دریافتنی‌ها", exact=True).wait_for()
+    assert page.get_by_text("دریافتنی‌های تجاری و سایر دریافتنی‌ها", exact=True).count() == 1
+    page.get_by_label("مسیر مرور سرفصل‌ها", exact=True).select_option("noncurrent-assets")
+    page.get_by_text("دریافتنی‌های تجاری و سایر دریافتنی‌ها", exact=True).wait_for()
+    page.get_by_label("جست‌وجوی سرفصل مرجع", exact=True).fill("زمین")
+    page.get_by_text("زمین", exact=True).wait_for()
+    page.screenshot(path=str(out / "00-reference-catalog.png"), full_page=True)
+    with page.expect_download() as reference_download:
+        page.get_by_role("button", name="دریافت فهرست مرجع Excel ـ فقط برای مرور", exact=True).click()
+    reference_file = out / "aram-reference-topics.xlsx"
+    assert reference_download.value.suggested_filename == reference_file.name
+    reference_download.value.save_as(reference_file)
+    reference_wb = load_workbook(reference_file, read_only=True)
+    reference_rows = list(reference_wb["ReferenceTopics"].values)
+    assert len(reference_rows) == 149
+    assert len({row[1] for row in reference_rows[1:]}) == 148
+    assert all(row[5] is None and row[12] is False for row in reference_rows[1:])
+    assert sum(row[8] == "note" for row in reference_rows[1:]) == 50
+    assert any(row[1] == "proposed-dividends" and row[6] == 79 for row in reference_rows[1:])
+    assert "Navigation" in reference_wb.sheetnames
+    reference_wb.close()
+    page.get_by_label("جست‌وجوی سرفصل مرجع", exact=True).fill("")
+    page.get_by_label("مسیر مرور سرفصل‌ها", exact=True).select_option("")
+    page.get_by_text("کتابخانهٔ سرفصل‌های مرجع ـ مستقل از شمارهٔ یادداشت", exact=True).click()
     with page.expect_download() as pending:
         page.get_by_role("button", name="دانلود نمونهٔ مصنوعی دفتر", exact=True).click()
     sample = out / "aram-ledger-synthetic.xlsx"
@@ -111,4 +139,4 @@ with sync_playwright() as p:
     browser.close()
     subprocess.run(["taskkill", "/F", "/IM", "Aram.exe", "/T"], capture_output=True)
 url_file.unlink(missing_ok=True)
-(out / "result.json").write_text(json.dumps({"commit": os.environ["GITHUB_SHA"], "result": "PASS", "environment": "fresh GitHub Windows runner; installed app outbound denied by firewall, browser non-loopback requests aborted", "physical_offline_customer_vm": "NOT_TESTED", "steps": ["silent install + Start Menu launch", "bootstrap + new empty company/year + app-downloaded synthetic XLSX + preview + strict import + automatic mapping queue refresh + app-downloaded mapping sample + preview/strict mapping import + BS/IS build", "lineage + valid XLSX", "kill app + Start Menu restart + same saved period"], "xlsx_sha256": hashlib.sha256(xlsx.read_bytes()).hexdigest()}, indent=2), encoding="utf-8")
+(out / "result.json").write_text(json.dumps({"commit": os.environ["GITHUB_SHA"], "result": "PASS", "environment": "fresh GitHub Windows runner; installed app outbound denied by firewall, browser non-loopback requests aborted", "physical_offline_customer_vm": "NOT_TESTED", "steps": ["silent install + Start Menu launch", "bootstrap + new empty company/year + app-downloaded synthetic XLSX + preview + strict import + automatic mapping queue refresh + app-downloaded mapping sample + preview/strict mapping import + BS/IS build", "offline installed catalog navigation/search + reference XLSX with stable IDs and blank numbers", "lineage + valid XLSX", "kill app + Start Menu restart + same saved period"], "xlsx_sha256": hashlib.sha256(xlsx.read_bytes()).hexdigest()}, indent=2), encoding="utf-8")

@@ -1,7 +1,7 @@
 {
   "schema": "aram.reference-catalog/v1",
   "catalog_id": "audit-1405-manufacturing",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "title": "فهرست مرجع نمونه سازمان حسابرسی ـ ویرایش ۱۴۰۵",
   "profile": "نمونه شرکت تولیدی سهامی عام؛ نه الگوی الزام‌آور همه صنایع و همه سال‌ها",
   "source": {
@@ -11,8 +11,10 @@
   },
   "coverage": {
     "root_headings": 50,
-    "named_children": 24,
-    "complete_subnotes": false
+    "named_children": 69,
+    "complete_subnotes": false,
+    "table_components": 27,
+    "table_axes": 2
   },
   "warning": "فهرست مرجع است، نه شماره‌گذاری یا نگاشت قطعی. مقدمه صفحه ۴ درج سرفصل و افشای متناسب با شرایط را مجاز/لازم می‌داند. همه بندها و زیر‌یادداشت‌ها هنوز فهرست‌برداری نشده‌اند.",
   "groups": {
@@ -32,7 +34,15 @@
       "group": "general",
       "source_page": 15,
       "source_label": "1",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": [
+        "general"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "new-standards",
@@ -41,7 +51,15 @@
       "group": "general",
       "source_page": 15,
       "source_label": "2",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": [
+        "general"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "policies",
@@ -50,7 +68,15 @@
       "group": "general",
       "source_page": 17,
       "source_label": "3",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": [
+        "general"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "judgements",
@@ -59,7 +85,15 @@
       "group": "general",
       "source_page": 25,
       "source_label": "4",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": [
+        "general"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "revenue",
@@ -68,7 +102,15 @@
       "group": "income",
       "source_page": 26,
       "source_label": "5",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": [
+        "income"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "segments",
@@ -77,7 +119,15 @@
       "group": "income",
       "source_page": 29,
       "source_label": "6",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "separate_disclosure",
+      "account_target": false,
+      "navigation_keys": [
+        "income"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "cost-of-revenue",
@@ -86,7 +136,15 @@
       "group": "income",
       "source_page": 30,
       "source_label": "7",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": [
+        "income"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "selling-admin",
@@ -95,7 +153,15 @@
       "group": "income",
       "source_page": 31,
       "source_label": "8",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": [
+        "income"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "receivables-impairment",
@@ -104,7 +170,15 @@
       "group": "income",
       "source_page": 31,
       "source_label": "9",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": [
+        "income"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "other-income",
@@ -113,7 +187,15 @@
       "group": "income",
       "source_page": 32,
       "source_label": "10",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": [
+        "income"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "other-expenses",
@@ -122,7 +204,15 @@
       "group": "income",
       "source_page": 32,
       "source_label": "11",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": [
+        "income"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "finance-costs",
@@ -131,7 +221,15 @@
       "group": "income",
       "source_page": 32,
       "source_label": "12",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": [
+        "income"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "non-operating",
@@ -140,7 +238,15 @@
       "group": "income",
       "source_page": 33,
       "source_label": "13",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": [
+        "income"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "discontinued",
@@ -149,7 +255,15 @@
       "group": "income",
       "source_page": 34,
       "source_label": "14",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "separate_disclosure",
+      "account_target": false,
+      "navigation_keys": [
+        "income"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "eps",
@@ -158,7 +272,15 @@
       "group": "income",
       "source_page": 35,
       "source_label": "15",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "separate_disclosure",
+      "account_target": false,
+      "navigation_keys": [
+        "income"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "ppe",
@@ -167,7 +289,15 @@
       "group": "assets",
       "source_page": 36,
       "source_label": "16",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "movement_matrix",
+      "account_target": false,
+      "navigation_keys": [
+        "noncurrent-assets"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "investment-property",
@@ -176,7 +306,15 @@
       "group": "assets",
       "source_page": 39,
       "source_label": "17",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": [
+        "noncurrent-assets"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "intangibles",
@@ -185,7 +323,15 @@
       "group": "assets",
       "source_page": 40,
       "source_label": "18",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": [
+        "noncurrent-assets"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "long-investments",
@@ -194,7 +340,15 @@
       "group": "assets",
       "source_page": 41,
       "source_label": "19",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": [
+        "noncurrent-assets"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "receivables",
@@ -203,7 +357,16 @@
       "group": "assets",
       "source_page": 43,
       "source_label": "20",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": [
+        "noncurrent-assets",
+        "current-assets"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "other-assets",
@@ -212,7 +375,15 @@
       "group": "assets",
       "source_page": 46,
       "source_label": "21",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": [
+        "noncurrent-assets"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "prepayments",
@@ -221,7 +392,15 @@
       "group": "assets",
       "source_page": 46,
       "source_label": "22",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": [
+        "current-assets"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "inventories",
@@ -230,7 +409,15 @@
       "group": "assets",
       "source_page": 47,
       "source_label": "23",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": [
+        "current-assets"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "contract-assets",
@@ -239,7 +426,15 @@
       "group": "assets",
       "source_page": 48,
       "source_label": "24",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": [
+        "current-assets"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "short-investments",
@@ -248,7 +443,15 @@
       "group": "assets",
       "source_page": 48,
       "source_label": "25",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": [
+        "current-assets"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "cash",
@@ -257,7 +460,15 @@
       "group": "assets",
       "source_page": 49,
       "source_label": "26",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": [
+        "current-assets"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "held-for-sale",
@@ -266,7 +477,16 @@
       "group": "assets",
       "source_page": 49,
       "source_label": "27",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "separate_disclosure",
+      "account_target": false,
+      "navigation_keys": [
+        "current-assets",
+        "current-liabilities"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "capital",
@@ -275,7 +495,15 @@
       "group": "equity",
       "source_page": 50,
       "source_label": "28",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": [
+        "equity"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "capital-in-progress",
@@ -284,7 +512,15 @@
       "group": "equity",
       "source_page": 51,
       "source_label": "29",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": [
+        "equity"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "share-premium",
@@ -293,7 +529,15 @@
       "group": "equity",
       "source_page": 51,
       "source_label": "30",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": [
+        "equity"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "legal-reserve",
@@ -302,7 +546,15 @@
       "group": "equity",
       "source_page": 51,
       "source_label": "31",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": [
+        "equity"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "other-reserves",
@@ -311,7 +563,15 @@
       "group": "equity",
       "source_page": 51,
       "source_label": "32",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": [
+        "equity"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "treasury-shares",
@@ -320,7 +580,15 @@
       "group": "equity",
       "source_page": 52,
       "source_label": "33",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": [
+        "equity"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "payables",
@@ -329,7 +597,16 @@
       "group": "liabilities",
       "source_page": 53,
       "source_label": "34",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": [
+        "noncurrent-liabilities",
+        "current-liabilities"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "borrowings",
@@ -338,7 +615,16 @@
       "group": "liabilities",
       "source_page": 55,
       "source_label": "35",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": [
+        "noncurrent-liabilities",
+        "current-liabilities"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "tax",
@@ -347,7 +633,17 @@
       "group": "liabilities",
       "source_page": 60,
       "source_label": "36",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "separate_disclosure",
+      "account_target": false,
+      "navigation_keys": [
+        "noncurrent-assets",
+        "noncurrent-liabilities",
+        "current-liabilities"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "employee-benefits",
@@ -356,7 +652,15 @@
       "group": "liabilities",
       "source_page": 63,
       "source_label": "37",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": [
+        "noncurrent-liabilities"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "dividends",
@@ -365,7 +669,15 @@
       "group": "liabilities",
       "source_page": 64,
       "source_label": "38",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": [
+        "current-liabilities"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "provisions",
@@ -374,7 +686,15 @@
       "group": "liabilities",
       "source_page": 64,
       "source_label": "39",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": [
+        "current-liabilities"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "contract-liabilities",
@@ -383,7 +703,15 @@
       "group": "liabilities",
       "source_page": 65,
       "source_label": "40",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": [
+        "current-liabilities"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "advances",
@@ -392,7 +720,15 @@
       "group": "liabilities",
       "source_page": 66,
       "source_label": "41",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": [
+        "current-liabilities"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "restatement",
@@ -401,7 +737,15 @@
       "group": "other",
       "source_page": 67,
       "source_label": "42",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "separate_disclosure",
+      "account_target": false,
+      "navigation_keys": [
+        "other"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "cash-from-operations",
@@ -410,7 +754,15 @@
       "group": "cash-flow",
       "source_page": 70,
       "source_label": "43",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "separate_disclosure",
+      "account_target": false,
+      "navigation_keys": [
+        "cash-flow"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "noncash",
@@ -419,7 +771,15 @@
       "group": "cash-flow",
       "source_page": 71,
       "source_label": "44",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "separate_disclosure",
+      "account_target": false,
+      "navigation_keys": [
+        "cash-flow"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "risk",
@@ -428,7 +788,15 @@
       "group": "other",
       "source_page": 71,
       "source_label": "45",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "separate_disclosure",
+      "account_target": false,
+      "navigation_keys": [
+        "other"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "foreign-currency",
@@ -437,7 +805,15 @@
       "group": "other",
       "source_page": 74,
       "source_label": "46",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "separate_disclosure",
+      "account_target": false,
+      "navigation_keys": [
+        "other"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "related-parties",
@@ -446,7 +822,15 @@
       "group": "other",
       "source_page": 76,
       "source_label": "47",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "separate_disclosure",
+      "account_target": false,
+      "navigation_keys": [
+        "other"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "contingencies",
@@ -455,7 +839,15 @@
       "group": "other",
       "source_page": 78,
       "source_label": "48",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "separate_disclosure",
+      "account_target": false,
+      "navigation_keys": [
+        "other"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "subsequent-events",
@@ -464,7 +856,15 @@
       "group": "other",
       "source_page": 79,
       "source_label": "49",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "separate_disclosure",
+      "account_target": false,
+      "navigation_keys": [
+        "other"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "proposed-dividends",
@@ -473,7 +873,15 @@
       "group": "other",
       "source_page": 79,
       "source_label": "50",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "note",
+      "source_kind": "numbered_heading",
+      "aggregation": "separate_disclosure",
+      "account_target": false,
+      "navigation_keys": [
+        "other"
+      ],
+      "navigation_warning": "نمای مرور است؛ موضوع مشترک با همان شناسه در چند بخش دیده می‌شود و به معنی تخصیص مبلغ یا جمع‌پذیری نیست."
     },
     {
       "key": "history/history",
@@ -482,7 +890,12 @@
       "group": "general",
       "source_page": 15,
       "source_label": "1-1",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
     },
     {
       "key": "history/activities",
@@ -491,7 +904,12 @@
       "group": "general",
       "source_page": 15,
       "source_label": "2-1",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
     },
     {
       "key": "history/staff",
@@ -500,7 +918,12 @@
       "group": "general",
       "source_page": 15,
       "source_label": "3-1",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
     },
     {
       "key": "new-standards/effective",
@@ -509,7 +932,12 @@
       "group": "general",
       "source_page": 15,
       "source_label": "1-2",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
     },
     {
       "key": "new-standards/future",
@@ -518,7 +946,12 @@
       "group": "general",
       "source_page": 16,
       "source_label": "2-2",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
     },
     {
       "key": "revenue/sales",
@@ -527,7 +960,12 @@
       "group": "income",
       "source_page": 26,
       "source_label": "1-5",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
     },
     {
       "key": "revenue/services",
@@ -536,7 +974,12 @@
       "group": "income",
       "source_page": 27,
       "source_label": "2-5",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
     },
     {
       "key": "revenue/related-split",
@@ -545,7 +988,12 @@
       "group": "income",
       "source_page": 27,
       "source_label": "3-5",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "alternative_analysis",
+      "account_target": false,
+      "navigation_keys": []
     },
     {
       "key": "revenue/cost-comparison",
@@ -554,7 +1002,12 @@
       "group": "income",
       "source_page": 28,
       "source_label": "4-5",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "alternative_analysis",
+      "account_target": false,
+      "navigation_keys": []
     },
     {
       "key": "receivables/short-term",
@@ -563,7 +1016,12 @@
       "group": "assets",
       "source_page": 43,
       "source_label": "1-20",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
     },
     {
       "key": "receivables/long-term",
@@ -572,7 +1030,12 @@
       "group": "assets",
       "source_page": 44,
       "source_label": "2-20",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
     },
     {
       "key": "long-investments/shares",
@@ -581,7 +1044,12 @@
       "group": "assets",
       "source_page": 41,
       "source_label": "19-1",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
     },
     {
       "key": "long-investments/securities",
@@ -590,7 +1058,12 @@
       "group": "assets",
       "source_page": 42,
       "source_label": "2-19",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
     },
     {
       "key": "long-investments/deposits",
@@ -599,7 +1072,12 @@
       "group": "assets",
       "source_page": 42,
       "source_label": "3-19",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
     },
     {
       "key": "payables/short-term",
@@ -608,7 +1086,12 @@
       "group": "liabilities",
       "source_page": 53,
       "source_label": "1-34",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
     },
     {
       "key": "payables/long-term",
@@ -617,7 +1100,12 @@
       "group": "liabilities",
       "source_page": 54,
       "source_label": "2-34",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
     },
     {
       "key": "restatement/errors",
@@ -626,7 +1114,12 @@
       "group": "other",
       "source_page": 67,
       "source_label": "1-42",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
     },
     {
       "key": "restatement/policies",
@@ -635,7 +1128,12 @@
       "group": "other",
       "source_page": 67,
       "source_label": "2-42",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
     },
     {
       "key": "restatement/reclassification",
@@ -644,7 +1142,12 @@
       "group": "other",
       "source_page": 67,
       "source_label": "3-42",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
     },
     {
       "key": "risk/capital",
@@ -653,7 +1156,12 @@
       "group": "other",
       "source_page": 71,
       "source_label": "1-45",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
     },
     {
       "key": "risk/objectives",
@@ -662,7 +1170,12 @@
       "group": "other",
       "source_page": 71,
       "source_label": "2-45",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
     },
     {
       "key": "risk/market",
@@ -671,7 +1184,12 @@
       "group": "other",
       "source_page": 72,
       "source_label": "3-45",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
     },
     {
       "key": "risk/credit",
@@ -680,7 +1198,12 @@
       "group": "other",
       "source_page": 73,
       "source_label": "4-45",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
     },
     {
       "key": "risk/liquidity",
@@ -689,7 +1212,1123 @@
       "group": "other",
       "source_page": 74,
       "source_label": "5-45",
-      "assigned_number": null
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "policies/measurement",
+      "parent": "policies",
+      "title": "مبانی اندازه‌گیری استفاده‌شده در تهیه صورت‌های مالی",
+      "group": "general",
+      "source_page": 17,
+      "source_label": "1-3",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "policies/revenue",
+      "parent": "policies",
+      "title": "درآمد عملیاتی",
+      "group": "general",
+      "source_page": 17,
+      "source_label": "2-3",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "policies/contracts",
+      "parent": "policies",
+      "title": "دارایی‌های حاصل از قرارداد با مشتریان و بدهی‌های ناشی از قرارداد با مشتریان",
+      "group": "general",
+      "source_page": 17,
+      "source_label": "3-3",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "policies/segments",
+      "parent": "policies",
+      "title": "گزارشگری برحسب قسمت‌های مختلف",
+      "group": "general",
+      "source_page": 18,
+      "source_label": "4-3",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "policies/currency",
+      "parent": "policies",
+      "title": "تسعیر ارز",
+      "group": "general",
+      "source_page": 18,
+      "source_label": "5-3",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "policies/borrowing-costs",
+      "parent": "policies",
+      "title": "مخارج تأمین مالی",
+      "group": "general",
+      "source_page": 19,
+      "source_label": "6-3",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "policies/ppe",
+      "parent": "policies",
+      "title": "دارایی‌های ثابت مشهود",
+      "group": "general",
+      "source_page": 19,
+      "source_label": "7-3",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "policies/revaluation",
+      "parent": "policies",
+      "title": "مازاد تجدید ارزیابی دارایی‌ها",
+      "group": "general",
+      "source_page": 20,
+      "source_label": "8-3",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "policies/property",
+      "parent": "policies",
+      "title": "سرمایه‌گذاری در املاک",
+      "group": "general",
+      "source_page": 21,
+      "source_label": "9-3",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "policies/intangibles",
+      "parent": "policies",
+      "title": "دارایی‌های نامشهود",
+      "group": "general",
+      "source_page": 21,
+      "source_label": "10-3",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "policies/impairment",
+      "parent": "policies",
+      "title": "زیان کاهش ارزش دارایی‌ها",
+      "group": "general",
+      "source_page": 21,
+      "source_label": "11-3",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "policies/inventory",
+      "parent": "policies",
+      "title": "موجودی مواد و کالا",
+      "group": "general",
+      "source_page": 22,
+      "source_label": "12-3",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "policies/held-for-sale",
+      "parent": "policies",
+      "title": "دارایی‌های غیرجاری نگهداری‌شده برای فروش",
+      "group": "general",
+      "source_page": 22,
+      "source_label": "13-3",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "policies/provisions",
+      "parent": "policies",
+      "title": "ذخایر",
+      "group": "general",
+      "source_page": 22,
+      "source_label": "14-3",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "policies/investments",
+      "parent": "policies",
+      "title": "سرمایه‌گذاری‌ها",
+      "group": "general",
+      "source_page": 24,
+      "source_label": "15-3",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "policies/bonds",
+      "parent": "policies",
+      "title": "اوراق مشارکت",
+      "group": "general",
+      "source_page": 24,
+      "source_label": "16-3",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "policies/treasury",
+      "parent": "policies",
+      "title": "سهام خزانه",
+      "group": "general",
+      "source_page": 24,
+      "source_label": "17-3",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "policies/tax",
+      "parent": "policies",
+      "title": "مالیات بر درآمد",
+      "group": "general",
+      "source_page": 25,
+      "source_label": "18-3",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "policies/provisions/warranty",
+      "parent": "policies/provisions",
+      "title": "ذخیره تضمین محصولات (گارانتی)",
+      "group": "general",
+      "source_page": 23,
+      "source_label": "1-14-3",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "policies/provisions/onerous",
+      "parent": "policies/provisions",
+      "title": "ذخیره قراردادهای زیان‌بار",
+      "group": "general",
+      "source_page": 23,
+      "source_label": "2-14-3",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "policies/provisions/employee",
+      "parent": "policies/provisions",
+      "title": "ذخیره مزایای پایان خدمت کارکنان",
+      "group": "general",
+      "source_page": 23,
+      "source_label": "3-14-3",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "policies/tax/expense",
+      "parent": "policies/tax",
+      "title": "هزینه مالیات",
+      "group": "general",
+      "source_page": 25,
+      "source_label": "1-18-3",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "policies/tax/deferred",
+      "parent": "policies/tax",
+      "title": "مالیات انتقالی",
+      "group": "general",
+      "source_page": 25,
+      "source_label": "2-18-3",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "judgements/policies",
+      "parent": "judgements",
+      "title": "قضاوت‌ها در فرآیند بکارگیری رویه‌های حسابداری",
+      "group": "general",
+      "source_page": 25,
+      "source_label": "1-4",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "judgements/estimates",
+      "parent": "judgements",
+      "title": "قضاوت مربوط به برآوردها",
+      "group": "general",
+      "source_page": 26,
+      "source_label": "2-4",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "judgements/policies/investments",
+      "parent": "judgements/policies",
+      "title": "طبقه‌بندی سرمایه‌گذاری‌ها در طبقه دارایی‌های غیرجاری",
+      "group": "general",
+      "source_page": 25,
+      "source_label": "1-1-4",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "judgements/estimates/warranty",
+      "parent": "judgements/estimates",
+      "title": "ذخیره تضمین محصولات",
+      "group": "general",
+      "source_page": 26,
+      "source_label": "1-2-4",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "segments/commercial",
+      "parent": "segments",
+      "title": "اطلاعات مربوط به قسمت‌های تجاری",
+      "group": "income",
+      "source_page": 29,
+      "source_label": "1-6",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "not_specified",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "receivables/ageing",
+      "parent": "receivables",
+      "title": "مدت زمان دریافتنی‌های معوق بدون کاهش ارزش",
+      "group": "assets",
+      "source_page": 45,
+      "source_label": "4-20",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_table_caption",
+      "aggregation": "alternative_analysis",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "receivables/impairment-movement",
+      "parent": "receivables",
+      "title": "گردش حساب کاهش ارزش دریافتنی‌ها",
+      "group": "assets",
+      "source_page": 45,
+      "source_label": "5-20",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_table_caption",
+      "aggregation": "movement_matrix",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "inventories/held-by-others",
+      "parent": "inventories",
+      "title": "موجودی‌ها نزد دیگران",
+      "group": "assets",
+      "source_page": 47,
+      "source_label": "2-23",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_table_caption",
+      "aggregation": "alternative_analysis",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "contract-assets/persons",
+      "parent": "contract-assets",
+      "title": "دارایی‌های حاصل از قرارداد به تفکیک اشخاص",
+      "group": "assets",
+      "source_page": 48,
+      "source_label": "3-24",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "alternative_analysis",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "capital/share-reconciliation",
+      "parent": "capital",
+      "title": "صورت تطبیق تعداد سهام اول سال و پایان سال",
+      "group": "equity",
+      "source_page": 50,
+      "source_label": "1-28",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "movement_matrix",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "payables/maturity",
+      "parent": "payables",
+      "title": "سررسید اسناد پرداختنی بلندمدت",
+      "group": "liabilities",
+      "source_page": 55,
+      "source_label": "3-34",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_table_caption",
+      "aggregation": "alternative_analysis",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "tax/payable-movement",
+      "parent": "tax",
+      "title": "گردش حساب مالیات پرداختنی",
+      "group": "liabilities",
+      "source_page": 60,
+      "source_label": "1-36",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_table_caption",
+      "aggregation": "alternative_analysis",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "tax/expense",
+      "parent": "tax",
+      "title": "اجزای عمده هزینه مالیات بر درآمد",
+      "group": "liabilities",
+      "source_page": 61,
+      "source_label": "4-36",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_table_caption",
+      "aggregation": "alternative_analysis",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "tax/reconciliation",
+      "parent": "tax",
+      "title": "صورت تطبیق هزینه مالیات بر درآمد و مالیات با نرخ قابل اعمال",
+      "group": "liabilities",
+      "source_page": 62,
+      "source_label": "5-36",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_table_caption",
+      "aggregation": "alternative_analysis",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "tax/deferred",
+      "parent": "tax",
+      "title": "مالیات انتقالی مربوط به تفاوت‌های موقتی",
+      "group": "liabilities",
+      "source_page": 62,
+      "source_label": "6-36",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_table_caption",
+      "aggregation": "alternative_analysis",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "tax/deferred-movement",
+      "parent": "tax",
+      "title": "گردش حساب مالیات انتقالی",
+      "group": "liabilities",
+      "source_page": 63,
+      "source_label": "7-36",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_table_caption",
+      "aggregation": "alternative_analysis",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "contract-liabilities/persons",
+      "parent": "contract-liabilities",
+      "title": "بدهی‌های ناشی از قرارداد به تفکیک اشخاص",
+      "group": "liabilities",
+      "source_page": 66,
+      "source_label": "1-40",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "alternative_analysis",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "related-parties/transactions",
+      "parent": "related-parties",
+      "title": "معاملات شرکت با اشخاص وابسته طی سال مورد گزارش",
+      "group": "other",
+      "source_page": 76,
+      "source_label": "1-47",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "alternative_analysis",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "related-parties/balances",
+      "parent": "related-parties",
+      "title": "مانده حساب‌های نهایی اشخاص وابسته شرکت",
+      "group": "other",
+      "source_page": 77,
+      "source_label": "2-47",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "alternative_analysis",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "contingencies/contingent-liabilities",
+      "parent": "contingencies",
+      "title": "بدهی‌های احتمالی",
+      "group": "other",
+      "source_page": 78,
+      "source_label": "3-48",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "separate_disclosure",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "contingencies/contingent-assets",
+      "parent": "contingencies",
+      "title": "دارایی‌های احتمالی",
+      "group": "other",
+      "source_page": 79,
+      "source_label": "4-48",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_heading",
+      "aggregation": "separate_disclosure",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "revenue/sales/domestic",
+      "parent": "revenue/sales",
+      "title": "داخلی",
+      "group": "income",
+      "source_page": 26,
+      "source_label": "داخلی",
+      "assigned_number": null,
+      "kind": "table_component",
+      "source_kind": "table_row",
+      "aggregation": "table_axis_only",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "revenue/sales/exports",
+      "parent": "revenue/sales",
+      "title": "صادراتی",
+      "group": "income",
+      "source_page": 26,
+      "source_label": "صادراتی",
+      "assigned_number": null,
+      "kind": "table_component",
+      "source_kind": "table_row",
+      "aggregation": "table_axis_only",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "revenue/sales/returns",
+      "parent": "revenue/sales",
+      "title": "برگشت از فروش",
+      "group": "income",
+      "source_page": 26,
+      "source_label": "برگشت از فروش",
+      "assigned_number": null,
+      "kind": "table_component",
+      "source_kind": "table_row",
+      "aggregation": "table_axis_only",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "revenue/sales/discounts",
+      "parent": "revenue/sales",
+      "title": "تخفیفات",
+      "group": "income",
+      "source_page": 26,
+      "source_label": "تخفیفات",
+      "assigned_number": null,
+      "kind": "table_component",
+      "source_kind": "table_row",
+      "aggregation": "table_axis_only",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "revenue/services/over-time",
+      "parent": "revenue/services",
+      "title": "خدمات ارائه‌شده در طول زمان",
+      "group": "income",
+      "source_page": 27,
+      "source_label": "خدمات ارائه‌شده در طول زمان",
+      "assigned_number": null,
+      "kind": "table_component",
+      "source_kind": "table_row",
+      "aggregation": "table_axis_only",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "revenue/services/point-in-time",
+      "parent": "revenue/services",
+      "title": "خدمات ارائه‌شده در نقطه‌ای از زمان",
+      "group": "income",
+      "source_page": 27,
+      "source_label": "خدمات ارائه‌شده در نقطه‌ای از زمان",
+      "assigned_number": null,
+      "kind": "table_component",
+      "source_kind": "table_row",
+      "aggregation": "table_axis_only",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "ppe/land",
+      "parent": "ppe",
+      "title": "زمین",
+      "group": "assets",
+      "source_page": 36,
+      "source_label": "زمین",
+      "assigned_number": null,
+      "kind": "table_component",
+      "source_kind": "table_column",
+      "aggregation": "table_axis_only",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "ppe/buildings",
+      "parent": "ppe",
+      "title": "ساختمان",
+      "group": "assets",
+      "source_page": 36,
+      "source_label": "ساختمان",
+      "assigned_number": null,
+      "kind": "table_component",
+      "source_kind": "table_column",
+      "aggregation": "table_axis_only",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "ppe/leased-buildings",
+      "parent": "ppe",
+      "title": "ساختمان (اجاره سرمایه‌ای)",
+      "group": "assets",
+      "source_page": 36,
+      "source_label": "ساختمان (اجاره سرمایه‌ای)",
+      "assigned_number": null,
+      "kind": "table_component",
+      "source_kind": "table_column",
+      "aggregation": "table_axis_only",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "ppe/installations",
+      "parent": "ppe",
+      "title": "تأسیسات",
+      "group": "assets",
+      "source_page": 36,
+      "source_label": "تأسیسات",
+      "assigned_number": null,
+      "kind": "table_component",
+      "source_kind": "table_column",
+      "aggregation": "table_axis_only",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "ppe/machinery",
+      "parent": "ppe",
+      "title": "ماشین‌آلات و تجهیزات",
+      "group": "assets",
+      "source_page": 36,
+      "source_label": "ماشین‌آلات و تجهیزات",
+      "assigned_number": null,
+      "kind": "table_component",
+      "source_kind": "table_column",
+      "aggregation": "table_axis_only",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "ppe/vehicles",
+      "parent": "ppe",
+      "title": "وسایل نقلیه",
+      "group": "assets",
+      "source_page": 36,
+      "source_label": "وسایل نقلیه",
+      "assigned_number": null,
+      "kind": "table_component",
+      "source_kind": "table_column",
+      "aggregation": "table_axis_only",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "ppe/furniture",
+      "parent": "ppe",
+      "title": "اثاثه و منصوبات",
+      "group": "assets",
+      "source_page": 36,
+      "source_label": "اثاثه و منصوبات",
+      "assigned_number": null,
+      "kind": "table_component",
+      "source_kind": "table_column",
+      "aggregation": "table_axis_only",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "ppe/tools",
+      "parent": "ppe",
+      "title": "ابزارآلات",
+      "group": "assets",
+      "source_page": 36,
+      "source_label": "ابزارآلات",
+      "assigned_number": null,
+      "kind": "table_component",
+      "source_kind": "table_column",
+      "aggregation": "table_axis_only",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "ppe/construction",
+      "parent": "ppe",
+      "title": "دارایی‌های در جریان تکمیل",
+      "group": "assets",
+      "source_page": 36,
+      "source_label": "دارایی‌های در جریان تکمیل",
+      "assigned_number": null,
+      "kind": "table_component",
+      "source_kind": "table_column",
+      "aggregation": "table_axis_only",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "ppe/capital-prepayments",
+      "parent": "ppe",
+      "title": "پیش‌پرداخت‌های سرمایه‌ای",
+      "group": "assets",
+      "source_page": 36,
+      "source_label": "پیش‌پرداخت‌های سرمایه‌ای",
+      "assigned_number": null,
+      "kind": "table_component",
+      "source_kind": "table_column",
+      "aggregation": "table_axis_only",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "ppe/capital-inventory",
+      "parent": "ppe",
+      "title": "اقلام سرمایه‌ای در انبار",
+      "group": "assets",
+      "source_page": 36,
+      "source_label": "اقلام سرمایه‌ای در انبار",
+      "assigned_number": null,
+      "kind": "table_component",
+      "source_kind": "table_column",
+      "aggregation": "table_axis_only",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "cash/rial-bank",
+      "parent": "cash",
+      "title": "موجودی نزد بانک‌ها ـ ریالی",
+      "group": "assets",
+      "source_page": 49,
+      "source_label": "موجودی نزد بانک‌ها ـ ریالی",
+      "assigned_number": null,
+      "kind": "table_component",
+      "source_kind": "table_row",
+      "aggregation": "table_axis_only",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "cash/currency-bank",
+      "parent": "cash",
+      "title": "موجودی نزد بانک‌ها ـ ارزی",
+      "group": "assets",
+      "source_page": 49,
+      "source_label": "موجودی نزد بانک‌ها ـ ارزی",
+      "assigned_number": null,
+      "kind": "table_component",
+      "source_kind": "table_row",
+      "aggregation": "table_axis_only",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "cash/rial-on-hand",
+      "parent": "cash",
+      "title": "موجودی صندوق و تنخواه‌گردان‌ها ـ ریالی",
+      "group": "assets",
+      "source_page": 49,
+      "source_label": "موجودی صندوق و تنخواه‌گردان‌ها ـ ریالی",
+      "assigned_number": null,
+      "kind": "table_component",
+      "source_kind": "table_row",
+      "aggregation": "table_axis_only",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "cash/currency-on-hand",
+      "parent": "cash",
+      "title": "موجودی صندوق و تنخواه‌گردان‌ها ـ ارزی",
+      "group": "assets",
+      "source_page": 49,
+      "source_label": "موجودی صندوق و تنخواه‌گردان‌ها ـ ارزی",
+      "assigned_number": null,
+      "kind": "table_component",
+      "source_kind": "table_row",
+      "aggregation": "table_axis_only",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "cash/in-transit",
+      "parent": "cash",
+      "title": "وجوه نقد در راه",
+      "group": "assets",
+      "source_page": 49,
+      "source_label": "وجوه نقد در راه",
+      "assigned_number": null,
+      "kind": "table_component",
+      "source_kind": "table_row",
+      "aggregation": "table_axis_only",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "inventories/finished",
+      "parent": "inventories",
+      "title": "کالای ساخته‌شده",
+      "group": "assets",
+      "source_page": 47,
+      "source_label": "کالای ساخته‌شده",
+      "assigned_number": null,
+      "kind": "table_component",
+      "source_kind": "table_row",
+      "aggregation": "table_axis_only",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "inventories/work-in-progress",
+      "parent": "inventories",
+      "title": "کالای در جریان ساخت",
+      "group": "assets",
+      "source_page": 47,
+      "source_label": "کالای در جریان ساخت",
+      "assigned_number": null,
+      "kind": "table_component",
+      "source_kind": "table_row",
+      "aggregation": "table_axis_only",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "inventories/materials",
+      "parent": "inventories",
+      "title": "مواد اولیه و بسته‌بندی",
+      "group": "assets",
+      "source_page": 47,
+      "source_label": "مواد اولیه و بسته‌بندی",
+      "assigned_number": null,
+      "kind": "table_component",
+      "source_kind": "table_row",
+      "aggregation": "table_axis_only",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "inventories/spares",
+      "parent": "inventories",
+      "title": "قطعات و لوازم یدکی",
+      "group": "assets",
+      "source_page": 47,
+      "source_label": "قطعات و لوازم یدکی",
+      "assigned_number": null,
+      "kind": "table_component",
+      "source_kind": "table_row",
+      "aggregation": "table_axis_only",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "inventories/in-transit",
+      "parent": "inventories",
+      "title": "کالای در راه",
+      "group": "assets",
+      "source_page": 47,
+      "source_label": "کالای در راه",
+      "assigned_number": null,
+      "kind": "table_component",
+      "source_kind": "table_row",
+      "aggregation": "table_axis_only",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "ppe/cost",
+      "parent": "ppe",
+      "title": "بهای تمام‌شده یا مبلغ تجدید ارزیابی",
+      "group": "assets",
+      "source_page": 36,
+      "source_label": "بهای تمام‌شده یا مبلغ تجدید ارزیابی",
+      "assigned_number": null,
+      "kind": "table_axis",
+      "source_kind": "table_row",
+      "aggregation": "movement_matrix",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "ppe/depreciation",
+      "parent": "ppe",
+      "title": "استهلاک انباشته و کاهش ارزش انباشته",
+      "group": "assets",
+      "source_page": 37,
+      "source_label": "استهلاک انباشته و کاهش ارزش انباشته",
+      "assigned_number": null,
+      "kind": "table_axis",
+      "source_kind": "table_row",
+      "aggregation": "movement_matrix",
+      "account_target": false,
+      "navigation_keys": []
+    },
+    {
+      "key": "ppe/construction-detail",
+      "parent": "ppe",
+      "title": "دارایی‌های در جریان تکمیل به تفکیک طرح",
+      "group": "assets",
+      "source_page": 38,
+      "source_label": "4-16",
+      "assigned_number": null,
+      "kind": "disclosure",
+      "source_kind": "numbered_table_caption",
+      "aggregation": "alternative_analysis",
+      "account_target": false,
+      "navigation_keys": []
     }
-  ]
+  ],
+  "navigation": [
+    {
+      "key": "general",
+      "parent": null,
+      "title": "کلیات و رویه‌ها",
+      "source_page": 15
+    },
+    {
+      "key": "bs",
+      "parent": null,
+      "title": "صورت وضعیت مالی",
+      "source_page": 9
+    },
+    {
+      "key": "assets",
+      "parent": "bs",
+      "title": "دارایی‌ها",
+      "source_page": 9
+    },
+    {
+      "key": "noncurrent-assets",
+      "parent": "assets",
+      "title": "دارایی‌های غیرجاری",
+      "source_page": 9
+    },
+    {
+      "key": "current-assets",
+      "parent": "assets",
+      "title": "دارایی‌های جاری",
+      "source_page": 9
+    },
+    {
+      "key": "equity",
+      "parent": "bs",
+      "title": "حقوق مالکانه",
+      "source_page": 9
+    },
+    {
+      "key": "liabilities",
+      "parent": "bs",
+      "title": "بدهی‌ها",
+      "source_page": 10
+    },
+    {
+      "key": "noncurrent-liabilities",
+      "parent": "liabilities",
+      "title": "بدهی‌های غیرجاری",
+      "source_page": 10
+    },
+    {
+      "key": "current-liabilities",
+      "parent": "liabilities",
+      "title": "بدهی‌های جاری",
+      "source_page": 10
+    },
+    {
+      "key": "income",
+      "parent": null,
+      "title": "عملکرد و سود و زیان",
+      "source_page": 7
+    },
+    {
+      "key": "cash-flow",
+      "parent": null,
+      "title": "جریان‌های نقدی",
+      "source_page": 13
+    },
+    {
+      "key": "other",
+      "parent": null,
+      "title": "سایر افشاها",
+      "source_page": 67
+    }
+  ],
+  "navigation_warning": "دسته‌بندی صرفاً برای یافتن سرفصل است؛ انتخاب یا اتصال حساب، تعیین جاری/غیرجاری، جمع‌پذیری و علامت مالی به‌طور خودکار انجام نمی‌شود. بند منبع ممکن است در خود PDF تکراری/ناسازگار باشد؛ شناسه و صفحه را ملاک قرار دهید."
 }
