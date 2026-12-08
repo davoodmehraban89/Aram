@@ -1,6 +1,7 @@
 import type {
   LedgerPreview,
   MappingPreview,
+  ReferenceCatalogData,
   AnalysisResult,
   ApproveResult,
   BuildResult,
@@ -87,6 +88,8 @@ function multipart(file: File): RequestInit {
 }
 
 export const api = {
+  referenceCatalog: () => request<ReferenceCatalogData>('/reference-catalog'),
+  downloadReferenceCatalog: () => download('/reference-catalog/export', 'aram-reference-topics.xlsx'),
   downloadLedger: (yearId: number, sample: boolean) => download(`/years/${yearId}/ledger-template?sample=${sample}`, sample ? 'aram-ledger-synthetic.xlsx' : 'aram-ledger-template.xlsx'),
   previewLedger: (yearId: number, file: File) => request<LedgerPreview>(`/years/${yearId}/ledger-preview`, multipart(file)),
   uploadLedgerStrict: (yearId: number, file: File) => {

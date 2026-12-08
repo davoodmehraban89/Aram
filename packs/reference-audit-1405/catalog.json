@@ -1,0 +1,686 @@
+{
+  "schema": "aram.reference-catalog/v1",
+  "catalog_id": "audit-1405-manufacturing",
+  "version": "0.1.0",
+  "title": "فهرست مرجع نمونه سازمان حسابرسی ـ ویرایش ۱۴۰۵",
+  "profile": "نمونه شرکت تولیدی سهامی عام؛ نه الگوی الزام‌آور همه صنایع و همه سال‌ها",
+  "source": {
+    "path": "data/templates/audit_organization_sample.pdf",
+    "sha256": "3c609e574883b252248d839bd1340ec9232a49d008a58c48a4d13143d19129aa",
+    "pages": 81
+  },
+  "coverage": {
+    "root_headings": 49,
+    "named_children": 24,
+    "complete_subnotes": false
+  },
+  "warning": "فهرست مرجع است، نه شماره‌گذاری یا نگاشت قطعی. مقدمه صفحه ۴ درج سرفصل و افشای متناسب با شرایط را مجاز/لازم می‌داند. همه بندها و زیر‌یادداشت‌ها هنوز فهرست‌برداری نشده‌اند.",
+  "groups": {
+    "general": "کلیات و رویه‌ها",
+    "income": "عملکرد و سود و زیان",
+    "assets": "دارایی‌ها",
+    "equity": "حقوق مالکانه",
+    "liabilities": "بدهی‌ها",
+    "cash-flow": "جریان‌های نقدی",
+    "other": "سایر افشاها"
+  },
+  "nodes": [
+    {
+      "key": "history",
+      "parent": null,
+      "title": "تاریخچه و فعالیت",
+      "group": "general",
+      "source_page": 15,
+      "source_label": "1",
+      "assigned_number": null
+    },
+    {
+      "key": "new-standards",
+      "parent": null,
+      "title": "بکارگیری استانداردهای حسابداری جدید و تجدیدنظر شده",
+      "group": "general",
+      "source_page": 15,
+      "source_label": "2",
+      "assigned_number": null
+    },
+    {
+      "key": "policies",
+      "parent": null,
+      "title": "اهم رویه‌های حسابداری",
+      "group": "general",
+      "source_page": 17,
+      "source_label": "3",
+      "assigned_number": null
+    },
+    {
+      "key": "judgements",
+      "parent": null,
+      "title": "قضاوت‌های مدیریت در فرآیند بکارگیری رویه‌های حسابداری و برآوردها",
+      "group": "general",
+      "source_page": 25,
+      "source_label": "4",
+      "assigned_number": null
+    },
+    {
+      "key": "revenue",
+      "parent": null,
+      "title": "درآمدهای عملیاتی",
+      "group": "income",
+      "source_page": 26,
+      "source_label": "5",
+      "assigned_number": null
+    },
+    {
+      "key": "segments",
+      "parent": null,
+      "title": "گزارشگری برحسب قسمت‌های مختلف",
+      "group": "income",
+      "source_page": 29,
+      "source_label": "6",
+      "assigned_number": null
+    },
+    {
+      "key": "cost-of-revenue",
+      "parent": null,
+      "title": "بهای تمام‌شده درآمدهای عملیاتی",
+      "group": "income",
+      "source_page": 30,
+      "source_label": "7",
+      "assigned_number": null
+    },
+    {
+      "key": "selling-admin",
+      "parent": null,
+      "title": "هزینه‌های فروش، اداری و عمومی",
+      "group": "income",
+      "source_page": 31,
+      "source_label": "8",
+      "assigned_number": null
+    },
+    {
+      "key": "receivables-impairment",
+      "parent": null,
+      "title": "زیان کاهش ارزش دریافتنی‌ها",
+      "group": "income",
+      "source_page": 31,
+      "source_label": "9",
+      "assigned_number": null
+    },
+    {
+      "key": "other-income",
+      "parent": null,
+      "title": "سایر درآمدها",
+      "group": "income",
+      "source_page": 32,
+      "source_label": "10",
+      "assigned_number": null
+    },
+    {
+      "key": "other-expenses",
+      "parent": null,
+      "title": "سایر هزینه‌ها",
+      "group": "income",
+      "source_page": 32,
+      "source_label": "11",
+      "assigned_number": null
+    },
+    {
+      "key": "finance-costs",
+      "parent": null,
+      "title": "هزینه‌های مالی",
+      "group": "income",
+      "source_page": 32,
+      "source_label": "12",
+      "assigned_number": null
+    },
+    {
+      "key": "non-operating",
+      "parent": null,
+      "title": "سایر درآمدها و هزینه‌های غیرعملیاتی",
+      "group": "income",
+      "source_page": 33,
+      "source_label": "13",
+      "assigned_number": null
+    },
+    {
+      "key": "discontinued",
+      "parent": null,
+      "title": "سود (زیان) خالص عملیات متوقف‌شده",
+      "group": "income",
+      "source_page": 34,
+      "source_label": "14",
+      "assigned_number": null
+    },
+    {
+      "key": "eps",
+      "parent": null,
+      "title": "مبنای محاسبه سود (زیان) هر سهم",
+      "group": "income",
+      "source_page": 35,
+      "source_label": "15",
+      "assigned_number": null
+    },
+    {
+      "key": "ppe",
+      "parent": null,
+      "title": "دارایی‌های ثابت مشهود",
+      "group": "assets",
+      "source_page": 36,
+      "source_label": "16",
+      "assigned_number": null
+    },
+    {
+      "key": "investment-property",
+      "parent": null,
+      "title": "سرمایه‌گذاری در املاک",
+      "group": "assets",
+      "source_page": 39,
+      "source_label": "17",
+      "assigned_number": null
+    },
+    {
+      "key": "intangibles",
+      "parent": null,
+      "title": "دارایی‌های نامشهود",
+      "group": "assets",
+      "source_page": 40,
+      "source_label": "18",
+      "assigned_number": null
+    },
+    {
+      "key": "long-investments",
+      "parent": null,
+      "title": "سرمایه‌گذاری‌های بلندمدت",
+      "group": "assets",
+      "source_page": 41,
+      "source_label": "19",
+      "assigned_number": null
+    },
+    {
+      "key": "receivables",
+      "parent": null,
+      "title": "دریافتنی‌های تجاری و سایر دریافتنی‌ها",
+      "group": "assets",
+      "source_page": 43,
+      "source_label": "20",
+      "assigned_number": null
+    },
+    {
+      "key": "other-assets",
+      "parent": null,
+      "title": "سایر دارایی‌ها",
+      "group": "assets",
+      "source_page": 46,
+      "source_label": "21",
+      "assigned_number": null
+    },
+    {
+      "key": "prepayments",
+      "parent": null,
+      "title": "پیش‌پرداخت‌ها",
+      "group": "assets",
+      "source_page": 46,
+      "source_label": "22",
+      "assigned_number": null
+    },
+    {
+      "key": "inventories",
+      "parent": null,
+      "title": "موجودی مواد و کالا",
+      "group": "assets",
+      "source_page": 47,
+      "source_label": "23",
+      "assigned_number": null
+    },
+    {
+      "key": "contract-assets",
+      "parent": null,
+      "title": "دارایی‌های حاصل از قرارداد",
+      "group": "assets",
+      "source_page": 48,
+      "source_label": "24",
+      "assigned_number": null
+    },
+    {
+      "key": "short-investments",
+      "parent": null,
+      "title": "سرمایه‌گذاری‌های کوتاه‌مدت",
+      "group": "assets",
+      "source_page": 48,
+      "source_label": "25",
+      "assigned_number": null
+    },
+    {
+      "key": "cash",
+      "parent": null,
+      "title": "موجودی نقد",
+      "group": "assets",
+      "source_page": 49,
+      "source_label": "26",
+      "assigned_number": null
+    },
+    {
+      "key": "held-for-sale",
+      "parent": null,
+      "title": "دارایی‌های غیرجاری نگهداری‌شده برای فروش و بدهی‌های مرتبط",
+      "group": "assets",
+      "source_page": 49,
+      "source_label": "27",
+      "assigned_number": null
+    },
+    {
+      "key": "capital",
+      "parent": null,
+      "title": "سرمایه",
+      "group": "equity",
+      "source_page": 50,
+      "source_label": "28",
+      "assigned_number": null
+    },
+    {
+      "key": "capital-in-progress",
+      "parent": null,
+      "title": "افزایش سرمایه در جریان",
+      "group": "equity",
+      "source_page": 51,
+      "source_label": "29",
+      "assigned_number": null
+    },
+    {
+      "key": "share-premium",
+      "parent": null,
+      "title": "صرف سهام",
+      "group": "equity",
+      "source_page": 51,
+      "source_label": "30",
+      "assigned_number": null
+    },
+    {
+      "key": "legal-reserve",
+      "parent": null,
+      "title": "اندوخته قانونی",
+      "group": "equity",
+      "source_page": 51,
+      "source_label": "31",
+      "assigned_number": null
+    },
+    {
+      "key": "other-reserves",
+      "parent": null,
+      "title": "سایر اندوخته‌ها",
+      "group": "equity",
+      "source_page": 51,
+      "source_label": "32",
+      "assigned_number": null
+    },
+    {
+      "key": "treasury-shares",
+      "parent": null,
+      "title": "سهام خزانه",
+      "group": "equity",
+      "source_page": 52,
+      "source_label": "33",
+      "assigned_number": null
+    },
+    {
+      "key": "payables",
+      "parent": null,
+      "title": "پرداختنی‌های تجاری و سایر پرداختنی‌ها",
+      "group": "liabilities",
+      "source_page": 53,
+      "source_label": "34",
+      "assigned_number": null
+    },
+    {
+      "key": "borrowings",
+      "parent": null,
+      "title": "تسهیلات دریافتی",
+      "group": "liabilities",
+      "source_page": 56,
+      "source_label": "35",
+      "assigned_number": null
+    },
+    {
+      "key": "tax",
+      "parent": null,
+      "title": "مالیات پرداختنی",
+      "group": "liabilities",
+      "source_page": 60,
+      "source_label": "36",
+      "assigned_number": null
+    },
+    {
+      "key": "employee-benefits",
+      "parent": null,
+      "title": "ذخیره مزایای پایان خدمت کارکنان",
+      "group": "liabilities",
+      "source_page": 63,
+      "source_label": "37",
+      "assigned_number": null
+    },
+    {
+      "key": "dividends",
+      "parent": null,
+      "title": "سود سهام پرداختنی",
+      "group": "liabilities",
+      "source_page": 64,
+      "source_label": "38",
+      "assigned_number": null
+    },
+    {
+      "key": "provisions",
+      "parent": null,
+      "title": "ذخایر",
+      "group": "liabilities",
+      "source_page": 64,
+      "source_label": "39",
+      "assigned_number": null
+    },
+    {
+      "key": "contract-liabilities",
+      "parent": null,
+      "title": "بدهی‌های ناشی از قرارداد",
+      "group": "liabilities",
+      "source_page": 65,
+      "source_label": "40",
+      "assigned_number": null
+    },
+    {
+      "key": "advances",
+      "parent": null,
+      "title": "پیش‌دریافت‌ها",
+      "group": "liabilities",
+      "source_page": 66,
+      "source_label": "41",
+      "assigned_number": null
+    },
+    {
+      "key": "restatement",
+      "parent": null,
+      "title": "اصلاح اشتباهات، تغییر در رویه‌های حسابداری و تجدید طبقه‌بندی",
+      "group": "other",
+      "source_page": 67,
+      "source_label": "42",
+      "assigned_number": null
+    },
+    {
+      "key": "cash-from-operations",
+      "parent": null,
+      "title": "نقد حاصل از عملیات",
+      "group": "cash-flow",
+      "source_page": 70,
+      "source_label": "43",
+      "assigned_number": null
+    },
+    {
+      "key": "noncash",
+      "parent": null,
+      "title": "معاملات غیرنقدی",
+      "group": "cash-flow",
+      "source_page": 71,
+      "source_label": "44",
+      "assigned_number": null
+    },
+    {
+      "key": "risk",
+      "parent": null,
+      "title": "مدیریت سرمایه و ریسک‌ها",
+      "group": "other",
+      "source_page": 71,
+      "source_label": "45",
+      "assigned_number": null
+    },
+    {
+      "key": "foreign-currency",
+      "parent": null,
+      "title": "وضعیت ارزی",
+      "group": "other",
+      "source_page": 74,
+      "source_label": "46",
+      "assigned_number": null
+    },
+    {
+      "key": "related-parties",
+      "parent": null,
+      "title": "معاملات با اشخاص وابسته",
+      "group": "other",
+      "source_page": 76,
+      "source_label": "47",
+      "assigned_number": null
+    },
+    {
+      "key": "contingencies",
+      "parent": null,
+      "title": "تعهدات، بدهی‌های احتمالی و دارایی‌های احتمالی",
+      "group": "other",
+      "source_page": 78,
+      "source_label": "48",
+      "assigned_number": null
+    },
+    {
+      "key": "subsequent-events",
+      "parent": null,
+      "title": "رویدادهای بعد از تاریخ گزارشگری",
+      "group": "other",
+      "source_page": 79,
+      "source_label": "49",
+      "assigned_number": null
+    },
+    {
+      "key": "history/history",
+      "parent": "history",
+      "title": "تاریخچه",
+      "group": "general",
+      "source_page": 15,
+      "source_label": "1-1",
+      "assigned_number": null
+    },
+    {
+      "key": "history/activities",
+      "parent": "history",
+      "title": "فعالیت‌های اصلی",
+      "group": "general",
+      "source_page": 15,
+      "source_label": "2-1",
+      "assigned_number": null
+    },
+    {
+      "key": "history/staff",
+      "parent": "history",
+      "title": "کارکنان",
+      "group": "general",
+      "source_page": 15,
+      "source_label": "3-1",
+      "assigned_number": null
+    },
+    {
+      "key": "new-standards/effective",
+      "parent": "new-standards",
+      "title": "استانداردهای جدید و تجدیدنظرشده لازم‌الاجرا در دوره جاری",
+      "group": "general",
+      "source_page": 15,
+      "source_label": "1-2",
+      "assigned_number": null
+    },
+    {
+      "key": "new-standards/future",
+      "parent": "new-standards",
+      "title": "استانداردهای مصوب که هنوز لازم‌الاجرا نیستند",
+      "group": "general",
+      "source_page": 16,
+      "source_label": "2-2",
+      "assigned_number": null
+    },
+    {
+      "key": "revenue/sales",
+      "parent": "revenue",
+      "title": "فروش خالص",
+      "group": "income",
+      "source_page": 26,
+      "source_label": "1-5",
+      "assigned_number": null
+    },
+    {
+      "key": "revenue/services",
+      "parent": "revenue",
+      "title": "درآمد ارائه خدمات",
+      "group": "income",
+      "source_page": 27,
+      "source_label": "2-5",
+      "assigned_number": null
+    },
+    {
+      "key": "revenue/related-split",
+      "parent": "revenue",
+      "title": "فروش خالص و درآمد ارائه خدمات به تفکیک وابستگی اشخاص",
+      "group": "income",
+      "source_page": 27,
+      "source_label": "3-5",
+      "assigned_number": null
+    },
+    {
+      "key": "revenue/cost-comparison",
+      "parent": "revenue",
+      "title": "جدول مقایسه‌ای درآمدهای عملیاتی و بهای تمام‌شده",
+      "group": "income",
+      "source_page": 28,
+      "source_label": "4-5",
+      "assigned_number": null
+    },
+    {
+      "key": "receivables/short-term",
+      "parent": "receivables",
+      "title": "دریافتنی‌های کوتاه‌مدت",
+      "group": "assets",
+      "source_page": 43,
+      "source_label": "1-20",
+      "assigned_number": null
+    },
+    {
+      "key": "receivables/long-term",
+      "parent": "receivables",
+      "title": "دریافتنی‌های بلندمدت",
+      "group": "assets",
+      "source_page": 44,
+      "source_label": "2-20",
+      "assigned_number": null
+    },
+    {
+      "key": "long-investments/shares",
+      "parent": "long-investments",
+      "title": "سرمایه‌گذاری در سهام شرکت‌ها",
+      "group": "assets",
+      "source_page": 41,
+      "source_label": "19-1",
+      "assigned_number": null
+    },
+    {
+      "key": "long-investments/securities",
+      "parent": "long-investments",
+      "title": "سرمایه‌گذاری در سایر اوراق بهادار",
+      "group": "assets",
+      "source_page": 42,
+      "source_label": "2-19",
+      "assigned_number": null
+    },
+    {
+      "key": "long-investments/deposits",
+      "parent": "long-investments",
+      "title": "سپرده‌های سرمایه‌گذاری بلندمدت بانکی",
+      "group": "assets",
+      "source_page": 42,
+      "source_label": "3-19",
+      "assigned_number": null
+    },
+    {
+      "key": "payables/short-term",
+      "parent": "payables",
+      "title": "پرداختنی‌های کوتاه‌مدت",
+      "group": "liabilities",
+      "source_page": 53,
+      "source_label": "1-34",
+      "assigned_number": null
+    },
+    {
+      "key": "payables/long-term",
+      "parent": "payables",
+      "title": "پرداختنی‌های بلندمدت",
+      "group": "liabilities",
+      "source_page": 54,
+      "source_label": "2-34",
+      "assigned_number": null
+    },
+    {
+      "key": "restatement/errors",
+      "parent": "restatement",
+      "title": "اصلاح اشتباهات",
+      "group": "other",
+      "source_page": 67,
+      "source_label": "1-42",
+      "assigned_number": null
+    },
+    {
+      "key": "restatement/policies",
+      "parent": "restatement",
+      "title": "تغییر در رویه‌های حسابداری",
+      "group": "other",
+      "source_page": 67,
+      "source_label": "2-42",
+      "assigned_number": null
+    },
+    {
+      "key": "restatement/reclassification",
+      "parent": "restatement",
+      "title": "تجدید طبقه‌بندی",
+      "group": "other",
+      "source_page": 67,
+      "source_label": "3-42",
+      "assigned_number": null
+    },
+    {
+      "key": "risk/capital",
+      "parent": "risk",
+      "title": "مدیریت سرمایه",
+      "group": "other",
+      "source_page": 71,
+      "source_label": "1-45",
+      "assigned_number": null
+    },
+    {
+      "key": "risk/objectives",
+      "parent": "risk",
+      "title": "اهداف مدیریت ریسک مالی",
+      "group": "other",
+      "source_page": 71,
+      "source_label": "2-45",
+      "assigned_number": null
+    },
+    {
+      "key": "risk/market",
+      "parent": "risk",
+      "title": "ریسک بازار",
+      "group": "other",
+      "source_page": 72,
+      "source_label": "3-45",
+      "assigned_number": null
+    },
+    {
+      "key": "risk/credit",
+      "parent": "risk",
+      "title": "مدیریت ریسک اعتباری",
+      "group": "other",
+      "source_page": 73,
+      "source_label": "4-45",
+      "assigned_number": null
+    },
+    {
+      "key": "risk/liquidity",
+      "parent": "risk",
+      "title": "مدیریت ریسک نقدینگی",
+      "group": "other",
+      "source_page": 74,
+      "source_label": "5-45",
+      "assigned_number": null
+    }
+  ]
+}

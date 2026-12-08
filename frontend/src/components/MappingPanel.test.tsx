@@ -2,12 +2,15 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import MappingPanel from './MappingPanel'
 
+vi.mock('./ReferenceCatalog', () => ({default: () => null}))
+
 vi.mock('../api/client', async () => {
   const actual = await vi.importActual<typeof import('../api/client')>('../api/client')
   return {
     ...actual,
     api: {
       unknownAccounts: vi.fn(),
+      listNotes: vi.fn().mockResolvedValue({notes: []}),
       createNote: vi.fn(),
       createMapping: vi.fn(),
       importMappingsStrict: vi.fn(),
@@ -25,6 +28,7 @@ const account = { account_full_code: '121669', account_name: 'حساب نمون�
 describe('MappingPanel', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.mocked(api.listNotes).mockResolvedValue({notes: []})
     vi.mocked(api.unknownAccounts).mockResolvedValue({ count: 1, accounts: [account] })
   })
 
@@ -167,4 +171,21 @@ it('handles preview and current export errors and does nothing without a file', 
   expect(await screen.findByText('preview failed')).toBeInTheDocument()
   fireEvent.click(screen.getByText('برون‌بری نگاشت‌ها'))
   expect(await screen.findByText('export failed')).toBeInTheDocument()
+})
+
+it('reuses one existing destination ID for multiple accounts without creating notes', async () => {
+  vi.mocked(api.listNotes).mockResolvedValue({notes:[{note_id:42,note_number:'5',title:'Existing topic',role:null,statement:'IS',section:'Revenue'}]})
+  vi.mocked(api.unknownAccounts).mockResolvedValue({count:2,accounts:[account,{...account,account_full_code:'121670'}]})
+  vi.mocked(api.createMapping).mockResolvedValue({mapping_id:1,account_code:account.account_full_code})
+  render(<MappingPanel yearId={1} />)
+  await screen.findByRole('option', {name:'5 — Existing topic (IS/Revenue)'})
+  await waitFor(() => expect(screen.getAllByText('نگاشت به یادداشت بالا')[0]).not.toBeDisabled())
+  fireEvent.click(screen.getAllByText('نگاشت به یادداشت بالا')[0])
+  await screen.findByText('حساب 121669 به یادداشت 5 نگاشت شد.')
+  await waitFor(() => expect(screen.getAllByText('نگاشت به یادداشت بالا')[1]).not.toBeDisabled())
+  fireEvent.click(screen.getAllByText('نگاشت به یادداشت بالا')[1])
+  await screen.findByText('حساب 121670 به یادداشت 5 نگاشت شد.')
+  expect(api.createNote).not.toHaveBeenCalled()
+  expect(api.createMapping).toHaveBeenCalledWith(1,'121669',42)
+  expect(api.createMapping).toHaveBeenCalledWith(1,'121670',42)
 })

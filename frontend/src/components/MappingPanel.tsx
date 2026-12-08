@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, ApiError } from '../api/client'
-import type { UnknownAccount, MappingPreview } from '../api/types'
+import type { UnknownAccount, MappingPreview, NoteSummary } from '../api/types'
 import { faNumber, formatRial } from '../lib/format'
+import ReferenceCatalog from './ReferenceCatalog'
 
 interface Props {
   yearId: number
@@ -9,6 +10,8 @@ interface Props {
 }
 
 export default function MappingPanel({ yearId, refreshKey = 0 }: Props) {
+  const [existingNotes, setExistingNotes] = useState<NoteSummary[]>([])
+  const [destinationId, setDestinationId] = useState('')
   const [preview, setPreview] = useState<MappingPreview | null>(null)
   const [queue, setQueue] = useState<UnknownAccount[]>([])
   const [noteNumber, setNoteNumber] = useState('')
@@ -23,8 +26,10 @@ export default function MappingPanel({ yearId, refreshKey = 0 }: Props) {
 
   const refresh = useCallback(async () => {
     try {
-      const res = await api.unknownAccounts(yearId)
+      const [res, notes] = await Promise.all([api.unknownAccounts(yearId), api.listNotes(yearId)])
       setQueue(res.accounts)
+      setExistingNotes(notes.notes)
+      setDestinationId((current) => notes.notes.some((note) => String(note.note_id) === current) ? current : String(notes.notes[0]?.note_id ?? ''))
     } catch (err) {
       setError(err instanceof ApiError ? err.message : String(err))
     }
@@ -39,9 +44,11 @@ export default function MappingPanel({ yearId, refreshKey = 0 }: Props) {
     setError(null)
     setMessage(null)
     try {
-      const note = await api.createNote(yearId, noteNumber.trim(), noteTitle.trim(), statement, section)
+      const note = destinationId
+        ? { note_id: Number(destinationId), note_number: existingNotes.find((n) => n.note_id === Number(destinationId))?.note_number ?? '' }
+        : await api.createNote(yearId, noteNumber.trim(), noteTitle.trim(), statement, section)
       await api.createMapping(yearId, code, note.note_id)
-      setMessage(`حساب ${code} به یادداشت ${noteNumber} نگاشت شد.`)
+      setMessage(`حساب ${code} به یادداشت ${note.note_number} نگاشت شد.`)
       await refresh()
     } catch (err) {
       setError(err instanceof ApiError ? err.message : String(err))
@@ -51,6 +58,8 @@ export default function MappingPanel({ yearId, refreshKey = 0 }: Props) {
   }
 
   useEffect(() => {
+    setDestinationId('')
+    setExistingNotes([])
     setPreview(null)
     setMessage(null)
     setError(null)
@@ -96,8 +105,16 @@ export default function MappingPanel({ yearId, refreshKey = 0 }: Props) {
   return (
     <section className="card">
       <h2>نگاشت حساب‌ها به یادداشت‌ها</h2>
+      <ReferenceCatalog />
 
-      <div className="row">
+      <label>مقصد نگاشت از یادداشت‌های دوره
+        <select value={destinationId} onChange={(e) => setDestinationId(e.target.value)} disabled={busy}>
+          <option value="">تعریف مقصد جدید ـ مسیر دستی فعلی</option>
+          {existingNotes.map((note) => <option key={note.note_id} value={note.note_id}>{note.note_number} — {note.title} ({note.statement}/{note.section})</option>)}
+        </select>
+      </label>
+      <p>برای اتصال چند حساب به یک یادداشت، همان مقصد موجود را انتخاب کنید؛ یادداشت دوباره ساخته نمی‌شود.</p>
+      {!destinationId && <div className="row">
         <label>
           شمارهٔ یادداشت
           <input value={noteNumber} onChange={(e) => setNoteNumber(e.target.value)} />
@@ -119,7 +136,7 @@ export default function MappingPanel({ yearId, refreshKey = 0 }: Props) {
           بخش
           <input value={section} onChange={(e) => setSection(e.target.value)} />
         </label>
-      </div>
+      </div>}
 
       <div className="row">
         <button type="button" disabled={busy} onClick={() => void download('blank')}>دانلود قالب خالی نگاشت</button>
@@ -170,7 +187,7 @@ export default function MappingPanel({ yearId, refreshKey = 0 }: Props) {
               <td>
                 <button
                   type="button"
-                  disabled={busy || !noteNumber || !noteTitle}
+                  disabled={busy || (!destinationId && (!noteNumber || !noteTitle))}
                   onClick={() => {
                     setTargetCode(acc.account_full_code)
                     void mapAccount(acc.account_full_code)
