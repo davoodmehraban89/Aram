@@ -19,6 +19,12 @@ def test_trial_seed_build_and_idempotence(session, tmp_path):
     result = build_statements(session, year.id)
     session.commit()
     assert {statement.statement_type.value for statement in result.statements} == {"BS", "IS"}
+    totals = {
+        statement.statement_type.value: [line.mapped_total for line in statement.lines]
+        for statement in result.statements
+    }
+    assert totals["BS"] == [100000000, 100000000]
+    assert sum(totals["IS"]) == 0
     assert drill_down(session, result.statements[0].lines[0].id)["accounts"]
     assert len(list(session.scalars(select(FinancialStatement)))) == 2
 
