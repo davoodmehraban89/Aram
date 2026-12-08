@@ -215,6 +215,11 @@ try:
                     "result": "PASS",
                     "commit": os.environ["GITHUB_SHA"],
                     "version": "0.1.1",
+                    "upgrade_from": json.loads(
+                        (ROOT / "packaging/upgrade_baseline.json").read_text(
+                            encoding="utf-8"
+                        )
+                    ),
                     "physical_offline_customer_vm": "NOT_TESTED",
                     "steps": [
                         "exact previous installer hash verified",
