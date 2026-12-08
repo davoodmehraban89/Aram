@@ -1,5 +1,6 @@
 import type {
   LedgerPreview,
+  MappingPreview,
   AnalysisResult,
   ApproveResult,
   BuildResult,
@@ -134,6 +135,15 @@ export const api = {
   approve: (yearId: number) => request<ApproveResult>(`/years/${yearId}/approve`, { method: 'POST' }),
 
   unknownAccounts: (yearId: number) => request<UnknownAccountsResult>(`/years/${yearId}/unknown-accounts`),
+
+  downloadMappingTemplate: (yearId: number, sample: boolean) =>
+    download(`/years/${yearId}/mapping-template?sample=${sample}`, sample ? 'aram-mappings-synthetic.xlsx' : 'aram-mappings-template.xlsx'),
+
+  previewMappings: (yearId: number, file: File) =>
+    request<MappingPreview>(`/years/${yearId}/mappings/preview`, multipart(file)),
+
+  importMappingsStrict: (yearId: number, file: File) =>
+    request<MappingImportResult>(`/years/${yearId}/mappings/import-strict`, multipart(file)),
 
   importMappings: (yearId: number, file: File) =>
     request<MappingImportResult>(`/years/${yearId}/mappings/import`, multipart(file)),

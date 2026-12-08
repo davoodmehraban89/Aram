@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, ApiError } from '../api/client'
-import type { UnknownAccount } from '../api/types'
+import type { UnknownAccount, MappingPreview } from '../api/types'
 import { faNumber, formatRial } from '../lib/format'
 
 interface Props {
@@ -9,6 +9,7 @@ interface Props {
 }
 
 export default function MappingPanel({ yearId, refreshKey = 0 }: Props) {
+  const [preview, setPreview] = useState<MappingPreview | null>(null)
   const [queue, setQueue] = useState<UnknownAccount[]>([])
   const [noteNumber, setNoteNumber] = useState('')
   const [noteTitle, setNoteTitle] = useState('')
@@ -49,15 +50,41 @@ export default function MappingPanel({ yearId, refreshKey = 0 }: Props) {
     }
   }
 
-  async function importMappings() {
+  useEffect(() => {
+    setPreview(null)
+    setMessage(null)
+    setError(null)
+    if (importRef.current) importRef.current.value = ''
+  }, [yearId, refreshKey])
+
+  async function download(kind: 'blank' | 'sample' | 'current') {
+    setBusy(true); setError(null)
+    try {
+      if (kind === 'current') await api.downloadMappings(yearId)
+      else await api.downloadMappingTemplate(yearId, kind === 'sample')
+    } catch (err) { setError(err instanceof Error ? err.message : String(err)) }
+    finally { setBusy(false) }
+  }
+
+  async function inspect() {
     const file = importRef.current?.files?.[0]
     if (!file) return
+    setBusy(true); setError(null); setPreview(null)
+    try { setPreview(await api.previewMappings(yearId, file)) }
+    catch (err) { setError(err instanceof Error ? err.message : String(err)) }
+    finally { setBusy(false) }
+  }
+
+  async function importMappings() {
+    const file = importRef.current?.files?.[0]
+    if (!file || !preview?.can_import) return
     setBusy(true)
     setError(null)
     try {
-      const res = await api.importMappings(yearId, file)
+      const res = await api.importMappingsStrict(yearId, file)
       setMessage(`${faNumber(res.created)} نگاشت و ${faNumber(res.notes_created)} یادداشت ایجاد شد.`)
       if (res.errors.length) setError(res.errors.join('؛ '))
+      setPreview(null)
       await refresh()
     } catch (err) {
       setError(err instanceof ApiError ? err.message : String(err))
@@ -95,15 +122,30 @@ export default function MappingPanel({ yearId, refreshKey = 0 }: Props) {
       </div>
 
       <div className="row">
-        <input ref={importRef} type="file" accept=".xlsx" />
-        <button type="button" onClick={importMappings} disabled={busy}>
+        <button type="button" disabled={busy} onClick={() => void download('blank')}>دانلود قالب خالی نگاشت</button>
+        <button type="button" disabled={busy} onClick={() => void download('sample')}>دانلود نمونهٔ مصنوعی نگاشت</button>
+        <input aria-label="فایل نگاشت" ref={importRef} type="file" accept=".xlsx" disabled={busy} onChange={() => { setPreview(null); setMessage(null); setError(null) }} />
+        <button type="button" disabled={busy} onClick={() => void inspect()}>پیش‌نمایش نگاشت</button>
+        <button type="button" onClick={importMappings} disabled={busy || !preview?.can_import}>
           درون‌ریزی نگاشت‌ها
         </button>
-        <button type="button" onClick={() => void api.downloadMappings(yearId)} disabled={busy}>
+        <button type="button" onClick={() => void download('current')} disabled={busy}>
           برون‌بری نگاشت‌ها
         </button>
       </div>
 
+      <details><summary>راهنمای فایل نگاشت</summary>
+        <p>قالب و نمونه دارای شیت Guide و مشخصات دوره هستند. برای آموزش، ابتدا نمونهٔ دفتر را وارد کنید و سپس نمونهٔ نگاشت را بگیرید؛ داده‌ها کاملاً مصنوعی‌اند.</p>
+        <p>کد کامل حساب را متنی بنویسید؛ شماره و عنوان یادداشت، نوع صورت، بخش و نوع نگاشت را مطابق راهنمای فایل وارد کنید. پیش‌نمایش هیچ داده‌ای ثبت نمی‌کند.</p>
+        <p>این مسیر فقط افزودن است؛ ویرایش و حذف دسته‌ای هنوز پشتیبانی نمی‌شود. برون‌بری، فایل نگاشت‌های فعلی است. نمونه را روی دادهٔ واقعی اعمال نکنید.</p>
+      </details>
+      {preview && <div aria-label="نتیجهٔ پیش‌نمایش نگاشت">
+        <p>{faNumber(preview.count)} ردیف؛ {preview.can_import ? 'آمادهٔ ثبت نگاشت' : 'خطاهای نگاشت را اصلاح کنید'}</p>
+        {preview.errors.map((item, index) => <p role="alert" key={index}>{item.sheet}، ردیف {faNumber(item.row)}، ستون {item.column}: {item.reason}</p>)}
+        <table><thead><tr><th>حساب</th><th>شماره یادداشت</th><th>عنوان</th><th>صورت</th><th>بخش</th><th>عملیات</th></tr></thead><tbody>
+          {preview.rows.map((row) => <tr key={row.row}><td>{row.account_code}</td><td>{row.target_note_number}</td><td>{row.note_title}</td><td>{row.statement}</td><td>{row.section}</td><td>{row.action === 'keep' ? 'بدون تغییر' : 'افزودن'}</td></tr>)}
+        </tbody></table><p>نمایش حداکثر ۲۰ ردیف؛ همهٔ ردیف‌ها بررسی شده‌اند.</p>
+      </div>}
       {message && <p className="ok">{message}</p>}
       {error && <p className="error">{error}</p>}
 

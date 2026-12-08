@@ -612,6 +612,41 @@ def export_mappings(year_id: int, session: Session = Depends(get_session)) -> St
     )
 
 
+@router.get("/years/{year_id}/mapping-template")
+def mapping_template(year_id: int, sample: bool = False, session: Session = Depends(get_session)) -> StreamingResponse:
+    from aram_backend.services.mapping_onboarding import mapping_workbook
+
+    data = mapping_workbook(_year_or_404(session, year_id), sample)
+    return StreamingResponse(iter([data]), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                             headers={"Content-Disposition": 'attachment; filename="aram-mappings.xlsx"'})
+
+
+@router.post("/years/{year_id}/mappings/preview")
+def mapping_preview(year_id: int, file: UploadFile = File(...), session: Session = Depends(get_session)) -> dict:
+    from aram_backend.services.mapping_onboarding import preview_mappings
+
+    try:
+        result = preview_mappings(session, _year_or_404(session, year_id), file.file.read())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    result.pop("_all_rows")
+    return result
+
+
+@router.post("/years/{year_id}/mappings/import-strict")
+def mapping_import_strict(year_id: int, file: UploadFile = File(...), session: Session = Depends(get_session)) -> dict:
+    from aram_backend.services.mapping_onboarding import import_mappings_strict
+
+    year = _year_or_404(session, year_id)
+    try:
+        result = import_mappings_strict(session, year, file.file.read())
+    except ValueError as exc:
+        session.rollback()
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    session.commit()
+    return result
+
+
 @router.post("/years/{year_id}/mappings/import")
 def import_mappings(
     year_id: int,
