@@ -10,7 +10,7 @@
     "pages": 81
   },
   "coverage": {
-    "root_headings": 49,
+    "root_headings": 50,
     "named_children": 24,
     "complete_subnotes": false
   },
@@ -334,9 +334,9 @@
     {
       "key": "borrowings",
       "parent": null,
-      "title": "تسهیلات دریافتی",
+      "title": "تسهیلات مالی",
       "group": "liabilities",
-      "source_page": 56,
+      "source_page": 55,
       "source_label": "35",
       "assigned_number": null
     },
@@ -464,6 +464,15 @@
       "group": "other",
       "source_page": 79,
       "source_label": "49",
+      "assigned_number": null
+    },
+    {
+      "key": "proposed-dividends",
+      "parent": null,
+      "title": "سود سهام پیشنهادی",
+      "group": "other",
+      "source_page": 79,
+      "source_label": "50",
       "assigned_number": null
     },
     {
