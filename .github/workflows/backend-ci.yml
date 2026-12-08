@@ -90,6 +90,7 @@ jobs:
           alembic upgrade head
           alembic downgrade base
           alembic upgrade head
+          ARAM_GUARD_TEST_URL="$ARAM_DATABASE_URL" pytest tests/test_snapshot_guards.py::test_configured_dialect_rejects_raw_writes -q
       - name: PostgreSQL round-trip
         if: matrix.dialect == 'postgresql'
         env:
@@ -98,5 +99,6 @@ jobs:
           alembic upgrade head
           alembic downgrade base
           alembic upgrade head
+          ARAM_GUARD_TEST_URL="$ARAM_DATABASE_URL" pytest tests/test_snapshot_guards.py::test_configured_dialect_rejects_raw_writes -q
       - name: Compile
         run: python -m compileall -q src tests migrations
