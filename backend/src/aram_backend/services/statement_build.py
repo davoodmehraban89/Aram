@@ -34,6 +34,7 @@ from aram_backend.models import (
     StatementType,
 )
 from aram_backend.services.audit import append_entry
+from aram_backend.services.build_manifest import capture_build_manifest
 
 _ZERO = Decimal(0)
 _MILLION = Decimal(1_000_000)
@@ -399,7 +400,18 @@ def build_statements(
         item["id"]: item
         for item in collect_statement_presentation(session, year_id, _capture_build=True)
     }
+    manifest = capture_build_manifest(
+        session,
+        year,
+        balances,
+        list(notes.values()),
+        list(rules),
+        adjustments,
+        statement_types,
+        SECTION_POLICY,
+    )
     for statement in built:
+        contracts[statement.id]["build_manifest"] = deepcopy(manifest)
         statement.presentation_json = contracts[statement.id]
     session.flush()
     return BuildResult(statements=tuple(built), unmapped_accounts=tuple(sorted(set(unmapped))))

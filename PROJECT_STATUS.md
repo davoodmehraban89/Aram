@@ -20,7 +20,9 @@
 
 **PH1-02b MERGED:** [#180](https://github.com/davoodmehraban89/Aram/pull/180) -> `f7686ba075f694a95945dceeb4090bd5cd8b8ff1`; bound comparative presentation, T1 901 passed/1 skipped, coverage92.12%/domain98%, actual-head CI PASS (47989724436/47989724625).
 
-**PH1-02c1 in progress:** [Captured-evidence guards](docs/work-orders/PH1-02C1_SNAPSHOT_GUARDS.md): baseline12 unsafe ORM/raw-SQL changes reproduced, then guards added for captured row update/delete and line insertion into captured statement. New builds/rollback remain valid. Local40 guard/lineage/period/schema tests and migrated SQLite dialect probe PASS. Fresh T1 and actual-head CI including real PostgreSQL guard probe pending. Full pack/manual-input manifests remain PH1-02c2; phase1 not complete.
+**PH1-02c1 MERGED:** [#181](https://github.com/davoodmehraban89/Aram/pull/181) -> `89fdf6b7677dc13e5c6708d2f1d50e720e513925`; captured evidence guarded in ORM/SQLite/PostgreSQL. T1 914 passed/2 skipped, coverage92.06%/domain98%, actual-head CI and both dialect behavior probes PASS (48008445166/48008445229).
+
+**PH1-02c2 in progress:** [Evaluated-input manifest](docs/work-orders/PH1-02C2_BUILD_MANIFEST.md): deterministic exact-input digest, source references, configuration/mapping revisions, adjustments and engine-module evidence attached before sealing presentation. Five local manifest tests PASS; fresh T1/CI pending. Pack-install identity and manual-input-to-adjustment links remain explicitly unknown, not inferred. This is attestation, not an independent full source archive; phase1 transaction/concurrency gates remain open.
 
 **Resume:** fetch the actual default branch and open PR list. Start Phase 1 at the first unmet outcome above unless the live PR/CI evidence shows that it has advanced. Record the next executable action in the active PR or append-only log. The six C-01 rows and tax evidence gap remain period-specific.
 
