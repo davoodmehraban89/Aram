@@ -147,3 +147,53 @@ def test_preview_service_does_not_write_and_rejects_existing_different_mapping(s
     assert counts() == before
     empty = mapping_workbook(session.get(FiscalYear, year.id), False)
     assert not preview_mappings(session, year, empty)["can_import"]
+
+
+def test_late_apply_error_rolls_back_notes_and_mappings(api_client, monkeypatch):
+    from aram_backend.services import mapping_onboarding
+
+    year = setup_period(api_client)
+    content = api_client.get(f"/api/v1/years/{year}/mapping-template?sample=true").content
+    original = mapping_onboarding.import_mappings_strict
+
+    def fail_after_flush(db, fiscal_year, data):
+        original(db, fiscal_year, data)
+        raise ValueError("injected failure after all inserts flushed")
+
+    monkeypatch.setattr(mapping_onboarding, "import_mappings_strict", fail_after_flush)
+    response = api_client.post(
+        f"/api/v1/years/{year}/mappings/import-strict", files={"file": ("sample.xlsx", content)}
+    )
+    assert response.status_code == 422
+    assert api_client.get(f"/api/v1/years/{year}/notes").json()["notes"] == []
+    assert api_client.get(f"/api/v1/years/{year}/unknown-accounts").json()["count"] == 4
+
+
+def test_conflicting_existing_mapping_refused_without_implicit_retarget(api_client):
+    year = setup_period(api_client)
+    note = api_client.post(
+        f"/api/v1/years/{year}/notes",
+        json={
+            "note_number": "99",
+            "title": "Existing synthetic",
+            "statement": "BS",
+            "section": "Assets",
+        },
+    ).json()
+    api_client.post(
+        f"/api/v1/years/{year}/mappings",
+        json={"account_code": "111101", "target_note_id": note["note_id"]},
+    )
+    content = api_client.get(f"/api/v1/years/{year}/mapping-template?sample=true").content
+    result = api_client.post(
+        f"/api/v1/years/{year}/mappings/preview", files={"file": ("sample.xlsx", content)}
+    ).json()
+    assert not result["can_import"]
+    assert any(error["column"] == "target_note_number" for error in result["errors"])
+    assert (
+        api_client.post(
+            f"/api/v1/years/{year}/mappings/import-strict", files={"file": ("sample.xlsx", content)}
+        ).status_code
+        == 422
+    )
+    assert len(api_client.get(f"/api/v1/years/{year}/notes").json()["notes"]) == 1
