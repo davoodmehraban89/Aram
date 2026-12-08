@@ -8,13 +8,15 @@
 
 | Phase | Checkpoint at activation | First unmet outcome |
 | --- | --- | --- |
-| 1 · baseline and atomic controls | Five-role audit at `69533c0`; A01/A02 complete | Reproduce and fix durable refusal audit, then immutable build lineage and transaction gates. |
+| 1 · baseline and atomic controls | Five-role audit at `69533c0`; A01/A02 complete | PH1-01 merged; immutable build lineage and transaction gates remain. |
 | 2 · complete financial engine | A03a–d merged; A04 reprobe and A05 evidence recorded | Four operational statements, controlled notes and official comparative reconciliation. |
 | 3 · user workflow and outputs | React and five exports shipped; generic RTL tables merged | Reopen existing period after restart, workflow completeness and pack-specific output parity. |
 | 4 · robustness and recovery | SQLite/PostgreSQL CI and synthetic second company available | End-to-end recovery, role/company isolation and measured scale. |
 | 5 · installation and acceptance | PyInstaller recipe and Linux PDF visual sample available | Reproducible candidate artifact, clean Windows acceptance and final integration evidence. |
 
-**PH1-01 in progress:** authenticated HTTP fixture refusal reproduced: HTTP422 and Draft unchanged, but zero durable approval audit entries after fresh-session reload. Focused fix retains hash-bound refusal reason and statement versions and commits only an explicitly audited refusal. [Work order](docs/work-orders/PH1-01_DURABLE_REFUSAL.md); independent T1/actual-head CI pending.
+**PH1-01 MERGED:** [#178](https://github.com/davoodmehraban89/Aram/pull/178) -> `fa653ea3ee5606709cfd2a0254da75998a9e59bb`; fresh T1 894 passed/1 skipped, coverage92.06%/domain98%, actual-head CI PASS (runs47877437073/47877437079). Durable HTTP422 reason/versions verified.
+
+**PH1-02a in progress:** [Line-source snapshots](docs/work-orders/PH1-02A_LINEAGE_SNAPSHOT.md) capture import/source/note/mapping/rounding/adjustment evidence; historical missing evidence explicitly unknown. Local regression reproduced drift before fix; snapshot tests PASS. T1/actual-head CI pending. Comparative pinning and complete pack/manual-input manifests remain subsequent slices, not claimed complete.
 
 **Resume:** fetch the actual default branch and open PR list. Start Phase 1 at the first unmet outcome above unless the live PR/CI evidence shows that it has advanced. Record the next executable action in the active PR or append-only log. The six C-01 rows and tax evidence gap remain period-specific.
 

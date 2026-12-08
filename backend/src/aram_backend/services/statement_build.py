@@ -8,7 +8,8 @@ full lineage back to the source file/sheet/row. Display signs follow ADR-013
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from copy import deepcopy
+from dataclasses import asdict, dataclass
 from decimal import Decimal
 
 from sqlalchemy import func, select
@@ -357,14 +358,62 @@ def build_statements(
             )
 
     session.flush()
+    # Capture before returning control to a caller that can edit mappings/imports.
+    for statement in built:
+        for line in statement.lines:
+            assert line.target_note_id is not None  # every built line has a target note
+            evidence = _capture_lineage(session, line)
+            evidence["lineage_status"] = "captured"
+            evidence["build_context"] = {
+                "schema": 1,
+                "engine_contract": "statement_build_v1",
+                "company_id": year.company_id,
+                "year_id": year_id,
+                "statement_id": statement.id,
+                "statement_version": statement.version,
+                "import_version": _latest_import_version(session, year_id),
+                "note_configuration": deepcopy(notes[line.target_note_id].configuration_json),
+                "mapping_rules": [
+                    {
+                        "id": rule.id,
+                        "version": rule.version,
+                        "account_code": rule.account_code,
+                        "mapping_type": rule.mapping_type,
+                    }
+                    for rule in rules
+                    if rule.target_note_id == line.target_note_id
+                ],
+                "adjustments": [
+                    asdict(adj)
+                    for adj in adjustments
+                    if adj.statement == statement.statement_type.value
+                    and adj.note_number == notes[line.target_note_id].note_number
+                ],
+            }
+            line.lineage_json = evidence
+    session.flush()
     return BuildResult(statements=tuple(built), unmapped_accounts=tuple(sorted(set(unmapped))))
 
 
 def drill_down(session: Session, statement_line_id: int) -> dict[str, object]:
-    """Return the full lineage of a statement line to source file/sheet/row."""
+    """Read build-time evidence only; never infer historical sources from live rows."""
     line = session.get(StatementLine, statement_line_id)
     if line is None:
         raise StatementBuildError(f"statement line {statement_line_id} does not exist")
+    if line.lineage_json is not None:
+        return deepcopy(line.lineage_json)
+    return {
+        "line_id": line.id,
+        "line_label": line.line_label,
+        "mapped_total": str(line.mapped_total) if line.mapped_total is not None else None,
+        "note": None,
+        "accounts": [],
+        "lineage_status": "unknown",
+    }
+
+
+def _capture_lineage(session: Session, line: StatementLine) -> dict[str, object]:
+    """Internal build-time collector; not a fallback for unsnapshotted lines."""
     note = line.target_note
     if note is None:
         return {"line_id": line.id, "note": None, "accounts": []}
@@ -389,6 +438,8 @@ def drill_down(session: Session, statement_line_id: int) -> dict[str, object]:
         source = session.get(SourceDocument, balance.source_document_id)
         accounts.append(
             {
+                "ledger_balance_id": balance.id,
+                "import_version": balance.import_version,
                 "account_full_code": balance.account_full_code,
                 "account_name": balance.account_name,
                 "closing": str(balance.closing),
@@ -397,6 +448,7 @@ def drill_down(session: Session, statement_line_id: int) -> dict[str, object]:
                 else None,
                 "effective_balance": str(_effective_balance(balance)),
                 "source": {
+                    "document_id": source.id if source else None,
                     "filename": source.filename if source else None,
                     "file_hash": source.file_hash if source else None,
                     "sheet": balance.source_sheet,

@@ -390,6 +390,7 @@ class StatementLine(TimestampMixin, Base):
         ForeignKey("note_definitions.id", ondelete="RESTRICT")
     )
     mapped_total: Mapped[Decimal | None] = mapped_column(Rial())
+    lineage_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     statement: Mapped[FinancialStatement] = relationship(back_populates="lines")
     target_note: Mapped[NoteDefinition | None] = relationship()
 
