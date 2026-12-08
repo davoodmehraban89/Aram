@@ -612,6 +612,21 @@ def export_mappings(year_id: int, session: Session = Depends(get_session)) -> St
     )
 
 
+@router.get("/reference-catalog")
+def get_reference_catalog() -> dict:
+    from aram_backend.services.reference_catalog import reference_catalog
+
+    return reference_catalog()
+
+
+@router.get("/reference-catalog/export")
+def export_reference_catalog() -> StreamingResponse:
+    from aram_backend.services.reference_catalog import reference_workbook
+
+    return StreamingResponse(iter([reference_workbook()]), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                             headers={"Content-Disposition": 'attachment; filename="aram-reference-topics.xlsx"'})
+
+
 @router.get("/years/{year_id}/mapping-template")
 def mapping_template(year_id: int, sample: bool = False, session: Session = Depends(get_session)) -> StreamingResponse:
     from aram_backend.services.mapping_onboarding import mapping_workbook

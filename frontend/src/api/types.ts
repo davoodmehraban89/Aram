@@ -174,3 +174,14 @@ export interface MappingPreview {
   errors: { sheet: string; row: number; column: string; reason: string }[]
   rows: { row: number; account_code: string; account_name: string; target_note_number: string; note_title: string; statement: string; section: string; action: string }[]
 }
+
+export interface ReferenceCatalogData {
+  catalog_id: string
+  title: string
+  profile: string
+  warning: string
+  coverage: { root_headings: number; named_children: number; complete_subnotes: boolean }
+  source: { path: string; sha256: string; pages: number }
+  groups: Record<string, string>
+  nodes: { key: string; parent: string | null; title: string; group: string; assigned_number: null; source_page: number; source_label: string }[]
+}

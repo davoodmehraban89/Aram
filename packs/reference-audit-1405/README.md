@@ -1,0 +1,9 @@
+# Reference topics, not a deployed financial statement profile
+
+Source: unchanged `data/templates/audit_organization_sample.pdf`, 81 PDF pages, cover edition1405, manufacturing public-company example. The recorded SHA256 identifies the exact repository source, not a certification of current applicability to all industries/years. All50 root titles were read against their PDF page text; typography normalized for display. Source labels preserve document addressing only and MUST NOT become assigned period numbers. Groups are catalog navigation, not engine section/sign policies or account-matching rules.
+
+Child coverage is deliberately partial:24 named subsections (history/new standards/revenue/investments/receivables/payables/restatement/risks), with explicit PDF-page references. It is not all disclosure paragraphs, all table columns or all subnotes. Do not generate hundreds of fake subnote headings from numbered prose or company1404 workbooks. Borrowing headings with unresolved intermediate-parent addressing were left out rather than flattened. Root and child keys do not depend on print numbering.
+
+Preface PDFp4 items1–5 explain minimum disclosure and circumstances requiring appropriate additional headings/disclosures; there is no blanket prohibition on additional company-appropriate disclosure. Scope/applicability must be selected explicitly. This file does not initialize a year, create notes, assign accounting rules, change financial values or infer revenue split from account names. Future activation/numbering/import must use versioned identity/parent/configuration/formula bindings and address all seven findings retained on #187.
+
+Excel export is read-only-reference in product terms: users may annotate the blank assigned_number column offline, but the legacy mapping uploader does not accept it and no changes are applied to a year. No editable-numbering/import completion claim.

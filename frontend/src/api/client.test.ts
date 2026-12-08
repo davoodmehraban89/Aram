@@ -129,3 +129,12 @@ it('uses authenticated mapping onboarding endpoints', async () => {
     '/api/v1/years/3/mappings/preview', '/api/v1/years/3/mappings/import-strict',
   ])
 })
+
+it('fetches and exports the authenticated reference catalog', async () => {
+  const fetchMock=vi.fn().mockResolvedValue({ok:true,json:async()=>({nodes:[]}),blob:async()=>new Blob(['x'])})
+  vi.stubGlobal('fetch',fetchMock)
+  vi.stubGlobal('URL',{createObjectURL:vi.fn(()=>'blob:reference'),revokeObjectURL:vi.fn()})
+  await api.referenceCatalog()
+  await api.downloadReferenceCatalog()
+  expect(fetchMock.mock.calls.map(call=>call[0])).toEqual(['/api/v1/reference-catalog','/api/v1/reference-catalog/export'])
+})

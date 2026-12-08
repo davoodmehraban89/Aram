@@ -23,7 +23,8 @@ FRONTEND_DIST = ROOT / "frontend" / "dist"
 
 
 # Bundle the built React workbench as frontend_dist (served at / by desktop.py).
-datas = [(str(ROOT / "packs" / "demo"), "packs/demo")]
+datas = [(str(ROOT / "packs" / "demo"), "packs/demo"),
+         (str(ROOT / "packs" / "reference-audit-1405"), "packs/reference-audit-1405")]
 if FRONTEND_DIST.exists():
     datas.append((str(FRONTEND_DIST), "frontend_dist"))
 # Bundle Alembic migrations + config for upgrade paths.
