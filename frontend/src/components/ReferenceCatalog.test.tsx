@@ -42,7 +42,7 @@ it('filters a multilevel navigation tree without duplicating overlapping topic I
   render(<ReferenceCatalog />)
   fireEvent.click(screen.getByText('کتابخانهٔ سرفصل‌های مرجع ـ مستقل از شمارهٔ یادداشت'))
   await screen.findByText('Root')
-  const navigation = screen.getByRole('combobox', {name:'مسیر مرور سرفصل‌ها', exact:true})
+  const navigation = screen.getByRole('combobox', {name:'مسیر مرور سرفصل‌ها'})
   fireEvent.change(navigation,{target:{value:'current'}})
   expect(screen.getAllByText('Root')).toHaveLength(1)
   fireEvent.change(navigation,{target:{value:'noncurrent'}})
