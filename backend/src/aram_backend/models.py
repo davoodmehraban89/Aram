@@ -439,6 +439,22 @@ def _company_has_protected_year(session: Session, company_id: int) -> bool:
 
 @event.listens_for(Session, "before_flush")
 def enforce_audit_invariants(session: Session, _flush_context, _instances) -> None:
+    # Consult persisted evidence, not mutable/expired in-memory attributes.
+    for obj in session.dirty | session.deleted:
+        column = (StatementLine.lineage_json if isinstance(obj, StatementLine)
+                  else FinancialStatement.presentation_json if isinstance(obj, FinancialStatement)
+                  else None)
+        if column is not None and obj.id is not None:
+            with session.no_autoflush:
+                captured = session.scalar(select(column).where(type(obj).id == obj.id))
+            if captured is not None:
+                raise ValueError("captured statement is immutable; build a new version")
+    for obj in session.new:
+        if isinstance(obj, StatementLine) and obj.statement_id is not None:
+            with session.no_autoflush:
+                captured = session.scalar(select(FinancialStatement.presentation_json).where(FinancialStatement.id == obj.statement_id))
+            if captured is not None:
+                raise ValueError("captured statement is immutable; build a new version")
     for obj in session.deleted:
         if isinstance(obj, FiscalYear) and obj.status in _PROTECTED_YEAR_STATUSES:
             raise ValueError(

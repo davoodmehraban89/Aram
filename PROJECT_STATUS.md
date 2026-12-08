@@ -18,7 +18,9 @@
 
 **PH1-02a MERGED:** [#179](https://github.com/davoodmehraban89/Aram/pull/179) -> `fd4d8804186fc87bb8b589d64253582fda5642e1`; fixed line-source evidence, fresh T1 897 passed/1 skipped, coverage92.10%/domain98%, actual-head CI PASS (47982665489/47982665427).
 
-**PH1-02b in progress:** [Period binding](docs/work-orders/PH1-02B_PERIOD_BINDING.md): real-build comparative drift reproduced, then current/prior presentation captured atomically with build. Prior rebuild and note edits no longer change captured presentation; legacy Draft preview labelled unbound, protected legacy comparative explicitly unknown. Local43 related tests PASS; fresh T1/CI pending. Full pack/manual-input manifests and historical-version mutation enforcement remain PH1-02c, not complete.
+**PH1-02b MERGED:** [#180](https://github.com/davoodmehraban89/Aram/pull/180) -> `f7686ba075f694a95945dceeb4090bd5cd8b8ff1`; bound comparative presentation, T1 901 passed/1 skipped, coverage92.12%/domain98%, actual-head CI PASS (47989724436/47989724625).
+
+**PH1-02c1 in progress:** [Captured-evidence guards](docs/work-orders/PH1-02C1_SNAPSHOT_GUARDS.md): baseline12 unsafe ORM/raw-SQL changes reproduced, then guards added for captured row update/delete and line insertion into captured statement. New builds/rollback remain valid. Local40 guard/lineage/period/schema tests and migrated SQLite dialect probe PASS. Fresh T1 and actual-head CI including real PostgreSQL guard probe pending. Full pack/manual-input manifests remain PH1-02c2; phase1 not complete.
 
 **Resume:** fetch the actual default branch and open PR list. Start Phase 1 at the first unmet outcome above unless the live PR/CI evidence shows that it has advanced. Record the next executable action in the active PR or append-only log. The six C-01 rows and tax evidence gap remain period-specific.
 

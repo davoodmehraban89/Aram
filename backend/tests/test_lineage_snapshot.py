@@ -69,10 +69,21 @@ def test_legacy_line_has_unknown_evidence_not_live_source(session):
     _map(session, year, "148348", note)
     _balance(session, year, source, "148348", 100, 3)
     session.flush()
-    statement = build_statements(session, year.id, statement_types=("BS",)).statements[0]
+    from aram_backend.models import FinancialStatement, StatementLine, StatementType
+
+    statement = FinancialStatement(
+        year_id=year.id, statement_type=StatementType.BALANCE_SHEET, version=1
+    )
+    session.add(statement)
     session.flush()
-    line = statement.lines[0]
-    line.lineage_json = None
+    line = StatementLine(
+        statement_id=statement.id,
+        line_order=0,
+        line_label="Legacy",
+        target_note_id=note.id,
+        mapped_total=100,
+    )
+    session.add(line)
     session.commit()
     result = drill_down(session, line.id)
     assert result["lineage_status"] == "unknown"

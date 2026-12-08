@@ -49,6 +49,69 @@ def install_triggers(conn: Connection) -> None:
         _install_sqlite(conn, tables)
     elif dialect == "postgresql":
         _install_postgresql(conn, tables)
+    if dialect in {"sqlite", "postgresql"}:
+        _install_snapshot_guards(conn)
+
+
+def _snapshot_tables(conn: Connection) -> dict[str, str]:
+    inspector = inspect(conn)
+    return {
+        table: column
+        for table, column in {
+            "statement_lines": "lineage_json",
+            "financial_statements": "presentation_json",
+        }.items()
+        if table in inspector.get_table_names()
+        and column in {c["name"] for c in inspector.get_columns(table)}
+    }
+
+
+def _install_snapshot_guards(conn: Connection) -> None:
+    for table, column in _snapshot_tables(conn).items():
+        for op in ("UPDATE", "DELETE"):
+            name = f"aram_snapshot_{table}_{op.lower()}"
+            condition = f"OLD.{column} IS NOT NULL AND CAST(OLD.{column} AS TEXT) <> 'null'"
+            if conn.dialect.name == "sqlite":
+                conn.execute(text(f"DROP TRIGGER IF EXISTS {name}"))
+                conn.execute(
+                    text(
+                        f"CREATE TRIGGER {name} BEFORE {op} ON {table} WHEN {condition} BEGIN SELECT RAISE(ABORT, 'captured statement is immutable'); END"
+                    )
+                )
+            else:
+                conn.execute(
+                    text(
+                        f"CREATE OR REPLACE FUNCTION {name}() RETURNS trigger AS $$ BEGIN IF {condition} THEN RAISE EXCEPTION 'captured statement is immutable'; END IF; IF TG_OP = 'DELETE' THEN RETURN OLD; END IF; RETURN NEW; END; $$ LANGUAGE plpgsql"
+                    )
+                )
+                conn.execute(text(f"DROP TRIGGER IF EXISTS {name} ON {table}"))
+                conn.execute(
+                    text(
+                        f"CREATE TRIGGER {name} BEFORE {op} ON {table} FOR EACH ROW EXECUTE FUNCTION {name}()"
+                    )
+                )
+    if len(_snapshot_tables(conn)) == 2:
+        condition = "EXISTS (SELECT 1 FROM financial_statements WHERE id=NEW.statement_id AND presentation_json IS NOT NULL AND CAST(presentation_json AS TEXT) <> 'null')"
+        name = "aram_snapshot_line_insert"
+        if conn.dialect.name == "sqlite":
+            conn.execute(text(f"DROP TRIGGER IF EXISTS {name}"))
+            conn.execute(
+                text(
+                    f"CREATE TRIGGER {name} BEFORE INSERT ON statement_lines WHEN {condition} BEGIN SELECT RAISE(ABORT, 'captured statement is immutable'); END"
+                )
+            )
+        else:
+            conn.execute(
+                text(
+                    f"CREATE OR REPLACE FUNCTION {name}() RETURNS trigger AS $$ BEGIN IF {condition} THEN RAISE EXCEPTION 'captured statement is immutable'; END IF; RETURN NEW; END; $$ LANGUAGE plpgsql"
+                )
+            )
+            conn.execute(text(f"DROP TRIGGER IF EXISTS {name} ON statement_lines"))
+            conn.execute(
+                text(
+                    f"CREATE TRIGGER {name} BEFORE INSERT ON statement_lines FOR EACH ROW EXECUTE FUNCTION {name}()"
+                )
+            )
 
 
 def _install_sqlite(conn: Connection, tables: dict[str, str]) -> None:
@@ -267,6 +330,12 @@ def expected_trigger_names() -> frozenset[str]:
         "aram_fiscal_year_transition",
         "aram_fiscal_year_no_delete",
     }
+    names |= {
+        f"aram_snapshot_{table}_{op}"
+        for table in ("statement_lines", "financial_statements")
+        for op in ("update", "delete")
+    }
+    names.add("aram_snapshot_line_insert")
     return frozenset(names)
 
 

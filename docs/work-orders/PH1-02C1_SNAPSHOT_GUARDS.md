@@ -1,0 +1,9 @@
+# PH1-02c1 — Seal captured statement evidence
+
+Base source-data-cleanup @ f7686ba075f694a95945dceeb4090bd5cd8b8ff1 (#180 MERGED), no open PRs. Session branch arena/094f314c-aram. A1 reproduces overwrite; B1 ORM guard; D1 SQLite/Postgres triggers and migration; F1 unchanged read contract; T1 fresh clone.
+
+Allowed: models.py guard only; db_triggers.py; migrations/versions/20261203_16_snapshot_guards.py; tests/test_snapshot_guards.py; tests/test_schema_r4.py HEAD only; tests/test_lineage_snapshot.py and test_period_binding.py legacy setup only; status/log/this order. Captured lines/statements UPDATE/DELETE rejected regardless of Draft; new line insertion into captured parent rejected. Permit initial NULL->snapshot sealing, then reject subsequent overwrite, clearing, amount/identity edits, deletion. SQL JSON null and SQL NULL both unsealed. No canonical data edits, arithmetic/dependency changes. Legacy fixtures must construct legacy records initially, never erase captured evidence to simulate history.
+
+Gate: baseline tests fail; ORM/raw SQL update/delete/insert negatives, rollback and new-version positives, existing legacy/source/period tests, SQLite/Postgres CI roundtrip and full fresh T1 coverage80/domain90. Migration installs guards; downgrade drops guards only, preserving evidence. Rollback migration first then code, never disable audit/year locks. Full manifest/input provenance remains PH1-02c2; phase1 not complete.
+
+D1 scope extension: .github/workflows/backend-ci.yml migration matrix runs test_snapshot_guards.py::test_configured_dialect_rejects_raw_writes on the actual migrated SQLite/Postgres URL after roundtrip. Uses outer rollback and nested savepoints, synthetic data only. Explicit missing test URL skips in local full suite; both real dialect jobs must execute, not skip, before acceptance.

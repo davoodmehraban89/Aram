@@ -87,7 +87,24 @@ def test_legacy_protected_binding_unknown_and_draft_preview_explicit(session):
     statement = session.scalar(
         select(FinancialStatement).where(FinancialStatement.year_id == current.id)
     )
-    statement.presentation_json = None
+    # A genuinely legacy version is inserted without evidence, not erased.
+    from aram_backend.models import StatementLine
+
+    legacy = FinancialStatement(
+        year_id=current.id, statement_type=statement.statement_type, version=2
+    )
+    session.add(legacy)
+    session.flush()
+    original = statement.lines[0]
+    session.add(
+        StatementLine(
+            statement_id=legacy.id,
+            line_order=0,
+            line_label=original.line_label,
+            target_note_id=original.target_note_id,
+            mapped_total=original.mapped_total,
+        )
+    )
     session.commit()
     preview = _collect(session, current)
     assert preview["period_binding"] == "legacy_unbound"
