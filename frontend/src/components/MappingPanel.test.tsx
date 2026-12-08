@@ -10,7 +10,9 @@ vi.mock('../api/client', async () => {
       unknownAccounts: vi.fn(),
       createNote: vi.fn(),
       createMapping: vi.fn(),
-      importMappings: vi.fn(),
+      importMappingsStrict: vi.fn(),
+      previewMappings: vi.fn().mockResolvedValue({can_import: true, count: 1, rows: [], errors: []}),
+      downloadMappingTemplate: vi.fn(),
       downloadMappings: vi.fn(),
     },
   }
@@ -57,21 +59,25 @@ describe('MappingPanel', () => {
   })
 
   it('imports mappings from a file and reports created counts', async () => {
-    vi.mocked(api.importMappings).mockResolvedValue({ created: 4, notes_created: 2, errors: [] })
+    vi.mocked(api.importMappingsStrict).mockResolvedValue({ created: 4, notes_created: 2, errors: [] })
     const { container } = render(<MappingPanel yearId={1} />)
     await screen.findByText('121669')
     const input = container.querySelector('input[type="file"]') as HTMLInputElement
     fireEvent.change(input, { target: { files: [new File(['x'], 'mapping.xlsx')] } })
+    fireEvent.click(screen.getByRole('button', { name: 'پیش‌نمایش نگاشت' }))
+    await screen.findByText(/آمادهٔ ثبت نگاشت/)
     fireEvent.click(screen.getByRole('button', { name: 'درون‌ریزی نگاشت‌ها' }))
     expect(await screen.findByText(/نگاشت و/)).toBeInTheDocument()
-    expect(api.importMappings).toHaveBeenCalled()
+    expect(api.importMappingsStrict).toHaveBeenCalled()
   })
 
   it('surfaces import errors returned by the backend', async () => {
-    vi.mocked(api.importMappings).mockResolvedValue({ created: 0, notes_created: 0, errors: ['ردیف ۲ نامعتبر', 'ردیف ۳ نامعتبر'] })
+    vi.mocked(api.importMappingsStrict).mockResolvedValue({ created: 0, notes_created: 0, errors: ['ردیف ۲ نامعتبر', 'ردیف ۳ نامعتبر'] })
     const { container } = render(<MappingPanel yearId={1} />)
     await screen.findByText('121669')
     fireEvent.change(container.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [new File(['x'], 'm.xlsx')] } })
+    fireEvent.click(screen.getByRole('button', { name: 'پیش‌نمایش نگاشت' }))
+    await screen.findByText(/آمادهٔ ثبت نگاشت/)
     fireEvent.click(screen.getByRole('button', { name: 'درون‌ریزی نگاشت‌ها' }))
     expect(await screen.findByText('ردیف ۲ نامعتبر؛ ردیف ۳ نامعتبر')).toBeInTheDocument()
   })
@@ -101,10 +107,12 @@ describe('MappingPanel', () => {
   })
 
   it('surfaces an error when the mapping import request fails', async () => {
-    vi.mocked(api.importMappings).mockRejectedValue(new ApiError(422, 'فایل نامعتبر'))
+    vi.mocked(api.importMappingsStrict).mockRejectedValue(new ApiError(422, 'فایل نامعتبر'))
     const { container } = render(<MappingPanel yearId={1} />)
     await screen.findByText('121669')
     fireEvent.change(container.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [new File(['x'], 'm.xlsx')] } })
+    fireEvent.click(screen.getByRole('button', { name: 'پیش‌نمایش نگاشت' }))
+    await screen.findByText(/آمادهٔ ثبت نگاشت/)
     fireEvent.click(screen.getByRole('button', { name: 'درون‌ریزی نگاشت‌ها' }))
     expect(await screen.findByText('فایل نامعتبر')).toBeInTheDocument()
   })
@@ -118,4 +126,45 @@ it('reloads the mapping queue when a ledger import increments refreshKey', async
   rerender(<MappingPanel yearId={1} refreshKey={1} />)
   expect(await screen.findByText('121669')).toBeInTheDocument()
   expect(api.unknownAccounts).toHaveBeenLastCalledWith(1)
+})
+
+it('downloads blank and synthetic templates and exposes download failure with retry', async () => {
+  vi.mocked(api.downloadMappingTemplate).mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('sample download failed')).mockResolvedValueOnce(undefined)
+  render(<MappingPanel yearId={9} />)
+  await screen.findByText('121669')
+  fireEvent.click(screen.getByText('دانلود قالب خالی نگاشت'))
+  await waitFor(() => expect(api.downloadMappingTemplate).toHaveBeenCalledWith(9, false))
+  await waitFor(() => expect(screen.getByText('دانلود نمونهٔ مصنوعی نگاشت')).not.toBeDisabled())
+  fireEvent.click(screen.getByText('دانلود نمونهٔ مصنوعی نگاشت'))
+  expect(await screen.findByText('sample download failed')).toBeInTheDocument()
+  fireEvent.click(screen.getByText('دانلود نمونهٔ مصنوعی نگاشت'))
+  await waitFor(() => expect(screen.queryByText('sample download failed')).not.toBeInTheDocument())
+})
+
+it('shows precise preview diagnostics, blocks import and clears on year change', async () => {
+  vi.mocked(api.previewMappings).mockResolvedValueOnce({can_import: false, count: 1, errors: [{sheet:'Mappings', row:3, column:'statement', reason:'invalid statement'}], rows:[{row:2, account_code:'001', account_name:'Synthetic', target_note_number:'8', note_title:'Sample', statement:'BS', section:'Assets', action:'add'}]})
+  const {rerender} = render(<MappingPanel yearId={1} />)
+  await screen.findByText('121669')
+  fireEvent.change(screen.getByLabelText('فایل نگاشت'), {target: {files: [new File(['x'], 'bad.xlsx')]}})
+  fireEvent.click(screen.getByText('پیش‌نمایش نگاشت'))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Mappings')
+  expect(screen.getByRole('alert')).toHaveTextContent('statement')
+  expect(screen.getByText('001')).toBeInTheDocument()
+  expect(screen.getByText('درون‌ریزی نگاشت‌ها')).toBeDisabled()
+  rerender(<MappingPanel yearId={2} />)
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+})
+
+it('handles preview and current export errors and does nothing without a file', async () => {
+  vi.mocked(api.previewMappings).mockRejectedValueOnce(new Error('preview failed'))
+  vi.mocked(api.downloadMappings).mockRejectedValueOnce(new Error('export failed'))
+  render(<MappingPanel yearId={1} />)
+  await screen.findByText('121669')
+  fireEvent.click(screen.getByText('پیش‌نمایش نگاشت'))
+  expect(api.previewMappings).not.toHaveBeenCalled()
+  fireEvent.change(screen.getByLabelText('فایل نگاشت'), {target: {files: [new File(['x'], 'bad.xlsx')]}})
+  fireEvent.click(screen.getByText('پیش‌نمایش نگاشت'))
+  expect(await screen.findByText('preview failed')).toBeInTheDocument()
+  fireEvent.click(screen.getByText('برون‌بری نگاشت‌ها'))
+  expect(await screen.findByText('export failed')).toBeInTheDocument()
 })

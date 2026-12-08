@@ -114,3 +114,18 @@ it('downloads year-specific blank and synthetic workbooks', async () => {
   await api.downloadLedger(8, true)
   expect(fetchMock.mock.calls.map(call => call[0])).toEqual(['/api/v1/years/8/ledger-template?sample=false', '/api/v1/years/8/ledger-template?sample=true'])
 })
+
+it('uses authenticated mapping onboarding endpoints', async () => {
+  const fetchMock = vi.fn().mockResolvedValue({ok: true, json: async () => ({}), blob: async () => new Blob(['x'])})
+  vi.stubGlobal('fetch', fetchMock)
+  vi.stubGlobal('URL', {createObjectURL: vi.fn(() => 'blob:mapping'), revokeObjectURL: vi.fn()})
+  const file = new File(['x'], 'mappings.xlsx')
+  await api.downloadMappingTemplate(3, false)
+  await api.downloadMappingTemplate(3, true)
+  await api.previewMappings(3, file)
+  await api.importMappingsStrict(3, file)
+  expect(fetchMock.mock.calls.map(call => call[0])).toEqual([
+    '/api/v1/years/3/mapping-template?sample=false', '/api/v1/years/3/mapping-template?sample=true',
+    '/api/v1/years/3/mappings/preview', '/api/v1/years/3/mappings/import-strict',
+  ])
+})

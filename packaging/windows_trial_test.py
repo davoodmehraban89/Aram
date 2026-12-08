@@ -66,18 +66,16 @@ with sync_playwright() as p:
     page.get_by_text("آمادهٔ ثبت", exact=False).wait_for()
     page.get_by_role("button", name="درون‌ریزی", exact=True).click()
     # Queue must refresh automatically after import; no reload or period reselection.
-    for code, number, title, statement, section in (
-        ("111101", "1", "نقد و بانک نمونه", "BS", "Assets"),
-        ("311101", "2", "سرمایه نمونه", "BS", "Equity"),
-        ("411101", "3", "فروش نمونه", "IS", "Revenue"),
-        ("511101", "4", "هزینه نمونه", "IS", "Expenses"),
-    ):
-        page.get_by_label("شمارهٔ یادداشت", exact=True).fill(number)
-        page.get_by_label("عنوان یادداشت", exact=True).fill(title)
-        page.get_by_role("combobox", name="صورت مالی", exact=True).select_option(statement)
-        page.get_by_label("بخش", exact=True).fill(section)
-        page.get_by_role("row").filter(has=page.get_by_role("cell", name=code, exact=True)).get_by_role("button", name="نگاشت به یادداشت بالا", exact=True).click()
-        page.get_by_text(f"حساب {code} به یادداشت {number} نگاشت شد.", exact=True).wait_for()
+    page.get_by_text("صف حساب‌های نگاشت‌نشده (۴)", exact=True).wait_for()
+    with page.expect_download() as mapping_download:
+        page.get_by_role("button", name="دانلود نمونهٔ مصنوعی نگاشت", exact=True).click()
+    mapping_sample = out / "aram-mappings-synthetic.xlsx"
+    assert mapping_download.value.suggested_filename == mapping_sample.name
+    mapping_download.value.save_as(mapping_sample)
+    page.get_by_label("فایل نگاشت", exact=True).set_input_files(mapping_sample)
+    page.get_by_role("button", name="پیش‌نمایش نگاشت", exact=True).click()
+    page.get_by_text("آمادهٔ ثبت نگاشت", exact=False).wait_for()
+    page.get_by_role("button", name="درون‌ریزی نگاشت‌ها", exact=True).click()
     page.get_by_text("حساب نگاشت‌نشده‌ای وجود ندارد.", exact=True).wait_for()
     page.screenshot(path=str(out / "00-fresh-import-mapped.png"), full_page=True)
     page.get_by_role("button", name="ساخت صورت‌های مالی", exact=True).click()
@@ -113,4 +111,4 @@ with sync_playwright() as p:
     browser.close()
     subprocess.run(["taskkill", "/F", "/IM", "Aram.exe", "/T"], capture_output=True)
 url_file.unlink(missing_ok=True)
-(out / "result.json").write_text(json.dumps({"commit": os.environ["GITHUB_SHA"], "result": "PASS", "environment": "fresh GitHub Windows runner; installed app outbound denied by firewall, browser non-loopback requests aborted", "physical_offline_customer_vm": "NOT_TESTED", "steps": ["silent install + Start Menu launch", "bootstrap + new empty company/year + app-downloaded synthetic XLSX + preview + strict import + automatic mapping queue refresh + UI mapping + BS/IS build", "lineage + valid XLSX", "kill app + Start Menu restart + same saved period"], "xlsx_sha256": hashlib.sha256(xlsx.read_bytes()).hexdigest()}, indent=2), encoding="utf-8")
+(out / "result.json").write_text(json.dumps({"commit": os.environ["GITHUB_SHA"], "result": "PASS", "environment": "fresh GitHub Windows runner; installed app outbound denied by firewall, browser non-loopback requests aborted", "physical_offline_customer_vm": "NOT_TESTED", "steps": ["silent install + Start Menu launch", "bootstrap + new empty company/year + app-downloaded synthetic XLSX + preview + strict import + automatic mapping queue refresh + app-downloaded mapping sample + preview/strict mapping import + BS/IS build", "lineage + valid XLSX", "kill app + Start Menu restart + same saved period"], "xlsx_sha256": hashlib.sha256(xlsx.read_bytes()).hexdigest()}, indent=2), encoding="utf-8")

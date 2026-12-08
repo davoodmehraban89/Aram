@@ -167,3 +167,10 @@ export interface AnalysisResult {
 }
 
 export interface LedgerPreview { rows_for_year: number; can_import: boolean; errors: { row: number; reason: string }[]; rows: { row: number; account: string; name: string; closing: string }[] }
+
+export interface MappingPreview {
+  can_import: boolean
+  count: number
+  errors: { sheet: string; row: number; column: string; reason: string }[]
+  rows: { row: number; account_code: string; account_name: string; target_note_number: string; note_title: string; statement: string; section: string; action: string }[]
+}
