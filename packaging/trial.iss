@@ -4,7 +4,7 @@
 [Setup]
 AppId=AramSyntheticTrial
 AppName=Aram Trial
-AppVersion=0.1.0
+AppVersion=0.1.1
 AppPublisher=Aram
 DefaultDirName={localappdata}\Programs\AramTrial
 DefaultGroupName=Aram Trial
