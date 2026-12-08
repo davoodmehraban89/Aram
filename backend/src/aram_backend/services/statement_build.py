@@ -392,6 +392,16 @@ def build_statements(
             }
             line.lineage_json = evidence
     session.flush()
+    # Deferred import avoids module-level presentation/build dependency cycle.
+    from aram_backend.services.statement_presentation import collect_statement_presentation
+
+    contracts = {
+        item["id"]: item
+        for item in collect_statement_presentation(session, year_id, _capture_build=True)
+    }
+    for statement in built:
+        statement.presentation_json = contracts[statement.id]
+    session.flush()
     return BuildResult(statements=tuple(built), unmapped_accounts=tuple(sorted(set(unmapped))))
 
 

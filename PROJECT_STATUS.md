@@ -16,7 +16,9 @@
 
 **PH1-01 MERGED:** [#178](https://github.com/davoodmehraban89/Aram/pull/178) -> `fa653ea3ee5606709cfd2a0254da75998a9e59bb`; fresh T1 894 passed/1 skipped, coverage92.06%/domain98%, actual-head CI PASS (runs47877437073/47877437079). Durable HTTP422 reason/versions verified.
 
-**PH1-02a in progress:** [Line-source snapshots](docs/work-orders/PH1-02A_LINEAGE_SNAPSHOT.md) capture import/source/note/mapping/rounding/adjustment evidence; historical missing evidence explicitly unknown. Local regression reproduced drift before fix; snapshot tests PASS. T1/actual-head CI pending. Comparative pinning and complete pack/manual-input manifests remain subsequent slices, not claimed complete.
+**PH1-02a MERGED:** [#179](https://github.com/davoodmehraban89/Aram/pull/179) -> `fd4d8804186fc87bb8b589d64253582fda5642e1`; fixed line-source evidence, fresh T1 897 passed/1 skipped, coverage92.10%/domain98%, actual-head CI PASS (47982665489/47982665427).
+
+**PH1-02b in progress:** [Period binding](docs/work-orders/PH1-02B_PERIOD_BINDING.md): real-build comparative drift reproduced, then current/prior presentation captured atomically with build. Prior rebuild and note edits no longer change captured presentation; legacy Draft preview labelled unbound, protected legacy comparative explicitly unknown. Local43 related tests PASS; fresh T1/CI pending. Full pack/manual-input manifests and historical-version mutation enforcement remain PH1-02c, not complete.
 
 **Resume:** fetch the actual default branch and open PR list. Start Phase 1 at the first unmet outcome above unless the live PR/CI evidence shows that it has advanced. Record the next executable action in the active PR or append-only log. The six C-01 rows and tax evidence gap remain period-specific.
 

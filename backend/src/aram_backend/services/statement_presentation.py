@@ -8,6 +8,7 @@ basis explicit. No source, import, restatement or opening value is invented.
 from __future__ import annotations
 
 from collections import defaultdict
+from copy import deepcopy
 from decimal import Decimal
 from typing import Any
 
@@ -15,7 +16,13 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from aram_backend.domain.money import round_half_up
-from aram_backend.models import FinancialStatement, FiscalYear, StatementLine, StatementType
+from aram_backend.models import (
+    FinancialStatement,
+    FiscalYear,
+    FiscalYearStatus,
+    StatementLine,
+    StatementType,
+)
 from aram_backend.services.statement_build import ALL_STATEMENTS, STATEMENT_LABELS_FA
 
 
@@ -42,6 +49,12 @@ def ordered_lines(session: Session, statement_id: int) -> list[StatementLine]:
 
 
 def _key(line: StatementLine) -> tuple[str, str] | None:
+    if line.lineage_json is not None:
+        evidence = line.lineage_json
+        note_data = evidence.get("note")
+        if note_data:
+            configuration = evidence.get("build_context", {}).get("note_configuration", {})
+            return (note_data["note_number"], str(configuration.get("section", "")))
     note = line.target_note
     if note is None:
         return None
@@ -74,7 +87,9 @@ def _period(
     }
 
 
-def collect_statement_presentation(session: Session, year_id: int) -> list[dict[str, Any]]:
+def collect_statement_presentation(
+    session: Session, year_id: int, *, _capture_build: bool = False
+) -> list[dict[str, Any]]:
     year = session.get(FiscalYear, year_id)
     if year is None:
         raise ValueError(f"fiscal year {year_id} does not exist")
@@ -87,6 +102,9 @@ def collect_statement_presentation(session: Session, year_id: int) -> list[dict[
     for code in ALL_STATEMENTS:
         current = latest_statement(session, year_id, code)
         if current is None:
+            continue
+        if not _capture_build and current.presentation_json is not None:
+            payload.append(deepcopy(current.presentation_json))
             continue
         previous = latest_statement(session, prior.id, code) if prior is not None else None
         current_lines = ordered_lines(session, current.id)
@@ -142,8 +160,15 @@ def collect_statement_presentation(session: Session, year_id: int) -> list[dict[
                     "periods": periods,
                 }
             )
+        protected_legacy = not _capture_build and year.status != FiscalYearStatus.DRAFT
+        if protected_legacy:
+            for row in rows:
+                row["periods"]["comparative"] = _period(
+                    year.year - 1, None, "historical_binding_unknown", prior.id if prior else None
+                )
         payload.append(
             {
+                "period_binding": "captured" if _capture_build else "legacy_unbound",
                 "id": current.id,
                 "type": code,
                 "label_fa": STATEMENT_LABELS_FA.get(code, code),
@@ -161,7 +186,7 @@ def collect_statement_presentation(session: Session, year_id: int) -> list[dict[
                         ),
                     }
                     for line in prior_lines
-                    if line.id not in paired
+                    if line.id not in paired and not protected_legacy
                 ],
             }
         )
