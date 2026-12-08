@@ -5,9 +5,10 @@ import { faNumber, formatRial } from '../lib/format'
 
 interface Props {
   yearId: number
+  refreshKey?: number
 }
 
-export default function MappingPanel({ yearId }: Props) {
+export default function MappingPanel({ yearId, refreshKey = 0 }: Props) {
   const [queue, setQueue] = useState<UnknownAccount[]>([])
   const [noteNumber, setNoteNumber] = useState('')
   const [noteTitle, setNoteTitle] = useState('')
@@ -30,7 +31,7 @@ export default function MappingPanel({ yearId }: Props) {
 
   useEffect(() => {
     void refresh()
-  }, [refresh])
+  }, [refresh, refreshKey])
 
   async function mapAccount(code: string) {
     setBusy(true)

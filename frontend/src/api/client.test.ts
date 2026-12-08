@@ -91,3 +91,26 @@ describe('api client', () => {
     expect(sessionStorage.getItem('aram.token')).toBeNull()
   })
 })
+
+
+it('previews without persistence and explicitly opts upload into strict validation', async () => {
+  const fetchMock = vi.fn().mockResolvedValue({ok: true, json: async () => ({can_import: true})})
+  vi.stubGlobal('fetch', fetchMock)
+  const file = new File(['x'], 'sample.xlsx')
+  await api.previewLedger(8, file)
+  expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/years/8/ledger-preview')
+  await api.uploadLedgerStrict(8, file)
+  const [url, init] = fetchMock.mock.calls[1]
+  expect(url).toBe('/api/v1/years/8/ledger')
+  expect(init.body.get('strict')).toBe('true')
+  expect(init.body.get('file')).toBe(file)
+})
+
+it('downloads year-specific blank and synthetic workbooks', async () => {
+  const fetchMock = vi.fn().mockResolvedValue({ok: true, blob: async () => new Blob(['x'])})
+  vi.stubGlobal('fetch', fetchMock)
+  vi.stubGlobal('URL', {createObjectURL: vi.fn(() => 'blob:sample'), revokeObjectURL: vi.fn()})
+  await api.downloadLedger(8, false)
+  await api.downloadLedger(8, true)
+  expect(fetchMock.mock.calls.map(call => call[0])).toEqual(['/api/v1/years/8/ledger-template?sample=false', '/api/v1/years/8/ledger-template?sample=true'])
+})

@@ -4,6 +4,7 @@ import { getIdentity, getSnapshot, getToken, initLaunch, setIdentity, subscribe 
 import type { CompanyResult } from './api/types'
 import AdminPanel from './components/AdminPanel'
 import ApprovalPanel from './components/ApprovalPanel'
+import QuickGuide from './components/QuickGuide'
 import CompanySetup from './components/CompanySetup'
 import LedgerUpload from './components/LedgerUpload'
 import LoginPanel from './components/LoginPanel'
@@ -79,6 +80,7 @@ export default function App() {
     return (
       <main dir="rtl" lang="fa" className="app">
         {header}
+        <QuickGuide topic="شروع" />
         <LoginPanel />
       </main>
     )
@@ -88,16 +90,23 @@ export default function App() {
     <main dir="rtl" lang="fa" className="app">
       {header}
 
+      <QuickGuide topic="شروع" />
       <CompanySetup onCreated={setCompany} />
 
       {company && (
         <>
+          <QuickGuide topic="دفتر" />
           <LedgerUpload yearId={company.year_id} onImported={() => setStatementRefresh((k) => k + 1)} />
-          <MappingPanel yearId={company.year_id} />
+          <QuickGuide topic="نگاشت" />
+          <MappingPanel yearId={company.year_id} refreshKey={statementRefresh} />
+          <QuickGuide topic="یادداشت" />
           <NotesManager yearId={company.year_id} refreshKey={statementRefresh} />
+          <QuickGuide topic="صورت" />
           <StatementView yearId={company.year_id} refreshKey={statementRefresh} />
+          <QuickGuide topic="کنترل" />
           <AnalysisPanel yearId={company.year_id} refreshKey={statementRefresh} />
           <ApprovalPanel yearId={company.year_id} />
+          <QuickGuide topic="مدیریت" />
           <AdminPanel yearId={company.year_id} />
         </>
       )}

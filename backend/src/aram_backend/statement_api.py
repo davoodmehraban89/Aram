@@ -7,7 +7,7 @@ year-isolated and subject to the D-07 immutability guards.
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
@@ -160,14 +160,42 @@ def create_company(body: CompanyIn, session: Session = Depends(get_session)) -> 
     }
 
 
+@router.get("/years/{year_id}/ledger-template")
+def ledger_template(year_id: int, sample: bool = False, session: Session = Depends(get_session)) -> StreamingResponse:
+    from aram_backend.services.ledger_onboarding import ledger_workbook
+    year = _year_or_404(session, year_id)
+    data = ledger_workbook(year.year, sample)
+    return StreamingResponse(iter([data]), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                             headers={"Content-Disposition": 'attachment; filename="aram-ledger.xlsx"'})
+
+
+@router.post("/years/{year_id}/ledger-preview")
+def ledger_preview(year_id: int, file: UploadFile = File(...), session: Session = Depends(get_session)) -> dict:
+    from aram_backend.services.ledger_onboarding import preview_ledger
+    year = _year_or_404(session, year_id)
+    try:
+        return preview_ledger(file.file.read(), file.filename or "ledger.xlsx", year.year)
+    except (LedgerParseError, ValueError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
 @router.post("/years/{year_id}/ledger")
 def upload_ledger(
     year_id: int,
+    strict: bool = Form(False),
     file: UploadFile = File(...),
     session: Session = Depends(get_session),
 ) -> dict:
     year = _year_or_404(session, year_id)
     content = file.file.read()
+    if strict:
+        from aram_backend.services.ledger_onboarding import preview_ledger
+        try:
+            preview = preview_ledger(content, file.filename or "ledger.xlsx", year.year)
+        except (LedgerParseError, ValueError) as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        if not preview["can_import"]:
+            raise HTTPException(status_code=422, detail=preview["errors"])
     store = SourceStore(get_settings().source_store_root)
     try:
         source = register_source_document(

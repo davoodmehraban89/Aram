@@ -4,6 +4,8 @@
 
 ## Active execution and continuation
 
+**WIN2-01 candidate (not accepted):** fresh-user in-app guide, downloadable parser-ready blank/synthetic ledger, read-only diagnostics, opt-in strict upload and mapping refresh. Base #184 `c7745d046485d138ae0a6c5ef5b611fb1d86a53d`. Local onboarding API tests2 PASS; frontend152 PASS with coverage gates, lint/typecheck/build PASS; mypy38services PASS. Full backend run, fresh-checkout T1 and actual-head Windows/CI pending. Windows scenario now creates an empty company/year and uses the app-downloaded XLSX rather than the seeded period; execution is not yet verified. Requested upgrade brief is absent; unified Excel/note identity/numbering/migration and real in-place upgrade are not claimed. Exact previous installer remains artifact16172940949, EXE SHA256c78fe2f4d9fb34c32774aba49b76803eabed454f758af9b646859c8b7ac68148. See [work order](docs/work-orders/WIN2-01_FRESH_USER.md). PH1-03a was accepted in #184; PH1-03b remains open.
+
 [Five-phase Aram completion booklet](docs/booklet/ARAM_COMPLETION_FIVE_PHASES.fa.md) · [ADR-047](docs/adr/ADR-047-five-phase-continuous-delivery.md). This section and current GitHub evidence determine the next work. Historical program tables remain below.
 
 | Phase | Checkpoint at activation | First unmet outcome |

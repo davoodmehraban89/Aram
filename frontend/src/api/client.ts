@@ -1,4 +1,5 @@
 import type {
+  LedgerPreview,
   AnalysisResult,
   ApproveResult,
   BuildResult,
@@ -85,6 +86,12 @@ function multipart(file: File): RequestInit {
 }
 
 export const api = {
+  downloadLedger: (yearId: number, sample: boolean) => download(`/years/${yearId}/ledger-template?sample=${sample}`, sample ? 'aram-ledger-synthetic.xlsx' : 'aram-ledger-template.xlsx'),
+  previewLedger: (yearId: number, file: File) => request<LedgerPreview>(`/years/${yearId}/ledger-preview`, multipart(file)),
+  uploadLedgerStrict: (yearId: number, file: File) => {
+    const form = new FormData(); form.append('file', file); form.append('strict', 'true')
+    return request<LedgerImportResult>(`/years/${yearId}/ledger`, { method: 'POST', body: form })
+  },
   listPeriods: () => request<{ periods: (CompanyResult & { company_name: string })[] }>('/periods'),
   createCompany: (code: string, name: string, year: number) =>
     request<CompanyResult>('/companies', json({ code, name, year })),

@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 import { loginAsAdmin } from './helpers'
 
@@ -10,7 +11,7 @@ test.describe('full workbench workflow', () => {
   test.skip(!backendEnabled, 'requires the backend (ARAM_E2E_BACKEND=1)')
 
   test('company -> ledger -> mapping -> statement -> drill-down -> approval', async ({ page }) => {
-    // Real 1404 ledger: ~131k rows imported, then statements built. Minutes, not seconds.
+    // Fresh-user flow uses the synthetic sample downloaded from this app.
     test.setTimeout(600_000)
 
     // 0. Real session first (R1): nothing below is reachable without it.
@@ -29,13 +30,25 @@ test.describe('full workbench workflow', () => {
     const { year_id: yearId } = (await created.json()) as { year_id: number }
     await expect(page.getByText('بارگذاری دفتر کل')).toBeVisible()
 
-    // 2. Ledger import (real source workbook)
-    const ledger = page.locator('input[type="file"]').first()
-    await ledger.setInputFiles('../data/source_ledgers/source_1404.xlsx')
+    // 2. Download and preview the app-provided synthetic sample before strict import.
+    const [sample] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'دانلود نمونهٔ مصنوعی دفتر', exact: true }).click(),
+    ])
+    expect(sample.suggestedFilename()).toBe('aram-ledger-synthetic.xlsx')
+    const samplePath = await sample.path()
+    expect(samplePath).not.toBeNull()
+    await page.getByLabel('فایل دفتر کل', { exact: true }).setInputFiles({
+      name: sample.suggestedFilename(),
+      mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      buffer: await readFile(samplePath!),
+    })
+    await page.getByRole('button', { name: 'پیش‌نمایش دفتر', exact: true }).click()
+    await expect(page.getByText(/آمادهٔ ثبت/)).toBeVisible()
     await page.getByRole('button', { name: 'درون‌ریزی', exact: true }).click()
     await expect(page.getByText(/درون‌ریزی شد/)).toBeVisible({ timeout: 300_000 })
 
-    // 2b. Map one real account, so the build produces a line to drill into.
+    // 2b. Map one imported synthetic account so the build has a drilldown line.
     // Without a mapping every account is unmapped and the statements have no
     // lines — the drill-down step below would have nothing to click.
     const token = await page.evaluate(() => sessionStorage.getItem('aram.token'))
