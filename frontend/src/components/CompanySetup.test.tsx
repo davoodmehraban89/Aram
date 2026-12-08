@@ -5,7 +5,7 @@ import CompanySetup from './CompanySetup'
 
 vi.mock('../api/client', async () => {
   const actual = await vi.importActual<typeof import('../api/client')>('../api/client')
-  return { ...actual, api: { createCompany: vi.fn() } }
+  return { ...actual, api: { createCompany: vi.fn(), listPeriods: vi.fn().mockResolvedValue({ periods: [] }) } }
 })
 
 describe('CompanySetup', () => {
@@ -26,4 +26,14 @@ describe('CompanySetup', () => {
     await waitFor(() => expect(onCreated).toHaveBeenCalledWith(expect.objectContaining({ year_id: 2 })))
     expect(api.createCompany).toHaveBeenCalledWith('C1', 'شرکت نمونه', 1404)
   })
+})
+
+it('opens a saved period without creating a company', async () => {
+  const period = { company_id: 1, company_name: 'Synthetic', year_id: 7, year: 1404, status: 'Draft' }
+  vi.mocked(api.listPeriods).mockResolvedValue({ periods: [period] })
+  const opened = vi.fn()
+  render(<CompanySetup onCreated={opened} />)
+  const select = await screen.findByLabelText('باز کردن دورهٔ ذخیره‌شده')
+  fireEvent.change(select, { target: { value: '7' } })
+  expect(opened).toHaveBeenCalledWith(period)
 })

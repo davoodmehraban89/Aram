@@ -4,7 +4,7 @@ import CompanySetup from './CompanySetup'
 
 vi.mock('../api/client', async () => {
   const actual = await vi.importActual<typeof import('../api/client')>('../api/client')
-  return { ...actual, api: { createCompany: vi.fn() } }
+  return { ...actual, api: { listPeriods: vi.fn().mockResolvedValue({ periods: [] }), createCompany: vi.fn() } }
 })
 
 import { api, ApiError } from '../api/client'

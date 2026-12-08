@@ -21,10 +21,9 @@ ROOT = Path(SPECPATH).resolve().parent
 BACKEND_SRC = ROOT / "backend" / "src"
 FRONTEND_DIST = ROOT / "frontend" / "dist"
 
-block_cipher = None
 
 # Bundle the built React workbench as frontend_dist (served at / by desktop.py).
-datas = []
+datas = [(str(ROOT / "packs" / "demo"), "packs/demo")]
 if FRONTEND_DIST.exists():
     datas.append((str(FRONTEND_DIST), "frontend_dist"))
 # Bundle Alembic migrations + config for upgrade paths.
@@ -66,10 +65,9 @@ a = Analysis(
     excludes=["tkinter", "pytest", "hypothesis", "mypy", "ruff"],
     win_no_prefer_redirects=False,
     win_private_assemblies=False,
-    cipher=block_cipher,
     noarchive=False,
 )
-pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
+pyz = PYZ(a.pure)
 
 exe = EXE(
     pyz,
@@ -91,7 +89,6 @@ exe = EXE(
 coll = COLLECT(
     exe,
     a.binaries,
-    a.zipfiles,
     a.datas,
     strip=False,
     upx=False,

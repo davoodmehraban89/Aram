@@ -1,0 +1,101 @@
+name: Windows trial installer
+on:
+  pull_request:
+    paths:
+      - 'packaging/**'
+      - 'packs/demo/**'
+      - '.github/workflows/windows-trial.yml'
+      - 'backend/**'
+      - 'frontend/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build frozen application and installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -m pip install -e './backend' 'pyinstaller==6.16.0'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python packaging/build_desktop.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $sha = git rev-parse HEAD
+          & 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' "/DBuildSha=$sha" packaging/trial.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $file = 'dist/installer/Aram-Trial-Setup.exe'
+          $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLower()
+          "$hash  Aram-Trial-Setup.exe" | Set-Content -Encoding ascii dist/installer/SHA256SUMS.txt
+          @{ commit=$sha; base='${{ github.event.pull_request.base.sha }}'; installer_sha256=$hash; unsigned=$true; physical_offline_customer_vm='NOT_TESTED' } | ConvertTo-Json | Set-Content dist/installer/build-manifest.json
+          python -m pip freeze | Set-Content dist/installer/python-dependencies.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Aram-Windows-Trial
+          path: dist/installer/*
+          retention-days: 30
+  windows-t1:
+    permissions:
+      contents: read
+      pull-requests: write
+    needs: build
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: Aram-Windows-Trial
+          path: installer
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare independent browser verifier
+        run: |
+          python -m pip install playwright openpyxl
+          python -m playwright install chromium
+      - name: Install and deny application external network
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $expected = (Get-Content installer/SHA256SUMS.txt).Split(' ')[0]
+          if ((Get-FileHash installer/Aram-Trial-Setup.exe -Algorithm SHA256).Hash.ToLower() -ne $expected) { throw 'Installer checksum mismatch' }
+          $setup = Start-Process installer/Aram-Trial-Setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/LOG=install.log' -Wait -PassThru
+          if ($setup.ExitCode -ne 0) { throw "Installer failed $($setup.ExitCode)" }
+          $exe = "$env:LOCALAPPDATA\Programs\AramTrial\Aram.exe"
+          if (!(Test-Path $exe)) { throw 'Installed executable missing' }
+          New-NetFirewallRule -DisplayName AramTrialOffline -Direction Outbound -Program $exe -RemoteAddress Internet -Action Block
+      - name: Installed Start Menu workflow and restart
+        shell: pwsh
+        run: |
+          $env:GITHUB_SHA = git rev-parse HEAD
+          python packaging/run_windows_test.py
+          exit $LASTEXITCODE
+      - name: Record sanitized diagnostics and installer checksum on PR
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const diagnostic = fs.existsSync('trial-evidence/diagnostic.txt') ? fs.readFileSync('trial-evidence/diagnostic.txt','utf8') : 'Test did not start';
+            const manifest = fs.existsSync('installer/build-manifest.json') ? fs.readFileSync('installer/build-manifest.json','utf8') : 'No installer manifest';
+            await github.rest.issues.createComment({owner:context.repo.owner, repo:context.repo.repo, issue_number:context.issue.number, body:'Windows T1 evidence for '+context.payload.pull_request.head.sha+'\nRun: https://github.com/'+context.repo.owner+'/'+context.repo.repo+'/actions/runs/'+context.runId+'\n```json\n'+manifest+'\n```\n```text\n'+diagnostic.slice(-9000)+'\n```'});
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Aram-Windows-T1-Evidence
+          path: |
+            trial-evidence/*
+            install.log
+          retention-days: 30

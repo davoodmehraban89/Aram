@@ -135,8 +135,23 @@ def main() -> None:
 
     from aram_backend.database import reconfigure
 
+    trial = "--demo" in sys.argv
     data_dir = default_data_dir()
+    if trial and not os.environ.get("ARAM_DATA_DIR"):
+        data_dir = data_dir.with_name("AramTrial")
     initialize_database(data_dir)
+    if trial:
+        from sqlalchemy.orm import Session
+
+        from aram_backend.services.desktop_demo import seed_demo
+        bundle = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[3]))
+        engine = build_engine(f"sqlite:///{data_dir / 'aram.db'}")
+        try:
+            with Session(engine) as session:
+                seed_demo(session, bundle / "packs" / "demo" / "desktop_trial.json", data_dir / "source_store")
+                session.commit()
+        finally:
+            engine.dispose()
     # Point the shared settings + engine at the local data dir before serving.
     db_url = f"sqlite:///{data_dir / 'aram.db'}"
     os.environ["ARAM_DATABASE_URL"] = db_url
