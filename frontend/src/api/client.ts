@@ -85,6 +85,7 @@ function multipart(file: File): RequestInit {
 }
 
 export const api = {
+  listPeriods: () => request<{ periods: (CompanyResult & { company_name: string })[] }>('/periods'),
   createCompany: (code: string, name: string, year: number) =>
     request<CompanyResult>('/companies', json({ code, name, year })),
 

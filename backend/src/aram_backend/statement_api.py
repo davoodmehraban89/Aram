@@ -135,6 +135,15 @@ def create_year(company_id: int, body: YearIn, session: Session = Depends(get_se
     return {"year_id": year.id, "year": year.year, "status": year.status.value}
 
 
+@router.get("/periods")
+def list_periods(session: Session = Depends(get_session)) -> dict:
+    """Reopen persisted work; same authenticated route for web and desktop."""
+    rows = session.execute(select(FiscalYear, Company).join(Company, Company.id == FiscalYear.company_id).order_by(Company.id, FiscalYear.year.desc())).all()
+    return {"periods": [{"company_id": company.id, "company_name": company.name,
+                         "year_id": year.id, "year": year.year, "status": year.status.value}
+                        for year, company in rows]}
+
+
 @router.post("/companies")
 def create_company(body: CompanyIn, session: Session = Depends(get_session)) -> dict:
     company = Company(code=body.code, name=body.name)

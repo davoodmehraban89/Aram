@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api, ApiError } from '../api/client'
 import type { CompanyResult } from '../api/types'
 
@@ -7,6 +7,12 @@ interface Props {
 }
 
 export default function CompanySetup({ onCreated }: Props) {
+  const [periods, setPeriods] = useState<(CompanyResult & { company_name: string })[]>([])
+  useEffect(() => {
+    let active = true
+    void api.listPeriods().then((result) => { if (active) setPeriods(result.periods) }).catch(() => {})
+    return () => { active = false }
+  }, [])
   const [code, setCode] = useState('')
   const [name, setName] = useState('')
   const [year, setYear] = useState('1404')
@@ -30,6 +36,12 @@ export default function CompanySetup({ onCreated }: Props) {
   return (
     <form className="card" onSubmit={submit}>
       <h2>شرکت و سال مالی</h2>
+      {periods.length > 0 && <label>باز کردن دورهٔ ذخیره‌شده
+        <select defaultValue="" onChange={(e) => { const selected = periods.find((p) => p.year_id === Number(e.target.value)); if (selected) onCreated(selected) }}>
+          <option value="" disabled>انتخاب دوره</option>
+          {periods.map((p) => <option key={p.year_id} value={p.year_id}>{p.company_name} — {p.year}</option>)}
+        </select>
+      </label>}
       <div className="row">
         <label>
           کد شرکت

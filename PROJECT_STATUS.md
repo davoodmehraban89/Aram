@@ -24,6 +24,8 @@
 
 **PH1-02c2 in progress:** [Evaluated-input manifest](docs/work-orders/PH1-02C2_BUILD_MANIFEST.md): deterministic exact-input digest, source references, configuration/mapping revisions, adjustments and engine-module evidence attached before sealing presentation. Five local manifest tests PASS; fresh T1/CI pending. Pack-install identity and manual-input-to-adjustment links remain explicitly unknown, not inferred. This is attestation, not an independent full source archive; phase1 transaction/concurrency gates remain open.
 
+**Priority PH5-01 Windows trial in progress:** [Work order](docs/work-orders/PH5-01_WINDOWS_TRIAL.md). Per-user installer/Start Menu, isolated synthetic profile, shared saved-period API/UI and independent Windows Actions walkthrough. No Windows/installer PASS until actual artifact and T1 evidence exist. Physically disconnected customer VM remains separate gate. PH1-03a stale-input approval remains OPEN; trial is not for real financial approval.
+
 **Resume:** fetch the actual default branch and open PR list. Start Phase 1 at the first unmet outcome above unless the live PR/CI evidence shows that it has advanced. Record the next executable action in the active PR or append-only log. The six C-01 rows and tax evidence gap remain period-specific.
 
 ## Prior corrective booklet (A01–A05)
