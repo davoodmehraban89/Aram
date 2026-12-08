@@ -45,6 +45,9 @@ jobs:
           path: dist/installer/*
           retention-days: 30
   windows-t1:
+    permissions:
+      contents: read
+      pull-requests: write
     needs: build
     runs-on: windows-2022
     steps:
@@ -77,8 +80,17 @@ jobs:
         shell: pwsh
         run: |
           $env:GITHUB_SHA = git rev-parse HEAD
-          python packaging/windows_trial_test.py
+          python packaging/run_windows_test.py
           exit $LASTEXITCODE
+      - name: Record sanitized diagnostics and installer checksum on PR
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const diagnostic = fs.existsSync('trial-evidence/diagnostic.txt') ? fs.readFileSync('trial-evidence/diagnostic.txt','utf8') : 'Test did not start';
+            const manifest = fs.existsSync('installer/build-manifest.json') ? fs.readFileSync('installer/build-manifest.json','utf8') : 'No installer manifest';
+            await github.rest.issues.createComment({owner:context.repo.owner, repo:context.repo.repo, issue_number:context.issue.number, body:'Windows T1 evidence for '+context.payload.pull_request.head.sha+'\nRun: https://github.com/'+context.repo.owner+'/'+context.repo.repo+'/actions/runs/'+context.runId+'\n```json\n'+manifest+'\n```\n```text\n'+diagnostic.slice(-9000)+'\n```'});
       - uses: actions/upload-artifact@v4
         if: always()
         with:
