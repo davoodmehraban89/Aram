@@ -108,6 +108,35 @@ def approve_year(session: Session, year_id: int, *, actor: str = "") -> Approval
         session.flush()
         return ApprovalResult(approved=False, blocking=blocking, controls=tuple(controls))
 
+    from aram_backend.services.approval_freshness import stale_build_reason
+
+    reason = stale_build_reason(session, year)
+    if reason:
+        append_entry(
+            session,
+            action="approve",
+            actor=actor,
+            year_id=year_id,
+            retain_payload=True,
+            payload={
+                "approved": False,
+                "reason": reason,
+                "message": "Rebuild statements from current inputs before approval",
+                "statement_versions": [
+                    {"id": statement.id, "version": statement.version}
+                    for statement in session.scalars(
+                        select(FinancialStatement)
+                        .where(FinancialStatement.year_id == year_id)
+                        .order_by(FinancialStatement.id)
+                    )
+                ],
+            },
+        )
+        session.flush()
+        raise AuditedApprovalRefusal(
+            "Build inputs changed or attestation unavailable; rebuild before approval"
+        )
+
     year.status = FiscalYearStatus.APPROVED
     append_entry(
         session,
