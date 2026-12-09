@@ -304,9 +304,7 @@ class LedgerBalance(TimestampMixin, YearOwnedMixin, Base):
     source_note: Mapped[str] = mapped_column(String(32), default="", server_default="")
     # Detail-note (یادداشت جزء) the source row assigns: the disclosure display
     # line this row belongs to (Q1, booklet 3.1). Grouping key for note tables.
-    source_detail_note: Mapped[str] = mapped_column(
-        String(256), default="", server_default=""
-    )
+    source_detail_note: Mapped[str] = mapped_column(String(256), default="", server_default="")
     entry_type: Mapped[str] = mapped_column(String(32), default="")
 
 
@@ -356,6 +354,51 @@ class MappingRule(TimestampMixin, YearOwnedMixin, Base):
     )
     mapping_type: Mapped[str] = mapped_column(String(32))
     target_note: Mapped[NoteDefinition] = relationship()
+
+
+class WorkspaceIdentity(Base):
+    """Opaque per-year identity. Parent/number/config live only in revisions."""
+
+    __tablename__ = "workspace_identities"
+    __table_args__ = (
+        UniqueConstraint("year_id", "kind", "legacy_id", name="uq_workspace_legacy_identity"),
+        CheckConstraint("kind IN ('note', 'row', 'mapping')", name="workspace_identity_kind"),
+    )
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    year_id: Mapped[int] = mapped_column(
+        ForeignKey("fiscal_years.id", ondelete="RESTRICT"), index=True
+    )
+    kind: Mapped[str] = mapped_column(String(16))
+    legacy_id: Mapped[int | None] = mapped_column(Integer)
+
+
+class WorkspaceRevision(Base):
+    """Canonical complete immutable graph; no historical parent/config overwrite."""
+
+    __tablename__ = "workspace_revisions"
+    __table_args__ = (CheckConstraint("revision > 0", name="workspace_revision_positive"),)
+    year_id: Mapped[int] = mapped_column(
+        ForeignKey("fiscal_years.id", ondelete="RESTRICT"), primary_key=True
+    )
+    revision: Mapped[int] = mapped_column(Integer, primary_key=True)
+    source_fingerprint: Mapped[str] = mapped_column(String(64))
+    digest: Mapped[str] = mapped_column(String(64))
+    document: Mapped[str] = mapped_column(Text)
+
+
+class WorkspaceHead(Base):
+    """03C cannot activate a financial year: DB enforces draft-only state."""
+
+    __tablename__ = "workspace_heads"
+    __table_args__ = (
+        CheckConstraint("revision >= 0", name="workspace_head_nonnegative"),
+        CheckConstraint("mode = 'draft'", name="workspace_draft_only"),
+    )
+    year_id: Mapped[int] = mapped_column(
+        ForeignKey("fiscal_years.id", ondelete="RESTRICT"), primary_key=True
+    )
+    revision: Mapped[int] = mapped_column(Integer, default=0)
+    mode: Mapped[str] = mapped_column(String(16), default="draft")
 
 
 class FinancialStatement(TimestampMixin, YearOwnedMixin, Base):
@@ -441,9 +484,13 @@ def _company_has_protected_year(session: Session, company_id: int) -> bool:
 def enforce_audit_invariants(session: Session, _flush_context, _instances) -> None:
     # Consult persisted evidence, not mutable/expired in-memory attributes.
     for obj in session.dirty | session.deleted:
-        column = (StatementLine.lineage_json if isinstance(obj, StatementLine)
-                  else FinancialStatement.presentation_json if isinstance(obj, FinancialStatement)
-                  else None)
+        column = (
+            StatementLine.lineage_json
+            if isinstance(obj, StatementLine)
+            else FinancialStatement.presentation_json
+            if isinstance(obj, FinancialStatement)
+            else None
+        )
         if column is not None and obj.id is not None:
             with session.no_autoflush:
                 captured = session.scalar(select(column).where(type(obj).id == obj.id))
@@ -452,7 +499,11 @@ def enforce_audit_invariants(session: Session, _flush_context, _instances) -> No
     for obj in session.new:
         if isinstance(obj, StatementLine) and obj.statement_id is not None:
             with session.no_autoflush:
-                captured = session.scalar(select(FinancialStatement.presentation_json).where(FinancialStatement.id == obj.statement_id))
+                captured = session.scalar(
+                    select(FinancialStatement.presentation_json).where(
+                        FinancialStatement.id == obj.statement_id
+                    )
+                )
             if captured is not None:
                 raise ValueError("captured statement is immutable; build a new version")
     for obj in session.deleted:

@@ -51,6 +51,9 @@ def install_triggers(conn: Connection) -> None:
         _install_postgresql(conn, tables)
     if dialect in {"sqlite", "postgresql"}:
         _install_snapshot_guards(conn)
+        from aram_backend.workspace_guards import install
+
+        install(conn)
 
 
 def _snapshot_tables(conn: Connection) -> dict[str, str]:
@@ -336,7 +339,9 @@ def expected_trigger_names() -> frozenset[str]:
         for op in ("update", "delete")
     }
     names.add("aram_snapshot_line_insert")
-    return frozenset(names)
+    from aram_backend.workspace_guards import names as workspace_names
+
+    return frozenset(names) | workspace_names()
 
 
 def installed_trigger_names(engine: Engine) -> frozenset[str]:
