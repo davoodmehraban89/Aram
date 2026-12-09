@@ -30,6 +30,10 @@ def utc_now() -> datetime:
     return datetime.now(UTC)
 
 
+class ProtectedYearError(ValueError):
+    """A persisted approved/locked year rejects an input mutation."""
+
+
 class FiscalYearStatus(enum.StrEnum):
     DRAFT = "Draft"
     APPROVED = "Approved"
@@ -634,7 +638,7 @@ def enforce_audit_invariants(session: Session, _flush_context, _instances) -> No
             continue
         status = session.scalar(select(FiscalYear.status).where(FiscalYear.id == year_id))
         if status in {FiscalYearStatus.APPROVED, FiscalYearStatus.LOCKED}:
-            raise ValueError(
+            raise ProtectedYearError(
                 f"Fiscal year {year_id} is {status.value.lower()} and cannot be mutated"
             )
 

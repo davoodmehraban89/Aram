@@ -12,7 +12,7 @@ from aram_backend.admin_api import public_router as auth_router
 from aram_backend.admin_api import router as admin_router
 from aram_backend.auth import current_user, require_launch
 from aram_backend.config import get_settings
-from aram_backend.models import FiscalYearStatus, StatementType
+from aram_backend.models import FiscalYearStatus, ProtectedYearError, StatementType
 from aram_backend.schemas import EntityDescriptor, EnumCatalog, HealthResponse, SchemaCatalog
 from aram_backend.services.workspace_sealing import WorkspaceSealedError
 from aram_backend.statement_api import router as statement_router
@@ -50,12 +50,30 @@ def _workspace_sealed_handler(request: Request, exc: WorkspaceSealedError) -> JS
     )
 
 
+@app.exception_handler(ProtectedYearError)
+def _protected_year_handler(request: Request, exc: ProtectedYearError) -> JSONResponse:
+    return JSONResponse(
+        status_code=409, content={"detail": str(exc), "code": "fiscal_year_protected"}
+    )
+
+
 @app.exception_handler(DBAPIError)
 def _workspace_database_handler(request: Request, exc: DBAPIError) -> JSONResponse:
     # Match only the database's primary trigger message, never SQL/parameters
     # or arbitrary constraint failures. Preserve unrelated failure semantics.
     primary = getattr(getattr(exc.orig, "diag", None), "message_primary", None)
-    if (primary if primary is not None else str(exc.orig)) != WORKSPACE_SEALED:
+    from aram_backend.approval_guard import PROTECTED_MESSAGE
+
+    message = primary if primary is not None else str(exc.orig)
+    if message == PROTECTED_MESSAGE:
+        return JSONResponse(
+            status_code=409,
+            content={
+                "detail": "دوره تأییدشده یا قفل‌شده است؛ تغییر ورودی مجاز نیست (approved/locked).",
+                "code": "fiscal_year_protected",
+            },
+        )
+    if message != WORKSPACE_SEALED:
         raise exc
     return _workspace_sealed_handler(request, WorkspaceSealedError(WORKSPACE_SEALED))
 

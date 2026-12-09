@@ -53,7 +53,10 @@ def evaluate_controls(
 
 
 def approve_year(session: Session, year_id: int, *, actor: str = "") -> ApprovalResult:
-    year = session.get(FiscalYear, year_id)
+    from aram_backend.approval_guard import lock_approval_inputs
+
+    lock_approval_inputs(session, year_id)
+    year = session.get(FiscalYear, year_id, populate_existing=True)
     if year is None:
         raise ApprovalError(f"fiscal year {year_id} does not exist")
     if year.status != FiscalYearStatus.DRAFT:

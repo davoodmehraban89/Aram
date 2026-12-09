@@ -57,6 +57,9 @@ def install_triggers(conn: Connection) -> None:
         from aram_backend.workspace_fence import install as install_fence
 
         install_fence(conn)
+        from aram_backend.approval_guard import install as install_approval
+
+        install_approval(conn, tables)
 
 
 def _snapshot_tables(conn: Connection) -> dict[str, str]:
@@ -342,10 +345,13 @@ def expected_trigger_names(dialect: str | None = None) -> frozenset[str]:
         for op in ("update", "delete")
     }
     names.add("aram_snapshot_line_insert")
+    from aram_backend.approval_guard import names as approval_names
     from aram_backend.workspace_fence import names as fence_names
     from aram_backend.workspace_guards import names as workspace_names
 
-    return frozenset(names) | workspace_names() | fence_names(dialect)
+    return (
+        frozenset(names) | workspace_names() | fence_names(dialect) | approval_names(_YEAR_TABLES)
+    )
 
 
 def installed_trigger_names(engine: Engine) -> frozenset[str]:

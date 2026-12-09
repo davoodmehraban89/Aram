@@ -431,3 +431,13 @@ acceptance. See PR198 comment7551338299 and
 [active workbook work order](docs/work-orders/WIN2-04A_VERSIONED_WORKBOOK.md).
 Unified workbook/full normal-user journey/final Setup upgrades from BOTH188and192
 remain unfinished. Financial activation remains CLOSED.
+
+### PH1-03b candidate — real API commit race
+
+[Bounded work order](docs/work-orders/PH1-03B_APPROVAL_RACE.md): reproduced real
+SQLite/PostgreSQL check-to-commit escape. Candidate year-row barrier+DB input
+guards/migration20; dedicated11PASS1dialectskip locally; full freshT1/exactheadCI
+PENDING. PH1-03b/phase1 NOT CLOSED. Independent technical defect
+PH1-SOURCE-MIME-01: PostgreSQL XLSX MIME exceeds SourceFile.content_type varchar64;
+needs focused metadata migration+actualXLSX regression. StrictCSV race evidence
+is not XLSX acceptance. Workbook persistence changes serialized; codec independent.
