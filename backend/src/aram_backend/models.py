@@ -408,6 +408,35 @@ class WorkspaceCommand(Base):
     revision: Mapped[int] = mapped_column(Integer)
 
 
+class WorkspaceSeal(Base):
+    """Opt-in permanent legacy-write refusal, NOT financial runtime activation."""
+
+    __tablename__ = "workspace_seals"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["year_id", "revision"],
+            ["workspace_revisions.year_id", "workspace_revisions.revision"],
+            ondelete="RESTRICT",
+        ),
+    )
+    year_id: Mapped[int] = mapped_column(primary_key=True)
+    revision: Mapped[int] = mapped_column(Integer)
+    actor: Mapped[str] = mapped_column(String(128))
+    digest: Mapped[str] = mapped_column(String(64))
+
+
+class WorkspaceWriterBarrier(Base):
+    """Singleton visibility barrier for PostgreSQL pre-seal MVCC snapshots."""
+
+    __tablename__ = "workspace_writer_barrier"
+    __table_args__ = (
+        CheckConstraint("id = 1", name="workspace_barrier_singleton"),
+        CheckConstraint("generation >= 0", name="workspace_barrier_nonnegative"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    generation: Mapped[int] = mapped_column(Integer)
+
+
 class WorkspaceHead(Base):
     """03C cannot activate a financial year: DB enforces draft-only state."""
 

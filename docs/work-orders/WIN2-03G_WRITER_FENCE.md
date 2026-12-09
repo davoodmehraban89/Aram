@@ -59,3 +59,30 @@ raw SQL and bulk ownership changes; unchanged source bytes/rows/history on
 refusal; source-store late error/retry/conflicting replay; restore boundaries;
 external exact-head review and all applicable actual-head CI. Focused PR under
 roughly1500 non-generated lines. No owner executive gate, no final Setup claim.
+
+## Implemented candidate (pending independent acceptance)
+
+- Explicit internal immutable `workspace_seals` separate from draft capture and
+  financial activation. Fresh transaction validates actor/head/digest/source;
+  retries return original seal. No public seal route and no unseal bypass.
+- Enumerated all11 direct/indirect ownership families plus company/source-file
+  metadata; inserts/updates/deletes check old/new and incumbent replacement PK.
+  Raw SQL is fenced. Bulk changes to unrelated years remain possible.
+- PostgreSQL writer triggers lock singleton barrier FOR SHARE; seal insertion
+  increments it. A pre-seal REPEATABLE READ snapshot fails serialization instead
+  of missing the marker. SQLite serializes writes; source preflight acquires
+  write intent. PostgreSQL TRUNCATE requires explicit guards as row triggers do
+  not fire; these are included in production trigger verification.
+- Source registration preflight holds exclusion before put through caller's
+  commit; known-sealed request leaves byte store unchanged. DB failure after
+  put may leave CAS orphan bytes. Never delete shared bytes; identical retry
+  reuses hash/path. This is NOT atomic external-effect command receipts.
+- Triggers require ordinary trusted DB permissions; database owners can drop
+  DDL guards. PostgreSQL broad source locks plus barrier locking can deadlock
+  against legacy writes: one transaction aborts safely, caller retries from a
+  fresh transaction; do not silently accept or reinterpret such DB errors.
+- All legacy build/approval/reopen/status writes for a sealed year deliberately
+  refuse until versioned adapters exist. No normal user can currently seal.
+- Existing restore refuses overwrite/nonempty store; exclusive runtime restore
+  coordination and external pack/source byte attestation remain OPEN. Not a
+  complete stage2 or final Setup. Independent exact-head T1/CI/review pending.

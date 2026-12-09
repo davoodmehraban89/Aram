@@ -81,7 +81,7 @@ def upgrade_to_head(database_url: str) -> str:
 
 def missing_triggers(engine: Engine) -> frozenset[str]:
     """Expected D-07 triggers absent from the database (empty when complete)."""
-    return expected_trigger_names() - installed_trigger_names(engine)
+    return expected_trigger_names(engine.dialect.name) - installed_trigger_names(engine)
 
 
 def require_triggers(engine: Engine) -> None:

@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, FastAPI, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DBAPIError
 
 from aram_backend import __version__
 from aram_backend.admin_api import launch_router
@@ -13,7 +14,9 @@ from aram_backend.auth import current_user, require_launch
 from aram_backend.config import get_settings
 from aram_backend.models import FiscalYearStatus, StatementType
 from aram_backend.schemas import EntityDescriptor, EnumCatalog, HealthResponse, SchemaCatalog
+from aram_backend.services.workspace_sealing import WorkspaceSealedError
 from aram_backend.statement_api import router as statement_router
+from aram_backend.workspace_fence import MESSAGE as WORKSPACE_SEALED
 
 settings = get_settings()
 # R1 (booklet 2.1): the legacy in-memory pilot workbench is no longer part of the
@@ -31,6 +34,27 @@ app.include_router(launch_router)
 app.include_router(auth_router)
 app.include_router(statement_router)
 app.include_router(admin_router)
+
+
+@app.exception_handler(WorkspaceSealedError)
+def _workspace_sealed_handler(request: Request, exc: WorkspaceSealedError) -> JSONResponse:
+    return JSONResponse(
+        status_code=409,
+        content={
+            "detail": "ویرایش قدیمی این سال بسته شده است؛ از ویرایشگر نسخه‌دار استفاده کنید.",
+            "code": "workspace_legacy_sealed",
+        },
+    )
+
+
+@app.exception_handler(DBAPIError)
+def _workspace_database_handler(request: Request, exc: DBAPIError) -> JSONResponse:
+    # Match only the database's primary trigger message, never SQL/parameters
+    # or arbitrary constraint failures. Preserve unrelated failure semantics.
+    primary = getattr(getattr(exc.orig, "diag", None), "message_primary", None)
+    if (primary if primary is not None else str(exc.orig)) != WORKSPACE_SEALED:
+        raise exc
+    return _workspace_sealed_handler(request, WorkspaceSealedError(WORKSPACE_SEALED))
 
 
 def _strip_surrogates(value: Any) -> Any:
