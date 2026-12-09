@@ -100,5 +100,10 @@ jobs:
           alembic downgrade base
           alembic upgrade head
           ARAM_GUARD_TEST_URL="$ARAM_DATABASE_URL" pytest tests/test_snapshot_guards.py::test_configured_dialect_rejects_raw_writes -q
+      - name: Persisted identity SQLite and real PostgreSQL
+        if: matrix.dialect == 'postgresql'
+        env:
+          ARAM_IDENTITY_POSTGRES_URL: postgresql+psycopg://aram:aram@localhost:5432/aram_test
+        run: pytest tests/test_workspace_identity.py -q
       - name: Compile
         run: python -m compileall -q src tests migrations

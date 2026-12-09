@@ -9,6 +9,7 @@ for drill-down.
 from __future__ import annotations
 
 from decimal import Decimal
+from types import SimpleNamespace
 from typing import Any, cast
 
 from sqlalchemy import func, select
@@ -22,6 +23,12 @@ from aram_backend.domain.formula import (
     Unary,
     eval_formula,
     parse_formula,
+)
+from aram_backend.domain.formula_bindings import (
+    BindingError,
+    CallBinding,
+    evaluate_bound,
+    load_binding,
 )
 from aram_backend.models import LedgerBalance, NoteDefinition
 
@@ -65,20 +72,41 @@ def evaluate_note(
     session: Session,
     note_id: int,
     *,
+    workspace_revision: int | None = None,
+    workspace_year_id: int | None = None,
+    _workspace: dict[str, Any] | None = None,
     _stack: tuple[int, ...] = (),
     _cache: dict[int, dict[str, object]] | None = None,
 ) -> dict[str, object]:
+    if workspace_revision is not None:
+        if _workspace is not None or _stack or _cache is not None:
+            raise NoteEngineError("revision context must be created at the root")
+        if workspace_year_id is None:
+            original = session.get(NoteDefinition, note_id)
+            if original is None:
+                raise NoteEngineError("historical root requires workspace_year_id")
+            workspace_year_id = original.year_id
+        _workspace = _revision_context(session, workspace_year_id, workspace_revision)
+    elif workspace_year_id is not None:
+        raise NoteEngineError("workspace_year_id requires an explicit revision")
     if _cache is not None and note_id in _cache:
         return _cache[note_id]
     if note_id in _stack:
         raise NoteEngineError(f"circular note reference involving note {note_id}")
-    note = session.get(NoteDefinition, note_id)
+    note = (
+        _workspace["notes"].get(note_id)
+        if _workspace is not None
+        else session.get(NoteDefinition, note_id)
+    )
     if note is None:
         raise NoteEngineError(f"note {note_id} does not exist")
 
-    balances = _balances(session, note.year_id)
+    balances = (
+        _workspace["balances"] if _workspace is not None else _balances(session, note.year_id)
+    )
     rows = sorted(note.rows, key=lambda r: r.row_order)
     values: dict[int, Decimal] = {}
+    stable_values: dict[str, Decimal] = {}
     stack = _stack + (note_id,)
     cache: dict[int, dict[str, object]] = _cache if _cache is not None else {}
 
@@ -129,6 +157,27 @@ def evaluate_note(
             return abs(Decimal(args[0]))
         raise FormulaError(f"unknown function '{name}'")
 
+    def stable_reference(binding: CallBinding) -> Decimal:
+        if _workspace is None:
+            raise FormulaError("missing workspace context")
+        target = binding.target
+        if _workspace["owners"].get(target.row) != target.note:
+            raise FormulaError("stable target ownership mismatch")
+        target_id = _workspace["note_ids"].get(target.note)
+        if target_id is None:
+            raise FormulaError("stable target is outside this year")
+        if binding.call.name == "row":
+            if target_id != note_id or target.row not in stable_values:
+                raise FormulaError("stable local row is not earlier")
+            return stable_values[target.row]
+        result = evaluate_note(
+            session, target_id, _workspace=_workspace, _stack=stack, _cache=cache
+        )
+        for item in cast(list[dict[str, object]], result["rows"]):
+            if item["row_identity"] == target.row:
+                return Decimal(str(item["value"]))
+        raise FormulaError("stable target row not found")
+
     out_rows = []
     for row in rows:
         referenced: set[str] = set()
@@ -136,14 +185,25 @@ def evaluate_note(
             try:
                 ast = parse_formula(row.formula_logic)
                 referenced = _referenced_accounts(ast)
-                value = eval_formula(row.formula_logic, resolver)
-            except FormulaError as exc:
+                if _workspace is None:
+                    value = eval_formula(row.formula_logic, resolver)
+                else:
+                    stored = _workspace["bindings"].get(row.identity)
+                    if stored is None:
+                        raise FormulaError("missing persisted row binding; reconcile diagnostic")
+                    bound = load_binding(stored)
+                    if bound.expression != row.formula_logic:
+                        raise FormulaError("stale persisted row binding")
+                    value = evaluate_bound(bound, stable_reference, resolver)
+            except (FormulaError, BindingError) as exc:
                 raise NoteEngineError(
                     f"note {note.note_number} row {row.row_order}: {exc}"
                 ) from exc
         else:
             value = _ZERO
         values[row.row_order] = value
+        if _workspace is not None:
+            stable_values[row.identity] = value
         out_rows.append(
             {
                 "row_order": row.row_order,
@@ -151,6 +211,7 @@ def evaluate_note(
                 "formula": row.formula_logic,
                 "value": str(value),
                 "accounts_referenced": sorted(referenced),
+                **({"row_identity": row.identity} if _workspace is not None else {}),
             }
         )
 
@@ -175,3 +236,47 @@ def evaluate_year_notes(session: Session, year_id: int) -> list[dict[str, object
 
 
 __all__ = ["evaluate_note", "evaluate_year_notes", "NoteEngineError"]
+
+
+def _revision_context(session: Session, year_id: int, revision: int) -> dict[str, Any]:
+    """Explicit draft preview through the real evaluator, never implicit activation."""
+    from aram_backend.services.workspace_identity import reconstruct
+
+    document = reconstruct(session, year_id, revision)["document"]
+    identities = document["identities"]
+    notes = {}
+    owners = {}
+    note_ids = {}
+    for source in document["source"]["notes"]:
+        uuid = identities[source["identity"]]
+        note_ids[uuid] = source["legacy_id"]
+        rows = []
+        for row in source["rows"]:
+            row_uuid = identities[row["identity"]]
+            owners[row_uuid] = uuid
+            rows.append(
+                SimpleNamespace(
+                    identity=row_uuid,
+                    row_order=row["order"],
+                    label=row["label"],
+                    formula_logic=row["expression"],
+                )
+            )
+        notes[source["legacy_id"]] = SimpleNamespace(
+            id=source["legacy_id"],
+            year_id=year_id,
+            note_number=source["number"],
+            title=source["title"],
+            rows=rows,
+        )
+    balances = {
+        code: SimpleNamespace(**{field: Decimal(value) for field, value in fields})
+        for code, fields in document["source"]["balances"]
+    }
+    return {
+        "notes": notes,
+        "owners": owners,
+        "note_ids": note_ids,
+        "balances": balances,
+        "bindings": document["bindings"],
+    }

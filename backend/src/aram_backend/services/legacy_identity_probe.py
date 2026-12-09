@@ -11,10 +11,12 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from decimal import Decimal
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from aram_backend.domain.formula import FormulaError
 from aram_backend.domain.formula_bindings import (
     Address,
     BindingError,
@@ -106,7 +108,12 @@ def read_legacy_snapshot(session: Session, year_id: int) -> LegacySnapshot:
     )
 
 
-def bind_legacy_snapshot(snapshot: LegacySnapshot) -> dict[str, BoundFormula]:
+def bind_legacy_snapshot(
+    snapshot: LegacySnapshot,
+    *,
+    previous: dict[str, BoundFormula] | None = None,
+    diagnostics: list[dict[str, Any]] | None = None,
+) -> dict[str, BoundFormula]:
     notes = {note.identity: note for note in snapshot.notes}
     all_rows = {row.identity: row for note in snapshot.notes for row in note.rows}
     output = {}
@@ -148,7 +155,29 @@ def bind_legacy_snapshot(snapshot: LegacySnapshot) -> dict[str, BoundFormula]:
                 ):
                     raise BindingError("target is outside this year or row ownership differs")
 
-            output[row.identity] = bind_formula(row.expression, resolve, validate)
+            try:
+                output[row.identity] = bind_formula(
+                    row.expression,
+                    resolve,
+                    validate,
+                    previous=(previous or {}).get(row.identity),
+                )
+            except (BindingError, FormulaError) as exc:
+                if diagnostics is None:
+                    raise
+                diagnostics.append(
+                    {
+                        "code": "BINDING_ERROR",
+                        "note_id": note.identity,
+                        "legacy_note_id": note.legacy_id,
+                        "row_id": row.identity,
+                        "row_order": row.order,
+                        "column": "formula_logic",
+                        "expression": row.expression,
+                        "reason": str(exc),
+                        "message_fa": "مقصد فرمول روشن نیست؛ فقط همین ردیف نیازمند تعیین تکلیف است.",
+                    }
+                )
     return output
 
 

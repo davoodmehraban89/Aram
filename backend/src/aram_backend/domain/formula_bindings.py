@@ -214,3 +214,41 @@ def evaluate_bound(
         return evaluate(rewrite(parse_formula(formula.expression)), resolver)
     except FormulaError as exc:
         raise BindingError(str(exc)) from exc
+
+
+def store_binding(formula: BoundFormula) -> dict[str, object]:
+    """Server persistence codec, never an authority for client-supplied targets."""
+    verify(formula)
+    return {
+        "expression": formula.expression,
+        "digest": formula.digest,
+        "calls": [
+            {"path": list(binding.path), "note": binding.target.note, "row": binding.target.row}
+            for binding in formula.calls
+        ],
+    }
+
+
+def load_binding(data: dict[str, object]) -> BoundFormula:
+    expression, digest, stored = data.get("expression"), data.get("digest"), data.get("calls")
+    if (
+        not isinstance(expression, str)
+        or not isinstance(digest, str)
+        or not isinstance(stored, list)
+    ):
+        raise BindingError("invalid stored binding")
+    calls = dict(_calls(parse_formula(expression)))
+    result = []
+    for item in stored:
+        if not isinstance(item, dict) or not isinstance(item.get("path"), list):
+            raise BindingError("invalid stored call")
+        if any(type(index) is not int or index < 0 for index in item["path"]):
+            raise BindingError("invalid stored call path")
+        path = tuple(item["path"])
+        note, row = item.get("note"), item.get("row")
+        if path not in calls or not isinstance(note, str) or not isinstance(row, str):
+            raise BindingError("invalid stored call target/path")
+        result.append(CallBinding(path, calls[path], Target(note, row)))
+    bound = BoundFormula(expression, digest, tuple(result))
+    verify(bound)
+    return bound
