@@ -225,7 +225,7 @@ class SourceFile(TimestampMixin, Base):
     __tablename__ = "source_files"
     sha256: Mapped[str] = mapped_column(String(64), primary_key=True)
     size: Mapped[int] = mapped_column(Integer)
-    content_type: Mapped[str] = mapped_column(String(64), default="")
+    content_type: Mapped[str] = mapped_column(String(128), default="")
     stored_path: Mapped[str] = mapped_column(String(512))
 
 

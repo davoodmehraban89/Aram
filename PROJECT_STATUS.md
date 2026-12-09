@@ -441,3 +441,14 @@ PENDING. PH1-03b/phase1 NOT CLOSED. Independent technical defect
 PH1-SOURCE-MIME-01: PostgreSQL XLSX MIME exceeds SourceFile.content_type varchar64;
 needs focused metadata migration+actualXLSX regression. StrictCSV race evidence
 is not XLSX acceptance. Workbook persistence changes serialized; codec independent.
+
+### PH1-03b accepted; PH1-04 source MIME candidate
+
+#199 merged5b31df898645c3189164eaa0c3c0a6787935a2a1 after independent
+T1 verdict7557195995 and all7CI on exactbc13676. Dedicated realAPI race evidence
+closes PH1-03b only (both note/ledger orders, fresh committed reads), not phase1.
+Next [PH1-04](docs/work-orders/PH1-04_SOURCE_MIME.md): full65-character XLSX MIME
+safely preserved via PG width128/migration21; actualSQLite/PG HTTP+populated
+migration4PASS5.63s locally; full exactheadT1/CI/review PENDING. Supersedes MIME
+reproduction-only note. Workbook codec and two UI fixes independently prepared,
+not yet merged/exposed. Financial activation and full five-phase delivery OPEN.
