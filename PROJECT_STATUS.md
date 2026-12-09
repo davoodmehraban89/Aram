@@ -464,3 +464,15 @@ realAPI print workbook reopen PASS; final exactheadT1/CI/review PENDING.
 Workbook codec33localPASS prepared separately; no atomic importer exposed yet.
 Real-year matrix recheck unchanged, fixture vs derived separated; final Windows,
 restore, four-statement operational/financial evidence gates remain OPEN.
+
+### PH3-01 accepted; WIN2-04A codec candidate
+
+#201 merged8b73e581aabc5138d84ced09f6b0daab0e0d78d2 after independent181frontend
+and8realAPIbrowserPASS, all6exact-headCI PASS, verdict7558059471. Both requested
+UI defects closed; no Windows Excel visual or fullphase3 claim.
+WIN2-04A codec-only candidate39localPASS/92%modulecoverage/46servicesmypyPASS,
+6sheet exact-text schema+Persian coordinates and archive/XML defenses. No API
+importer or DB writes exposed. Typed atomic multi-sheet planner/source+receipt,
+actualSQLite/PG stale/race/retry/late-failure proof remain OPEN; full exacthead
+T1/CI/review pending. Phase1 remaining import/control/provenance gates and
+financial-byte/restore/four-form/Setup188AND192 gates remain OPEN.
