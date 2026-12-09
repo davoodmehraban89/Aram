@@ -252,3 +252,16 @@ def preview(graph: Graph, change: Change) -> Preview:
         tuple(sorted({d.source_row for d in graph.dependencies if d.target_note in changed})),
         tuple(sorted(m.id for m in graph.mappings if m.target_note in changed)),
     )
+
+
+def load_graph(data: dict[str, Any]) -> Graph:
+    """Server-owned retained graph codec; never accept a client graph as apply."""
+    graph = Graph(
+        data["year_id"],
+        data["revision"],
+        tuple(Note(**{**item, "rows": tuple(item["rows"])}) for item in data["notes"]),
+        tuple(Dependency(**item) for item in data["dependencies"]),
+        tuple(Mapping(**item) for item in data["mappings"]),
+    )
+    _validate(graph)
+    return graph

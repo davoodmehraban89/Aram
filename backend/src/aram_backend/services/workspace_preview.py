@@ -18,6 +18,7 @@ from aram_backend.domain.workspace_plan import (
     Mapping,
     Note,
     Preview,
+    load_graph,
     preview,
 )
 from aram_backend.models import WorkspaceHead
@@ -47,6 +48,9 @@ def preview_revision(
     if receipt["digest"] != digest:
         raise WorkspacePreviewError("workspace digest differs; reload preview")
     document = receipt["document"]
+    if "editor_graph" in document:
+        graph = load_graph(document["editor_graph"])
+        return preview(graph, _server_insert(change))
     diagnostics = list(document["diagnostics"])
     identities = document["identities"]
     notes = []
@@ -136,8 +140,14 @@ def preview_revision(
         for call in load_binding(stored).calls
     )
     graph = Graph(year_id, revision, tuple(notes), dependencies, tuple(mappings))
+    return preview(graph, _server_insert(change))
+
+
+def _server_insert(change: Change) -> Change:
     if change.operation == "insert" and change.inserted is not None:
-        # Ephemeral preview identity only. Apply must issue/reserve its own IDs.
+        if change.inserted.rows:
+            raise WorkspacePreviewError("insertion row identities require the versioned row editor")
+        # Ephemeral preview identity only. Apply reserves it transactionally.
         uuid = str(uuid4())
-        change = replace(change, note=uuid, inserted=replace(change.inserted, id=uuid))
-    return preview(graph, change)
+        return replace(change, note=uuid, inserted=replace(change.inserted, id=uuid))
+    return change

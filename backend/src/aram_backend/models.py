@@ -11,6 +11,7 @@ from sqlalchemy import (
     DateTime,
     Enum,
     ForeignKey,
+    ForeignKeyConstraint,
     Integer,
     String,
     Text,
@@ -384,6 +385,27 @@ class WorkspaceRevision(Base):
     source_fingerprint: Mapped[str] = mapped_column(String(64))
     digest: Mapped[str] = mapped_column(String(64))
     document: Mapped[str] = mapped_column(Text)
+
+
+class WorkspaceCommand(Base):
+    """Immutable successful draft command receipt; actor is server authenticated."""
+
+    __tablename__ = "workspace_commands"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["year_id", "revision"],
+            ["workspace_revisions.year_id", "workspace_revisions.revision"],
+            ondelete="RESTRICT",
+        ),
+        CheckConstraint("revision > 0", name="workspace_command_revision_positive"),
+    )
+    year_id: Mapped[int] = mapped_column(
+        ForeignKey("fiscal_years.id", ondelete="RESTRICT"), primary_key=True
+    )
+    actor: Mapped[str] = mapped_column(String(128), primary_key=True)
+    request_key: Mapped[str] = mapped_column(String(128), primary_key=True)
+    command_hash: Mapped[str] = mapped_column(String(64))
+    revision: Mapped[int] = mapped_column(Integer)
 
 
 class WorkspaceHead(Base):

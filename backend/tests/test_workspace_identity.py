@@ -9,6 +9,7 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
+from aram_backend.database import build_engine
 from aram_backend.services.schema import upgrade_to_head
 from aram_backend.services.workspace_identity import capture, reconstruct
 from test_note_engine import _row, _seed
@@ -34,7 +35,7 @@ def identity_engine(request, tmp_path):
             .render_as_string(hide_password=False)
             .replace("%3D", "=")
         )
-    engine = create_engine(url)
+    engine = build_engine(url)
     upgrade_to_head(url)
     yield engine
     engine.dispose()

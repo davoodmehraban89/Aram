@@ -244,9 +244,9 @@ def _revision_context(session: Session, year_id: int, revision: int) -> dict[str
 
     document = reconstruct(session, year_id, revision)["document"]
     identities = document["identities"]
-    notes = {}
-    owners = {}
-    note_ids = {}
+    notes: dict[Any, Any] = {}
+    owners: dict[str, str] = {}
+    note_ids: dict[str, Any] = {}
     for source in document["source"]["notes"]:
         uuid = identities[source["identity"]]
         note_ids[uuid] = source["legacy_id"]
@@ -269,6 +269,42 @@ def _revision_context(session: Session, year_id: int, revision: int) -> dict[str
             title=source["title"],
             rows=rows,
         )
+    if "editor_graph" in document:
+        from aram_backend.domain.workspace_plan import load_graph
+
+        graph = load_graph(document["editor_graph"])
+        source_rows = {
+            identities[row["identity"]]: row
+            for source in document["source"]["notes"]
+            for row in source["rows"]
+        }
+        legacy_ids = {
+            identities[source["identity"]]: source["legacy_id"]
+            for source in document["source"]["notes"]
+        }
+        notes, owners, note_ids = {}, {}, {}
+        for node in graph.notes:
+            root_id = legacy_ids.get(node.id, node.id)
+            note_ids[node.id] = root_id
+            editor_rows = []
+            for uuid in node.rows:
+                row = source_rows[uuid]
+                owners[uuid] = node.id
+                editor_rows.append(
+                    SimpleNamespace(
+                        identity=uuid,
+                        row_order=row["order"],
+                        label=row["label"],
+                        formula_logic=row["expression"],
+                    )
+                )
+            notes[root_id] = SimpleNamespace(
+                id=root_id,
+                year_id=year_id,
+                note_number=node.number,
+                title=node.title,
+                rows=editor_rows,
+            )
     balances = {
         code: SimpleNamespace(**{field: Decimal(value) for field, value in fields})
         for code, fields in document["source"]["balances"]
@@ -280,3 +316,14 @@ def _revision_context(session: Session, year_id: int, revision: int) -> dict[str
         "balances": balances,
         "bindings": document["bindings"],
     }
+
+
+def evaluate_workspace_note(
+    session: Session, year_id: int, revision: int, note_uuid: str
+) -> dict[str, object]:
+    """Explicit UUID root, including inserted notes without a legacy integer ID."""
+    context = _revision_context(session, year_id, revision)
+    root = context["note_ids"].get(note_uuid)
+    if root is None:
+        raise NoteEngineError("note identity is outside this retained revision")
+    return evaluate_note(session, root, _workspace=context)
