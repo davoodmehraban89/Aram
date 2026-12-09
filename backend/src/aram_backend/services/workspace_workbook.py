@@ -143,7 +143,14 @@ def write_workbook(
         for record in data.get(name, ()):
             if set(record) - set(headers):
                 raise ValueError(f"unknown {name} columns")
-            sheet.append([record.get(header, "") for header in headers])
+            values = [record.get(header, "") for header in headers]
+            # openpyxl truncates strings during assignment, before cell inspection.
+            for value in values:
+                if not isinstance(value, str):
+                    raise ValueError("workbook values must be exact text")
+                if len(value) > 32767:
+                    raise ValueError("cell text exceeds Excel limit")
+            sheet.append(values)
         # Force text even for strings beginning '=': never generate a formula.
         for cells in sheet.iter_rows():
             for cell in cells:

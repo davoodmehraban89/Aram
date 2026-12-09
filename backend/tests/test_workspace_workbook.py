@@ -365,3 +365,33 @@ def test_writer_does_not_silently_drop_unknown_sheet_or_column(period):
         write_workbook(period, {"Unknown": ({"value": "synthetic"},)})
     with pytest.raises(ValueError, match="unknown Notes columns"):
         write_workbook(period, {"Notes": ({"unknown": "synthetic"},)})
+
+
+@pytest.mark.parametrize(
+    "sheet,column",
+    [
+        ("Period", "source_fingerprint"),
+        ("Notes", "note_title"),
+        ("Notes", "configuration_patch_json"),
+    ],
+)
+def test_writer_rejects_overlong_text_before_excel_can_truncate(period, sheet, column):
+    value = "x" * 32768
+    if column == "configuration_patch_json":
+        value = '{"text":"' + value + '"}'
+    if sheet == "Period":
+        period[column] = value
+        rows = None
+    else:
+        rows = {sheet: ({column: value},)}
+    with pytest.raises(ValueError, match="cell text exceeds Excel limit"):
+        write_workbook(period, rows)
+
+
+def test_writer_preserves_maximum_excel_text_exactly(period):
+    value = "م" * 32767
+    content = write_workbook(
+        period, {"Notes": ({"op": "add", "note_id": "temp:long", "note_title": value},)}
+    )
+    result = read_workbook(content)
+    assert result.rows("Notes")[0]["note_title"] == value

@@ -26,3 +26,10 @@ never wrap separately committed apply_change calls and call it atomic.
 39development tests PASS/92%module coverage and46services mypyPASS. Machine wire
 contract351lines validated against runtime headers/ops/limits. This checkpoint
 is a candidate, NOT independent T1 approval or a transactional import claim.
+
+PR202 review4859918743 found openpyxl silently truncates >32767character
+strings during assignment. Three regression failures reproduced on f0b46f7;
+validate exact string type/length BEFORE sheet.append, reject rather than lose
+source metadata. Persian32767character boundary roundtrip also tested.
+Updated43localPASS/91%modulecoverage/46servicesmypyPASS. Initial T1 stopped
+before completion; cannot be used for acceptance. Restart fresh on revised head.
