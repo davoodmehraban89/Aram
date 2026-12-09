@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, replace
-from typing import Literal
+from decimal import Decimal
+from typing import Any, Literal
 
 
 class PlanError(ValueError):
@@ -84,6 +85,43 @@ class Preview:
     blockers: tuple[Blocker, ...] = ()
 
 
+def _object(encoded: str) -> dict[str, Any]:
+    def reject_constant(value: str) -> None:
+        raise PlanError(f"non-finite JSON number: {value}")
+
+    value = json.loads(encoded, parse_float=Decimal, parse_constant=reject_constant)
+    if not isinstance(value, dict):
+        raise PlanError("configuration must be a JSON object")
+    return value
+
+
+def _encode(value: Any) -> str:
+    """Serialize parsed JSON decimals as JSON numbers, never through float."""
+    if isinstance(value, Decimal):
+        if not value.is_finite():
+            raise PlanError("non-finite JSON number")
+        return str(value)
+    if isinstance(value, dict):
+        return (
+            "{"
+            + ",".join(
+                json.dumps(key, ensure_ascii=False) + ":" + _encode(item)
+                for key, item in sorted(value.items())
+            )
+            + "}"
+        )
+    if isinstance(value, list):
+        return "[" + ",".join(_encode(item) for item in value) + "]"
+    return json.dumps(value, ensure_ascii=False, allow_nan=False)
+
+
+def _compact(notes: dict[str, Note], parent: str | None) -> None:
+    siblings = sorted(
+        (n for n in notes.values() if n.parent == parent), key=lambda n: (n.position, n.id)
+    )
+    notes.update({n.id: replace(n, position=i) for i, n in enumerate(siblings)})
+
+
 def _validate(graph: Graph) -> None:
     if graph.year_id <= 0 or graph.revision <= 0:
         raise PlanError("year and revision must be positive")
@@ -94,8 +132,7 @@ def _validate(graph: Graph) -> None:
     for note in graph.notes:
         if not note.id or note.position < 0 or note.statement not in {"BS", "IS", "CF", "EQ"}:
             raise PlanError("invalid note identity, position or statement")
-        if not isinstance(json.loads(note.configuration), dict):
-            raise PlanError("configuration must be a JSON object")
+        _object(note.configuration)
         if note.parent is not None:
             parent = notes.get(note.parent)
             if parent is None or parent.parent is not None or parent.id == note.id:
@@ -156,8 +193,11 @@ def preview(graph: Graph, change: Change) -> Preview:
         if blockers:
             return Preview(graph, (), (), (), tuple(blockers))
         del notes[current.id]
+        _compact(notes, current.parent)
     elif change.operation in {"insert", "move", "update"}:
         if change.operation == "move":
+            del notes[current.id]
+            _compact(notes, current.parent)
             current = replace(current, parent=change.parent, position=change.position)
         if change.operation in {"insert", "move"}:
             siblings = sorted(
@@ -169,14 +209,11 @@ def preview(graph: Graph, change: Change) -> Preview:
             siblings.insert(current.position, current)
             notes.update({n.id: replace(n, position=i) for i, n in enumerate(siblings)})
             current = notes[current.id]
-        patch = json.loads(change.configuration_patch)
-        if not isinstance(patch, dict):
-            raise PlanError("configuration patch must be an object")
-        configuration = json.loads(current.configuration)
-        configuration.update(patch)
-        current = replace(
-            current, configuration=json.dumps(configuration, ensure_ascii=False, sort_keys=True)
-        )
+        patch = _object(change.configuration_patch)
+        if patch:
+            configuration = _object(current.configuration)
+            configuration.update(patch)
+            current = replace(current, configuration=_encode(configuration))
         for field in ("number", "title", "statement", "section"):
             value = getattr(change, field)
             if value is not None:

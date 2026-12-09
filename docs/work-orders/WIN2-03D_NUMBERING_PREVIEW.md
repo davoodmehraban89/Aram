@@ -7,3 +7,9 @@ First bounded stage2 slice: immutable pure editor/numbering preview contract. St
 Allowed: new domain/workspace_plan.py, new focused tests; status/log/this order. Existing accepted193 source remains unchanged. Next B1 must design retained graph edits plus expected-revision apply and ALL-writer DB-level refuse-or-participate guards, real SQLite/PG operation pairs from WORKSPACE_WRITER_INVENTORY, source-store rollback policy; then D1 normal NotesManager UI, parent/type/section/position editing and Persian preview. Never activate merely because pure planning tests pass. Existing historical statement snapshots remain immutable.
 
 Before any next merge: fresh exact-head T1, actual-head CI, architecture review, full diff/protected data verification. This is stage2 START, not complete normal-app editing or all-writer acceptance. Final versioned unified Excel and fresh/install188+192upgrade/Setup remain queued.
+
+Review4852590429/438 valid: compact source sibling positions after delete/departure,
+not only destination; configuration patches parse JSON numbers with Decimal and
+encode numeric tokens without float conversion. Empty patch preserves original
+configuration text.14focused regressions PASS; full independent exact-head gates
+pending. This corrects only preview, not missing DB adapter/UI/apply/fencing.

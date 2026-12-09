@@ -87,3 +87,50 @@ def test_parent_move_qualified_numbers_and_unknown_configuration():
 def test_invalid_proposals_fail_closed(change):
     with pytest.raises(PlanError):
         preview(graph(), change)
+
+
+def test_delete_and_cross_parent_departure_leave_contiguous_positions():
+    original = Graph(
+        1,
+        1,
+        tuple(
+            Note(key, None, i, str(i + 1), key, "BS", "Assets")
+            for i, key in enumerate(("a", "b", "c"))
+        ),
+    )
+    deleted = preview(original, Change("delete", "a")).proposed
+    assert [(n.id, n.position) for n in deleted.notes] == [("b", 0), ("c", 1)]
+    unchanged = preview(deleted, Change("move", "b", position=0)).proposed
+    assert unchanged == deleted
+    children = tuple(
+        Note(key, "a", i, str(i + 1), key, "BS", "Assets") for i, key in enumerate(("x", "y", "z"))
+    )
+    with_children = replace(original, notes=original.notes + children)
+    moved = preview(with_children, Change("move", "x", parent="b", position=0)).proposed
+    assert [(n.id, n.position) for n in moved.notes if n.parent == "a"] == [("y", 0), ("z", 1)]
+    again = preview(moved, Change("move", "y", parent="a", position=0)).proposed
+    assert again == moved
+
+
+def test_unknown_json_numbers_remain_exact_for_empty_and_nonempty_patches():
+    import json
+    from decimal import Decimal
+
+    encoded = '{"future":9007199254740993.0,"nested":[1.00000000000000000001,1e400],"bool":true,"null":null}'
+    original = Graph(1, 1, (Note("a", None, 0, "1", "A", "BS", "Assets", encoded),))
+    renamed = preview(original, Change("update", "a", title="Renamed")).proposed.notes[0]
+    assert renamed.configuration == encoded
+    patched = preview(
+        original, Change("update", "a", configuration_patch='{"new":9007199254740995.0}')
+    ).proposed.notes[0]
+    data = json.loads(patched.configuration, parse_float=Decimal)
+    assert data["future"] == Decimal("9007199254740993.0")
+    assert data["nested"] == [Decimal("1.00000000000000000001"), Decimal("1e400")]
+    assert data["new"] == Decimal("9007199254740995.0")
+    assert data["bool"] is True and data["null"] is None
+
+
+@pytest.mark.parametrize("encoded", ['{"x":NaN}', '{"x":Infinity}', "[]"])
+def test_non_object_or_nonfinite_configuration_fails_closed(encoded):
+    with pytest.raises(PlanError):
+        preview(graph(), Change("update", "8", configuration_patch=encoded))
