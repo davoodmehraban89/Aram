@@ -1,7 +1,7 @@
 # WIN2-04A — Unified versioned workbook continuation
 
 Base: merged #198 `0a8b2a590e5a34435515c234a2a028340c4a7f26`.
-Status: ACTIVE design/integration; no workbook importer acceptance yet.
+Status: ACTIVE codec-only candidate at base #201 8b73e581aabc5138d84ced09f6b0daab0e0d78d2; no workbook importer acceptance yet.
 
 ## Accepted predecessor (do not repeat)
 
@@ -21,7 +21,7 @@ multi-sheet atomic transaction. Do NOT compose independently committed calls
 into an allegedly atomic importer. Define complete typed row schema and batch
 transaction boundary first. Preserve canonical data and all legacy snapshots.
 
-F1: implement Guide/Period/Ledger/Notes/Mappings/FormulaRows parser+writer,
+B1 (codec, coordinated with F1): implement Guide/Period/Ledger/Notes/Mappings/FormulaRows parser+writer,
 version/op/identity/revision metadata and Persian cell diagnostics. No workbook
 Excel expressions/macros/external links; formula_logic is safe-grammar text.
 Keep rial as integer strings and account codes as text. Blank, clearly synthetic,
@@ -34,9 +34,11 @@ only explicit op+ID; omission never deletes. Retain/revalidate server bindings,
 never trust imported binding metadata. All-or-nothing late failure, stale file,
 lost-response retry and actualSQLite/PostgreSQL races are executable gates.
 
-D1: authenticated normal-app downloads/upload/preview/confirm and Persian help,
+F1: authenticated normal-app downloads/upload/preview/confirm and Persian help,
 including exact numbered before/after dependency explanations, stale reexport,
 ledger retention, synthetic-data warning. Desktop and web share API/UI.
+
+D1: defensive archive/XML/input handling, offline delivery/packaging, required CI.
 
 T1: independent exact-head fresh checkout/venv, actual required CI and review;
 malformed last row after valid rows leaves all tables/head/source receipts
@@ -58,3 +60,13 @@ Next code inspection: services/workspace_identity.py snapshot payload,
 services/workspace_editing.py transaction persistence, services/workspace_preview.py
 graph adapter, services/ledger_onboarding.py existing source-store import path.
 Implement typed workbook codec tests before exposing confirmation.
+
+## Current focused codec slice
+Allowed: services/workspace_workbook.py; tests/test_workspace_workbook.py;
+docs/contracts/workspace_excel_v1.json; this order and CODEC_CHECKPOINT; status/log.
+39localtestsPASS,92%focused codec coverage,46services mypyPASS. Exact text wire,
+structural validation and Persian coordinates only. No DB/source mutation/API
+importer/financial activation. Server semantic validation and one-transaction
+confirmation/replay/SQLite+PG races remain mandatory next slices, NOT accepted
+by a valid codec result. Limits32MiB compressed/256MiB expanded/250000rows are
+wire limits, not representative large-ledger performance acceptance.

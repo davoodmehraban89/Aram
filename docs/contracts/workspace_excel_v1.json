@@ -1,0 +1,351 @@
+{
+  "contract_version": "1.0",
+  "status": "wire codec only; import endpoint not implemented",
+  "sheet_order": [
+    "Guide",
+    "Period",
+    "Ledger",
+    "Notes",
+    "Mappings",
+    "FormulaRows"
+  ],
+  "header_row": 1,
+  "data_row": 2,
+  "sheets": {
+    "Period": {
+      "columns": [
+        {
+          "name": "contract_version",
+          "wire_type": "text",
+          "semantic_type": "text"
+        },
+        {
+          "name": "export_kind",
+          "wire_type": "text",
+          "semantic_type": "text"
+        },
+        {
+          "name": "company_id",
+          "wire_type": "text",
+          "semantic_type": "integer_string"
+        },
+        {
+          "name": "year_id",
+          "wire_type": "text",
+          "semantic_type": "integer_string"
+        },
+        {
+          "name": "fiscal_year",
+          "wire_type": "text",
+          "semantic_type": "integer_string"
+        },
+        {
+          "name": "base_revision",
+          "wire_type": "text",
+          "semantic_type": "integer_string"
+        },
+        {
+          "name": "base_digest",
+          "wire_type": "text",
+          "semantic_type": "sha256"
+        },
+        {
+          "name": "source_fingerprint",
+          "wire_type": "text",
+          "semantic_type": "sha256"
+        },
+        {
+          "name": "ledger_mode",
+          "wire_type": "text",
+          "semantic_type": "text"
+        },
+        {
+          "name": "file_id",
+          "wire_type": "text",
+          "semantic_type": "uuid"
+        },
+        {
+          "name": "numbering_policy",
+          "wire_type": "text",
+          "semantic_type": "text"
+        }
+      ]
+    },
+    "Ledger": {
+      "columns": [
+        {
+          "name": "account_code",
+          "wire_type": "text",
+          "semantic_type": "text"
+        },
+        {
+          "name": "general_code",
+          "wire_type": "text",
+          "semantic_type": "text"
+        },
+        {
+          "name": "subsidiary_code",
+          "wire_type": "text",
+          "semantic_type": "text"
+        },
+        {
+          "name": "account_name",
+          "wire_type": "text",
+          "semantic_type": "text"
+        },
+        {
+          "name": "fiscal_year",
+          "wire_type": "text",
+          "semantic_type": "integer_string"
+        },
+        {
+          "name": "entry_type",
+          "wire_type": "text",
+          "semantic_type": "text"
+        },
+        {
+          "name": "detail1_code",
+          "wire_type": "text",
+          "semantic_type": "text"
+        },
+        {
+          "name": "detail2_code",
+          "wire_type": "text",
+          "semantic_type": "text"
+        },
+        {
+          "name": "detail3_code",
+          "wire_type": "text",
+          "semantic_type": "text"
+        },
+        {
+          "name": "detail4_code",
+          "wire_type": "text",
+          "semantic_type": "text"
+        },
+        {
+          "name": "opening",
+          "wire_type": "text",
+          "semantic_type": "integer_rial_string"
+        },
+        {
+          "name": "debit",
+          "wire_type": "text",
+          "semantic_type": "integer_rial_string"
+        },
+        {
+          "name": "credit",
+          "wire_type": "text",
+          "semantic_type": "integer_rial_string"
+        },
+        {
+          "name": "closing",
+          "wire_type": "text",
+          "semantic_type": "integer_rial_string"
+        },
+        {
+          "name": "statement_balance",
+          "wire_type": "text",
+          "semantic_type": "integer_rial_string"
+        },
+        {
+          "name": "source_note",
+          "wire_type": "text",
+          "semantic_type": "text"
+        },
+        {
+          "name": "source_detail_note",
+          "wire_type": "text",
+          "semantic_type": "text"
+        }
+      ]
+    },
+    "Notes": {
+      "columns": [
+        {
+          "name": "op",
+          "wire_type": "text",
+          "semantic_type": "operation"
+        },
+        {
+          "name": "note_id",
+          "wire_type": "text",
+          "semantic_type": "logical_uuid_or_file_temporary_id"
+        },
+        {
+          "name": "subnote_id",
+          "wire_type": "text",
+          "semantic_type": "logical_uuid_or_file_temporary_id"
+        },
+        {
+          "name": "expected_revision",
+          "wire_type": "text",
+          "semantic_type": "integer_string"
+        },
+        {
+          "name": "position",
+          "wire_type": "text",
+          "semantic_type": "integer_string"
+        },
+        {
+          "name": "statement",
+          "wire_type": "text",
+          "semantic_type": "text"
+        },
+        {
+          "name": "section",
+          "wire_type": "text",
+          "semantic_type": "text"
+        },
+        {
+          "name": "note_number",
+          "wire_type": "text",
+          "semantic_type": "text"
+        },
+        {
+          "name": "note_title",
+          "wire_type": "text",
+          "semantic_type": "text"
+        },
+        {
+          "name": "subnote_number",
+          "wire_type": "text",
+          "semantic_type": "text"
+        },
+        {
+          "name": "subnote_title",
+          "wire_type": "text",
+          "semantic_type": "text"
+        },
+        {
+          "name": "configuration_patch_json",
+          "wire_type": "text",
+          "semantic_type": "json_object_string_untrusted"
+        }
+      ],
+      "operations": [
+        "add",
+        "delete",
+        "keep",
+        "move",
+        "update"
+      ]
+    },
+    "Mappings": {
+      "columns": [
+        {
+          "name": "op",
+          "wire_type": "text",
+          "semantic_type": "operation"
+        },
+        {
+          "name": "mapping_id",
+          "wire_type": "text",
+          "semantic_type": "logical_uuid_or_file_temporary_id"
+        },
+        {
+          "name": "expected_revision",
+          "wire_type": "text",
+          "semantic_type": "integer_string"
+        },
+        {
+          "name": "account_code",
+          "wire_type": "text",
+          "semantic_type": "text"
+        },
+        {
+          "name": "note_id",
+          "wire_type": "text",
+          "semantic_type": "logical_uuid_or_file_temporary_id"
+        },
+        {
+          "name": "subnote_id",
+          "wire_type": "text",
+          "semantic_type": "logical_uuid_or_file_temporary_id"
+        },
+        {
+          "name": "mapping_type",
+          "wire_type": "text",
+          "semantic_type": "text"
+        }
+      ],
+      "operations": [
+        "add",
+        "delete",
+        "keep",
+        "update"
+      ]
+    },
+    "FormulaRows": {
+      "columns": [
+        {
+          "name": "op",
+          "wire_type": "text",
+          "semantic_type": "operation"
+        },
+        {
+          "name": "row_id",
+          "wire_type": "text",
+          "semantic_type": "logical_uuid_or_file_temporary_id"
+        },
+        {
+          "name": "expected_revision",
+          "wire_type": "text",
+          "semantic_type": "integer_string"
+        },
+        {
+          "name": "note_id",
+          "wire_type": "text",
+          "semantic_type": "logical_uuid_or_file_temporary_id"
+        },
+        {
+          "name": "subnote_id",
+          "wire_type": "text",
+          "semantic_type": "logical_uuid_or_file_temporary_id"
+        },
+        {
+          "name": "row_order",
+          "wire_type": "text",
+          "semantic_type": "integer_string"
+        },
+        {
+          "name": "label",
+          "wire_type": "text",
+          "semantic_type": "text"
+        },
+        {
+          "name": "formula_logic",
+          "wire_type": "text",
+          "semantic_type": "text"
+        },
+        {
+          "name": "bindings_json",
+          "wire_type": "text",
+          "semantic_type": "json_object_string_untrusted"
+        }
+      ],
+      "operations": [
+        "add",
+        "delete",
+        "keep",
+        "move",
+        "update"
+      ]
+    }
+  },
+  "limits": {
+    "compressed_bytes": 33554432,
+    "expanded_bytes": 268435456,
+    "max_data_rows_per_sheet": 250000
+  },
+  "rules": [
+    "No omission implies deletion; delete requires explicit operation and retained identity/version.",
+    "expected_revision is the exported immutable workspace revision, not an Excel row number.",
+    "Unchanged formulas retain server bindings; imported bindings_json is never authority.",
+    "Ledger.account_code is the full mapping key; general/subsidiary/detail codes are separate and must reconcile in semantic preview.",
+    "Only explicit replace accepts Ledger rows; keep cannot discard or reimport existing balances.",
+    "A codec-valid file is NOT an applicable plan: validate company/year/current source, IDs/kinds, parent graph, config, safe expressions, bindings and financial controls on server before any write.",
+    "No Excel expressions/macros/external relationships/XML entities. Exact source metadata and unknown configuration fields remain lossless.",
+    "Atomic confirmation requires one outer transaction and immutable replay receipt; do not compose independently committed commands."
+  ]
+}
