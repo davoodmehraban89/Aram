@@ -85,7 +85,7 @@ def downgrade() -> None:
         op.drop_table(table)
     if conn.dialect.name == "postgresql":
         for table in ("workspace_identities", "workspace_revisions"):
-            for operation in ("update", "delete"):
+            for operation in ("insert", "update", "delete"):
                 conn.execute(
                     sa.text(f"DROP FUNCTION IF EXISTS aram_immutable_{table}_{operation}()")
                 )

@@ -61,3 +61,9 @@ legacy-write refusal until stage2 UUID editor; no fabricated new identity lifeti
 Historical root preview accepts workspace_year_id+revision without a live note.
 Tests cover all three findings on SQLite and real PG; first full T1 stopped after
 review requested changes, never PASS. Rerun exact new SHA in a fresh clone.
+
+Second review4852400690/697: protect immutable table duplicate INSERT keys before
+SQLite REPLACE can delete conflicting rows; no reliance on recursive_triggers.
+Wrap BindingError in contextual NoteEngineError, matching legacy evaluator.
+Highest-row auto-ID reuse test explicitly asserts DB refusal on SQLite and PG
+explicit-PK analogue. Second T1 stopped (not PASS); rerun final-head full gates.

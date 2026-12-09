@@ -8,7 +8,11 @@ TABLES = ("workspace_identities", "workspace_revisions")
 
 def names() -> frozenset[str]:
     return (
-        frozenset(f"aram_immutable_{table}_{op}" for table in TABLES for op in ("update", "delete"))
+        frozenset(
+            f"aram_immutable_{table}_{op}"
+            for table in TABLES
+            for op in ("insert", "update", "delete")
+        )
         | reuse_names()
     )
 
@@ -19,19 +23,28 @@ def install(conn: Connection) -> None:
     for table in TABLES:
         if table not in existing:
             continue
-        for operation in ("update", "delete"):
+        for operation in ("insert", "update", "delete"):
             name = f"aram_immutable_{table}_{operation}"
+            condition = (
+                "id = NEW.id OR (year_id = NEW.year_id AND kind = NEW.kind AND legacy_id = NEW.legacy_id)"
+                if table == "workspace_identities"
+                else "year_id = NEW.year_id AND revision = NEW.revision"
+            )
+            predicate = f"EXISTS (SELECT 1 FROM {table} WHERE {condition})"
+            when = f" WHEN {predicate}" if operation == "insert" else ""
+            pg_if = f"IF {predicate} THEN" if operation == "insert" else ""
+            pg_end = "END IF; RETURN NEW;" if operation == "insert" else ""
             if conn.dialect.name == "sqlite":
                 conn.execute(text(f"DROP TRIGGER IF EXISTS {name}"))
                 conn.execute(
                     text(
-                        f"CREATE TRIGGER {name} BEFORE {operation} ON {table} BEGIN SELECT RAISE(ABORT, 'workspace identity/history is immutable'); END"
+                        f"CREATE TRIGGER {name} BEFORE {operation} ON {table}{when} BEGIN SELECT RAISE(ABORT, 'workspace identity/history is immutable'); END"
                     )
                 )
             elif conn.dialect.name == "postgresql":
                 conn.execute(
                     text(
-                        f"CREATE OR REPLACE FUNCTION {name}() RETURNS trigger AS $$ BEGIN RAISE EXCEPTION 'workspace identity/history is immutable'; END; $$ LANGUAGE plpgsql"
+                        f"CREATE OR REPLACE FUNCTION {name}() RETURNS trigger AS $$ BEGIN {pg_if} RAISE EXCEPTION 'workspace identity/history is immutable'; {pg_end} END; $$ LANGUAGE plpgsql"
                     )
                 )
                 conn.execute(text(f"DROP TRIGGER IF EXISTS {name} ON {table}"))

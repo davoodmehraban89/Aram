@@ -417,3 +417,54 @@ def test_captured_legacy_id_cannot_be_reused_and_deleted_root_stays_evaluable(id
     with Session(engine) as session:
         result = evaluate_note(session, eight, workspace_revision=1, workspace_year_id=year)
         assert result["rows"][0]["value"] == "9007199254740993"
+
+
+def test_sqlite_replace_cannot_overwrite_revision_or_uuid(identity_engine):
+    engine = identity_engine
+    if engine.dialect.name != "sqlite":
+        pytest.skip("SQLite replacement syntax; PostgreSQL UPDATE already guarded")
+    year, *_ = _formula_year(engine)
+    first = capture(engine, year)
+    for table in ("workspace_identities", "workspace_revisions"):
+        with pytest.raises(DBAPIError, match="immutable"), engine.begin() as connection:
+            connection.execute(text(f"INSERT OR REPLACE INTO {table} SELECT * FROM {table}"))
+    with Session(engine) as session:
+        assert reconstruct(session, year, 1) == first
+
+
+def test_real_engine_wraps_persisted_formula_errors_with_note_row_context(identity_engine):
+    from aram_backend.models import NoteRow
+    from aram_backend.services.note_engine import NoteEngineError, evaluate_note
+
+    engine = identity_engine
+    year, _, _, derived, row = _formula_year(engine)
+    with Session(engine) as session:
+        session.get(NoteRow, row).formula_logic = "1/0"
+        session.commit()
+    capture(engine, year)
+    with Session(engine) as session:
+        for options in ({}, {"workspace_revision": 1}):
+            with pytest.raises(NoteEngineError, match="note 10 row 0"):
+                evaluate_note(session, derived, **options)
+
+
+def test_highest_row_id_reuse_is_explicitly_refused(identity_engine):
+    from aram_backend.models import NoteRow
+
+    engine = identity_engine
+    year, _, _, derived, row = _formula_year(engine)
+    capture(engine, year)
+    with Session(engine) as session:
+        session.delete(session.get(NoteRow, row))
+        session.commit()
+    # SQLite automatic allocation reuses the retired maximum; PostgreSQL test
+    # explicitly requests it (its sequence would ordinarily allocate a new ID).
+    columns = "note_id,row_order,label,formula_logic,created_at,updated_at"
+    values = ":note,0,'Replacement','999',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP"
+    if engine.dialect.name == "postgresql":
+        columns, values = "id," + columns, ":row," + values
+    with pytest.raises(DBAPIError, match="cannot be reused"), engine.begin() as connection:
+        connection.execute(
+            text(f"INSERT INTO note_rows ({columns}) VALUES ({values})"),
+            {"note": derived, "row": row},
+        )

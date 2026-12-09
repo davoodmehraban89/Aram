@@ -24,7 +24,12 @@ from aram_backend.domain.formula import (
     eval_formula,
     parse_formula,
 )
-from aram_backend.domain.formula_bindings import CallBinding, evaluate_bound, load_binding
+from aram_backend.domain.formula_bindings import (
+    BindingError,
+    CallBinding,
+    evaluate_bound,
+    load_binding,
+)
 from aram_backend.models import LedgerBalance, NoteDefinition
 
 _ZERO = Decimal(0)
@@ -190,7 +195,7 @@ def evaluate_note(
                     if bound.expression != row.formula_logic:
                         raise FormulaError("stale persisted row binding")
                     value = evaluate_bound(bound, stable_reference, resolver)
-            except FormulaError as exc:
+            except (FormulaError, BindingError) as exc:
                 raise NoteEngineError(
                     f"note {note.note_number} row {row.row_order}: {exc}"
                 ) from exc
