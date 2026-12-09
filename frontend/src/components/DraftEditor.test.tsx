@@ -117,3 +117,10 @@ it('late completion from closed editor cannot remove a newer pending receipt', a
   second.unmount(); render(<DraftEditor yearId={1}/>); await screen.findByTestId('draft-revision')
   expect(screen.getByText('تلاش مجدد همان درخواست ثبت')).toBeInTheDocument()
 })
+
+it('does not offer capture for a protected period without a workspace', async () => {
+  vi.mocked(api.draftRead).mockResolvedValue({exists:false,can_capture:false} as DraftState)
+  render(<DraftEditor yearId={1}/>)
+  expect(await screen.findByText('ثبت صریح پیش‌نویس از دوره')).toBeDisabled()
+  expect(api.draftCapture).not.toHaveBeenCalled()
+})

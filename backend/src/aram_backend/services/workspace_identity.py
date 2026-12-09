@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from aram_backend.domain.formula_bindings import BoundFormula, Target, load_binding, store_binding
 from aram_backend.models import (
     FiscalYear,
+    FiscalYearStatus,
     MappingRule,
     WorkspaceHead,
     WorkspaceIdentity,
@@ -46,6 +47,9 @@ def capture(engine: Engine, year_id: int) -> dict[str, Any]:
         with connection.begin():
             lock_capture(connection)
             with Session(bind=connection, expire_on_commit=False) as session:
+                year = session.get(FiscalYear, year_id)
+                if year is None or year.status != FiscalYearStatus.DRAFT:
+                    raise ValueError("capture requires a Draft fiscal year")
                 snapshot, source, fingerprint = read_source(session, year_id)
                 mappings = source["mappings"]
                 head = session.get(WorkspaceHead, year_id)

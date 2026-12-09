@@ -124,7 +124,11 @@ def read_draft(
         raise HTTPException(404, "دوره یافت نشد.")
     head = session.get(WorkspaceHead, year_id)
     if head is None:
-        return {"exists": False}
+        return {
+            "exists": False,
+            "can_capture": user.role in {UserRole.ADMIN, UserRole.PREPARER}
+            and year.status == FiscalYearStatus.DRAFT,
+        }
     chosen = revision if revision is not None else head.revision
     stored = _stored(session, year_id, chosen)
     try:

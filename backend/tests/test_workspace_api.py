@@ -116,7 +116,7 @@ def test_explicit_capture_and_auth_roles_unknown_fields(draft_client):
     ).json()
     year = company["year_id"]
     base = f"/api/v1/years/{year}/draft"
-    assert draft_client.get(base).json() == {"exists": False}
+    assert draft_client.get(base).json() == {"exists": False, "can_capture": True}
     with Session(_engine()) as session:
         assert session.get(WorkspaceHead, year) is None
     reviewer = make_user(draft_client, "draft-reviewer", "reviewer")
@@ -196,3 +196,39 @@ def test_approved_year_is_read_preview_only_even_for_admin(draft_client):
         == 200
     )
     assert draft_client.post(base + "/apply", json=request).status_code == 409
+
+
+def test_capture_approved_and_locked_year_never_creates_sidecar(draft_client):
+    from sqlalchemy import func
+
+    from aram_backend.models import (
+        FiscalYear,
+        FiscalYearStatus,
+        WorkspaceIdentity,
+        WorkspaceRevision,
+    )
+    from aram_backend.services.workspace_identity import capture
+
+    created = draft_client.post(
+        "/api/v1/companies",
+        json={"code": "SYNTHETIC-STATUS", "name": "Synthetic status", "year": 1404},
+    ).json()
+    year = created["year_id"]
+    engine = _engine()
+    base = f"/api/v1/years/{year}/draft"
+    for status in (FiscalYearStatus.APPROVED, FiscalYearStatus.LOCKED):
+        with Session(engine) as session:
+            session.get(FiscalYear, year).status = status
+            session.commit()
+        assert draft_client.get(base).json() == {"exists": False, "can_capture": False}
+        assert draft_client.post(base + "/capture", json={}).status_code == 409
+        with pytest.raises(ValueError, match="Draft fiscal year"):
+            capture(engine, year)
+        with Session(engine) as session:
+            for model in (WorkspaceIdentity, WorkspaceRevision, WorkspaceHead):
+                assert (
+                    session.scalar(
+                        select(func.count()).select_from(model).where(model.year_id == year)
+                    )
+                    == 0
+                )

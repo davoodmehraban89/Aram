@@ -24,7 +24,7 @@ test('normal app explicit draft, insert7/8, move/delete, reopen/history and stab
   await page.getByRole('button',{name:'ویرایشگر پیش‌نویس یادداشت و زیریادداشت'}).click()
   const editor = page.getByRole('region',{name:'ویرایشگر پیش‌نویس',exact:true})
   await expect(editor.getByText('ثبت صریح پیش‌نویس از دوره')).toBeVisible()
-  expect(await (await page.request.get(`/api/v1/years/${year}/draft`,{headers})).json()).toEqual({exists:false})
+  expect(await (await page.request.get(`/api/v1/years/${year}/draft`,{headers})).json()).toEqual({exists:false,can_capture:true})
   await editor.getByText('ثبت صریح پیش‌نویس از دوره').click()
   await expect(editor.getByTestId('draft-revision')).toHaveText('1')
   const eight = await editor.getByTestId('draft-note').filter({hasText:'Synthetic 8'}).locator('code').textContent()

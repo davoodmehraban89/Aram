@@ -198,7 +198,7 @@ export interface DraftGraph {
   mappings: { id: string; target_note: string }[]
 }
 export interface DraftState {
-  exists: boolean; revision: number; head: number; digest: string; graph: DraftGraph
+  exists: boolean; can_capture?: boolean; revision: number; head: number; digest: string; graph: DraftGraph
   history: { revision: number; digest: string }[]; can_write: boolean
 }
 export interface DraftChange {

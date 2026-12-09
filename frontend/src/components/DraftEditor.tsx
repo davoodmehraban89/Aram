@@ -53,7 +53,7 @@ export default function DraftEditor({ yearId }: {yearId: number}) {
     <h3>ویرایشگر نسخه‌دار پیش‌نویس</h3>
     <p>این ویرایش‌ها فقط پیش‌نویس هستند؛ خروجی مالی فعال تغییر نمی‌کند. شماره‌ها حفظ می‌شوند مگر شماره‌گذاری مجدد را صریح انتخاب کنید.</p>
     {error && <p role="alert">{error}</p>}
-    {!state ? <p>در حال خواندن پیش‌نویس…</p> : !state.exists ? <button disabled={busy || getIdentity()?.role === 'reviewer'} onClick={() => void act(async () => { await api.draftCapture(yearId); if (alive.current) await load() })}>ثبت صریح پیش‌نویس از دوره</button> : <>
+    {!state ? <p>در حال خواندن پیش‌نویس…</p> : !state.exists ? <><p>{state.can_capture === false ? 'ثبت اولیه برای این دوره یا نقش مجاز نیست.' : 'برای شروع، ثبت اولیه را صریح انجام دهید.'}</p><button disabled={busy || state.can_capture === false || getIdentity()?.role === 'reviewer'} onClick={() => void act(async () => { await api.draftCapture(yearId); if (alive.current) await load() })}>ثبت صریح پیش‌نویس از دوره</button></> : <>
       <p>نسخهٔ پیش‌نویس: <strong data-testid="draft-revision">{state.revision}</strong> · سرنسخه: {state.head}</p>
       <label>تاریخچهٔ پیش‌نویس <select aria-label="تاریخچهٔ پیش‌نویس" value={state.revision} disabled={busy || !!pending} onChange={e => void act(() => load(Number(e.target.value)))}>
         {state.history.map(h => <option key={h.revision} value={h.revision}>نسخه {h.revision}</option>)}

@@ -103,3 +103,11 @@ still rejects. Three dedicated UI regression tests and dualDB approved-period
 API case added. Firstcef6826 full T1 stopped, NOT PASS; secret-gate synthetic
 fixture individually allowlisted on exact password line, baseline unchanged.
 All corrected-head full T1/CI/external review must restart. PR198 is DRAFT.
+
+Second valid review4856393173: capture must guard Draft status inside its own
+transaction, not only API role checks. Guard added after source locks before
+any sidecar write. API can_capture false and disabled UI for protected empty
+period. Direct service+HTTP approved/locked refusal/zero sidecar rows on actual
+SQLite/PostgreSQL10APIcasesPASS11.82s; UI10focusedPASS.6ca9882fullT1 stopped for
+fix, NOT PASS; repeat all current-head gates. This hardens the newly exposed
+capture boundary rather than reimplementing accepted identity migration.
