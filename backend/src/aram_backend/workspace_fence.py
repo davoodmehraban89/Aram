@@ -72,8 +72,8 @@ def _sealed(table: str, alias: str) -> str:
 def _predicate(table: str, op: str) -> str:
     aliases = ("OLD", "NEW") if op == "update" else ("OLD",) if op == "delete" else ("NEW",)
     parts = [_sealed(table, a) for a in aliases]
-    if op == "insert":
-        # SQLite REPLACE does not reliably fire delete triggers. Inspect the
+    if op in {"insert", "update"}:
+        # SQLite INSERT/UPDATE OR REPLACE does not reliably fire delete triggers. Inspect the
         # incumbent PK too, even when NEW changes ownership to an unsealed year.
         pk = "sha256" if table == "source_files" else "id"
         conflicts = f"incumbent.{pk} = NEW.{pk}"

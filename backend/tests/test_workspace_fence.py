@@ -484,3 +484,43 @@ def test_sqlite_natural_key_replace_cannot_remove_sealed_owner(identity_engine):
         )
         conn.commit()
         conn.exec_driver_sql("PRAGMA foreign_keys=ON")
+
+
+def test_sqlite_update_replace_cannot_remove_sealed_conflicting_incumbent(identity_engine):
+    from aram_backend.models import Company
+
+    engine = identity_engine
+    if engine.dialect.name != "sqlite":
+        pytest.skip("SQLite UPDATE OR REPLACE conflict deletion contract")
+    year, _, _, company, receipt = _setup(engine)
+    with Session(engine) as session:
+        other_company = Company(code="SYNTHETIC-OTHER", name="Synthetic other")
+        session.add(other_company)
+        session.flush()
+        other_year = FiscalYear(company_id=other_company.id, year=1405)
+        session.add(other_year)
+        session.flush()
+        other_company_id, other_year_id = other_company.id, other_year.id
+        session.commit()
+    _seal(engine, year, receipt)
+    with engine.connect() as conn:
+        conn.exec_driver_sql("PRAGMA foreign_keys=OFF")
+        conn.exec_driver_sql("PRAGMA recursive_triggers=OFF")
+        conn.commit()
+        for sql, args in (
+            (
+                "UPDATE OR REPLACE companies SET code=(SELECT code FROM companies WHERE id=:sealed) WHERE id=:other",
+                {"sealed": company, "other": other_company_id},
+            ),
+            (
+                "UPDATE OR REPLACE fiscal_years SET company_id=:company, year=1404 WHERE id=:other",
+                {"company": company, "other": other_year_id},
+            ),
+        ):
+            with pytest.raises(DBAPIError, match="legacy writes sealed"):
+                conn.execute(text(sql), args)
+            conn.rollback()
+        assert conn.scalar(text("SELECT COUNT(*) FROM companies")) == 2
+        assert conn.scalar(text("SELECT COUNT(*) FROM fiscal_years")) == 2
+        conn.commit()
+        conn.exec_driver_sql("PRAGMA foreign_keys=ON")
