@@ -104,6 +104,6 @@ jobs:
         if: matrix.dialect == 'postgresql'
         env:
           ARAM_IDENTITY_POSTGRES_URL: postgresql+psycopg://aram:aram@localhost:5432/aram_test
-        run: pytest tests/test_workspace_identity.py tests/test_workspace_preview.py tests/test_workspace_editing.py tests/test_workspace_fence.py -q
+        run: pytest tests/test_workspace_identity.py tests/test_workspace_preview.py tests/test_workspace_editing.py tests/test_workspace_fence.py tests/test_workspace_parent_history.py tests/test_workspace_api.py -q
       - name: Compile
         run: python -m compileall -q src tests migrations

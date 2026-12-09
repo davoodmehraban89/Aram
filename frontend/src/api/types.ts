@@ -187,3 +187,34 @@ export interface ReferenceCatalogData {
   navigation: { key: string; parent: string | null; title: string; source_page: number }[]
   nodes: { key: string; parent: string | null; title: string; group: string; assigned_number: null; source_page: number; source_label: string; kind: string; source_kind: string; aggregation: string; account_target: false; navigation_keys: string[] }[]
 }
+
+export interface DraftNote {
+  id: string; parent: string | null; position: number; number: string; title: string
+  statement: string; section: string; rows: string[]; configuration: string
+}
+export interface DraftGraph {
+  year_id: number; revision: number; notes: DraftNote[]
+  dependencies: { source_row: string; target_note: string; target_row: string }[]
+  mappings: { id: string; target_note: string }[]
+}
+export interface DraftState {
+  exists: boolean; can_capture?: boolean; revision: number; head: number; digest: string; graph: DraftGraph
+  history: { revision: number; digest: string }[]; can_write: boolean
+}
+export interface DraftChange {
+  operation: 'insert' | 'move' | 'delete' | 'update'; note: string; parent: string | null
+  position: number; number: string | null; title: string | null
+  statement: 'BS' | 'IS' | 'CF' | 'EQ'; section: string; renumber: boolean
+}
+export interface DraftCommand { revision: number; digest: string; change: DraftChange }
+export interface DraftApply extends DraftCommand { request_key: string }
+export interface DraftPreview {
+  proposed: DraftGraph
+  addresses: { note: string; before: string[] | null; after: string[] | null }[]
+  affected_formula_rows: string[]; affected_mappings: string[]
+  blockers: { kind: 'child' | 'formula' | 'mapping'; identity: string; target: string }[]
+}
+export interface DraftEvaluation {
+  note_id: number | string; note_number: string; title: string
+  rows: { row_identity: string; label: string; formula: string; value: string }[]
+}

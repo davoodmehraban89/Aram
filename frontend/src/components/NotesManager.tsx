@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError } from '../api/client'
 import type { NoteRole } from '../api/types'
+import DraftEditor from './DraftEditor'
 import { faNumber } from '../lib/format'
 
 interface Props {
@@ -31,6 +32,7 @@ interface MappingRow {
 }
 
 export default function NotesManager({ yearId, refreshKey }: Props) {
+  const [draftOpen, setDraftOpen] = useState(false)
   const [notes, setNotes] = useState<NoteRow[]>([])
   const [mappings, setMappings] = useState<MappingRow[]>([])
   const [edits, setEdits] = useState<Record<number, string>>({})
@@ -69,6 +71,8 @@ export default function NotesManager({ yearId, refreshKey }: Props) {
   return (
     <section className="card">
       <h2>مدیریت یادداشت‌ها و نگاشت‌ها</h2>
+      <button onClick={() => setDraftOpen(v => !v)}>ویرایشگر پیش‌نویس یادداشت و زیریادداشت</button>
+      {draftOpen && <DraftEditor key={yearId} yearId={yearId} />}
       {message && <p className="ok">{message}</p>}
       {error && <p className="error">{error}</p>}
 

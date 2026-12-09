@@ -1,4 +1,5 @@
 import type {
+  DraftState, DraftCommand, DraftApply, DraftPreview, DraftEvaluation,
   LedgerPreview,
   MappingPreview,
   ReferenceCatalogData,
@@ -88,6 +89,11 @@ function multipart(file: File): RequestInit {
 }
 
 export const api = {
+  draftRead: (year: number, revision?: number) => request<DraftState>(`/years/${year}/draft${revision ? `?revision=${revision}` : ''}`),
+  draftCapture: (year: number) => request<{revision: number; digest: string}>(`/years/${year}/draft/capture`, json({})),
+  draftPreview: (year: number, body: DraftCommand) => request<DraftPreview>(`/years/${year}/draft/preview`, json(body)),
+  draftApply: (year: number, body: DraftApply) => request<{revision: number; digest: string}>(`/years/${year}/draft/apply`, json(body)),
+  draftEvaluate: (year: number, revision: number, note: string) => request<DraftEvaluation>(`/years/${year}/draft/evaluate/${encodeURIComponent(note)}?revision=${revision}`),
   referenceCatalog: () => request<ReferenceCatalogData>('/reference-catalog'),
   downloadReferenceCatalog: () => download('/reference-catalog/export', 'aram-reference-topics.xlsx'),
   downloadLedger: (yearId: number, sample: boolean) => download(`/years/${yearId}/ledger-template?sample=${sample}`, sample ? 'aram-ledger-synthetic.xlsx' : 'aram-ledger-template.xlsx'),

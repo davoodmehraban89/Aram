@@ -1,0 +1,77 @@
+import { expect, test } from '@playwright/test'
+import { loginAsAdmin } from './helpers'
+
+test('normal app explicit draft, insert7/8, move/delete, reopen/history and stable exact formula', async ({ page }) => {
+  test.skip(process.env.ARAM_E2E_BACKEND !== '1', 'requires real backend')
+  await loginAsAdmin(page)
+  await page.getByLabel('کد شرکت').fill(`DRAFT-${Date.now()}`)
+  await page.getByLabel('نام شرکت').fill('Synthetic draft journey')
+  const created = page.waitForResponse(r => r.url().endsWith('/api/v1/companies') && r.request().method() === 'POST')
+  await page.getByRole('button', {name:'ایجاد',exact:true}).click()
+  const { year_id: year } = await (await created).json()
+  const token = await page.evaluate(() => sessionStorage.getItem('aram.token'))
+  const headers = {Authorization:`Bearer ${token}`}
+  // Synthetic pre-existing graph only; every editor operation below uses UI.
+  for (let n=1;n<=10;n++) {
+    const result = await page.request.post(`/api/v1/years/${year}/notes`, {headers,data:{note_number:String(n),title:`Synthetic ${n}`,statement:'BS',section:'Assets'}})
+    expect(result.ok()).toBeTruthy()
+    const { note_id: note } = await result.json()
+    if (n===8 || n===10) {
+      const row = await page.request.post(`/api/v1/years/${year}/notes/${note}/rows`,{headers,data:{row_order:0,label:`Synthetic row ${n}`,formula_logic:n===8?'9007199254740993':'note("8",0)+5'}})
+      expect(row.ok()).toBeTruthy()
+    }
+  }
+  await page.getByRole('button',{name:'ویرایشگر پیش‌نویس یادداشت و زیریادداشت'}).click()
+  const editor = page.getByRole('region',{name:'ویرایشگر پیش‌نویس',exact:true})
+  await expect(editor.getByText('ثبت صریح پیش‌نویس از دوره')).toBeVisible()
+  expect(await (await page.request.get(`/api/v1/years/${year}/draft`,{headers})).json()).toEqual({exists:false,can_capture:true})
+  await editor.getByText('ثبت صریح پیش‌نویس از دوره').click()
+  await expect(editor.getByTestId('draft-revision')).toHaveText('1')
+  const eight = await editor.getByTestId('draft-note').filter({hasText:'Synthetic 8'}).locator('code').textContent()
+  const seven = await editor.getByTestId('draft-note').filter({hasText:'Synthetic 7'}).locator('code').textContent()
+  await editor.getByText('مقصدهای هویتی فرمول').click()
+  const destination = await editor.getByTestId('draft-dependency').locator('code').allTextContents()
+  async function evaluate() {
+    await editor.getByRole('button',{name:'محاسبهٔ پیش‌نویس Synthetic 10',exact:true}).click()
+    await expect(editor.getByRole('status')).toHaveText('9007199254740998')
+    expect(await editor.getByTestId('draft-dependency').locator('code').allTextContents()).toEqual(destination)
+  }
+  async function previewAndApply(revision: number) {
+    await editor.getByText('پیش‌نمایش تغییرات',{exact:true}).click()
+    await expect(editor.getByText('پیش‌نمایش شماره‌گذاری و وابستگی‌ها')).toBeVisible()
+    await editor.getByText('تأیید و ثبت اتمی پیش‌نویس').click()
+    await expect(editor.getByTestId('draft-revision')).toHaveText(String(revision))
+  }
+  await evaluate()
+  await editor.getByLabel('عنوان پیش‌نویس').fill('Synthetic inserted')
+  await editor.getByLabel('جایگاه پیش‌نویس').fill('7')
+  await editor.getByRole('checkbox').check()
+  await previewAndApply(2)
+  await expect(editor.getByTestId('draft-note').filter({hasText:'Synthetic 8'})).toContainText('9 — Synthetic 8')
+  await evaluate()
+  await editor.getByLabel('عملیات پیش‌نویس').selectOption('move')
+  await editor.getByLabel('یادداشت پیش‌نویس').selectOption(eight!)
+  await editor.getByLabel('والد پیش‌نویس').selectOption(seven!)
+  await editor.getByLabel('جایگاه پیش‌نویس').fill('0')
+  await editor.getByRole('checkbox').uncheck()
+  await previewAndApply(3)
+  await evaluate()
+  await editor.getByLabel('عملیات پیش‌نویس').selectOption('delete')
+  await editor.getByText('پیش‌نمایش تغییرات',{exact:true}).click()
+  await expect(editor.getByRole('alert')).toContainText('فرمول وابسته')
+  await expect(editor.getByText('تأیید و ثبت اتمی پیش‌نویس')).toHaveCount(0)
+  const inserted = await editor.getByTestId('draft-note').filter({hasText:'Synthetic inserted'}).locator('code').textContent()
+  await editor.getByLabel('یادداشت پیش‌نویس').selectOption(inserted!)
+  await previewAndApply(4)
+  await evaluate()
+  await page.reload()
+  await page.getByLabel('باز کردن دورهٔ ذخیره‌شده').selectOption(String(year))
+  await page.getByRole('button',{name:'ویرایشگر پیش‌نویس یادداشت و زیریادداشت'}).click()
+  await expect(editor.getByTestId('draft-revision')).toHaveText('4')
+  await editor.getByText('مقصدهای هویتی فرمول').click()
+  await evaluate()
+  await editor.getByLabel('تاریخچهٔ پیش‌نویس').selectOption('2')
+  await expect(editor.getByTestId('draft-revision')).toHaveText('2')
+  await expect(editor.getByText(/ثبت برای این نسخه یا نقش مجاز نیست/)).toBeVisible()
+  await evaluate()
+})
