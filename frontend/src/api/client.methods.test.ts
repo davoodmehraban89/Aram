@@ -195,3 +195,13 @@ it('draft endpoints use authenticated relative URLs and retain exact receipt com
   expect(JSON.parse(f.mock.calls[4][1].body)).toEqual({...command,request_key:'same-key'})
   expect(f.mock.calls.every(c=>c[1].headers.Authorization==='Bearer draft-session')).toBe(true)
 })
+
+it.each(['xlsx', 'xlsx-print', 'json', 'docx', 'pdf'] as const)('statement %s download uses a real file extension', async (format) => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, status: 200, blob: async () => new Blob(['synthetic']) }))
+  vi.stubGlobal('URL', { createObjectURL: vi.fn(() => 'blob:synthetic'), revokeObjectURL: vi.fn() })
+  let filename = ''
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) { filename = this.download })
+  await api.downloadStatements(3, format)
+  expect(filename).toBe(`statements-3.${format === 'xlsx-print' ? 'xlsx' : format}`)
+  expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:synthetic')
+})
