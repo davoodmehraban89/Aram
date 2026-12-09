@@ -99,3 +99,261 @@ def test_mapping_configuration_and_exact_diagnostic(identity_engine):
     assert diagnostic["row_id"] == f"legacy-row:{row_id}"
     assert diagnostic["column"] == "formula_logic"
     assert diagnostic["expression"] == 'note("999",0)'
+
+
+def _formula_year(engine):
+    with Session(engine) as session:
+        year = _seed(session)
+        seven = _note(session, year, "7", "Synthetic seven", "BS", "Assets")
+        _row(session, seven, 0, "Seven", "7")
+        eight = _note(session, year, "8", "Synthetic original eight", "BS", "Assets")
+        target = _row(session, eight, 0, "Amount", "9007199254740993")
+        derived = _note(session, year, "10", "Synthetic derived", "BS", "Assets")
+        row = _row(session, derived, 0, "Derived", 'note("8",0)+5')
+        result = year.id, eight.id, target.id, derived.id, row.id
+        session.commit()
+        return result
+
+
+def test_real_engine_insert_between_seven_eight_retains_uuid_value_and_arithmetic(identity_engine):
+    from aram_backend.models import FiscalYear, NoteDefinition, NoteRow
+    from aram_backend.services.note_engine import evaluate_note
+
+    engine = identity_engine
+    year, eight_id, target_id, derived_id, row_id = _formula_year(engine)
+    with Session(engine) as session:
+        original = evaluate_note(session, derived_id)
+    first = capture(engine, year)
+    with Session(engine) as session:
+        assert (
+            evaluate_note(session, derived_id, workspace_revision=1)["rows"][0]["value"]
+            == original["rows"][0]["value"]
+        )
+        session.get(NoteDefinition, eight_id).note_number = "9"
+        inserted = _note(
+            session, session.get(FiscalYear, year), "8", "Synthetic inserted", "BS", "Assets"
+        )
+        _row(session, inserted, 0, "Different amount", "900")
+        session.commit()
+    second = capture(engine, year)
+    row_uuid = first["document"]["identities"][f"legacy-row:{row_id}"]
+    first_target = first["document"]["bindings"][row_uuid]["calls"][0]
+    assert second["document"]["bindings"][row_uuid]["calls"][0] == first_target
+    assert first_target["row"] == first["document"]["identities"][f"legacy-row:{target_id}"]
+    with Session(engine) as session:
+        assert session.get(NoteDefinition, eight_id).note_number == "9"
+        assert evaluate_note(session, derived_id)["rows"][0]["value"] == "905"
+        assert (
+            evaluate_note(session, derived_id, workspace_revision=2)["rows"][0]["value"]
+            == "9007199254740998"
+        )
+        assert (
+            evaluate_note(session, derived_id, workspace_revision=1)["rows"][0]["value"]
+            == "9007199254740998"
+        )
+        session.get(NoteRow, row_id).formula_logic = 'note("8",0)+6'
+        session.commit()
+    third = capture(engine, year)
+    assert third["document"]["bindings"][row_uuid]["calls"][0] == first_target
+    with Session(engine) as session:
+        assert (
+            evaluate_note(session, derived_id, workspace_revision=3)["rows"][0]["value"]
+            == "9007199254740999"
+        )
+
+
+def test_late_failure_rolls_back_all_sidecar_rows_then_retry(identity_engine):
+    from sqlalchemy import event
+
+    engine = identity_engine
+    year, *_ = _formula_year(engine)
+
+    def fail_late(connection, cursor, statement, parameters, context, many):
+        if statement.startswith("INSERT INTO workspace_revisions"):
+            raise RuntimeError("synthetic late failure")
+
+    event.listen(engine, "before_cursor_execute", fail_late)
+    try:
+        with pytest.raises(RuntimeError, match="synthetic late failure"):
+            capture(engine, year)
+    finally:
+        event.remove(engine, "before_cursor_execute", fail_late)
+    with engine.connect() as connection:
+        for table in ("workspace_heads", "workspace_identities", "workspace_revisions"):
+            assert connection.scalar(text(f"SELECT COUNT(*) FROM {table}")) == 0
+    assert capture(engine, year)["revision"] == 1
+
+
+def test_simultaneous_captures_serialize_same_receipt(identity_engine, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+
+    from aram_backend.services import workspace_identity as service
+
+    engine = identity_engine
+    year, *_ = _formula_year(engine)
+    inside, release, second_started = Event(), Event(), Event()
+    original = service.read_legacy_snapshot
+
+    def held(session, year_id):
+        if not inside.is_set():
+            inside.set()
+            assert release.wait(10)
+        return original(session, year_id)
+
+    def second_capture():
+        second_started.set()
+        return capture(engine, year)
+
+    monkeypatch.setattr(service, "read_legacy_snapshot", held)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first = pool.submit(capture, engine, year)
+        assert inside.wait(10)
+        second = pool.submit(second_capture)
+        assert second_started.wait(10)
+        try:
+            assert not second.done()
+        finally:
+            release.set()
+        assert first.result(15) == second.result(15)
+
+
+def test_capture_serializes_legacy_writer_without_shared_service(identity_engine, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+
+    from sqlalchemy import event
+
+    from aram_backend.services import workspace_identity as service
+
+    engine = identity_engine
+    year, eight, *_ = _formula_year(engine)
+    inside, release, attempted, finished = Event(), Event(), Event(), Event()
+    original = service.read_legacy_snapshot
+
+    def held(session, year_id):
+        inside.set()
+        assert release.wait(10)
+        return original(session, year_id)
+
+    def observe(connection, cursor, statement, parameters, context, many):
+        if statement.startswith("UPDATE note_definitions"):
+            attempted.set()
+
+    def write_legacy():
+        with engine.begin() as connection:
+            connection.execute(
+                text("UPDATE note_definitions SET title = :title WHERE id = :id"),
+                {"title": "Synthetic concurrent rename", "id": eight},
+            )
+        finished.set()
+
+    monkeypatch.setattr(service, "read_legacy_snapshot", held)
+    event.listen(engine, "before_cursor_execute", observe)
+    try:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            capturing = pool.submit(capture, engine, year)
+            assert inside.wait(10)
+            writer = pool.submit(write_legacy)
+            try:
+                assert attempted.wait(10)
+                assert not finished.wait(0.2)
+            finally:
+                release.set()
+            before = capturing.result(15)
+            writer.result(15)
+    finally:
+        event.remove(engine, "before_cursor_execute", observe)
+    assert (
+        next(n for n in before["document"]["source"]["notes"] if n["legacy_id"] == eight)["title"]
+        == "Synthetic original eight"
+    )
+    after = capture(engine, year)
+    assert after["revision"] == 2
+    assert (
+        next(n for n in after["document"]["source"]["notes"] if n["legacy_id"] == eight)["title"]
+        == "Synthetic concurrent rename"
+    )
+
+
+def test_empty_downgrade_upgrade_and_populated_refusal(identity_engine):
+    from alembic import command
+
+    from aram_backend.services.schema import alembic_config
+
+    engine = identity_engine
+    url = engine.url.render_as_string(hide_password=False).replace("%3D", "=")
+    config = alembic_config(url)
+    command.downgrade(config, "20261203_16")
+    command.upgrade(config, "head")
+    year, *_ = _formula_year(engine)
+    receipt = capture(engine, year)
+    with pytest.raises(RuntimeError, match="workspace history exists"):
+        command.downgrade(config, "20261203_16")
+    with Session(engine) as session:
+        assert reconstruct(session, year, 1) == receipt
+
+
+def test_capture_preserves_every_legacy_table_and_source_digest(identity_engine):
+    from hashlib import sha256
+
+    from sqlalchemy import inspect
+
+    engine = identity_engine
+    year, *_ = _formula_year(engine)
+
+    def digest():
+        with engine.connect() as connection:
+            tables = sorted(
+                name
+                for name in inspect(connection).get_table_names()
+                if not name.startswith("workspace_")
+            )
+            values = [
+                (
+                    table,
+                    sorted(
+                        repr(tuple(row))
+                        for row in connection.execute(text(f'SELECT * FROM "{table}"'))
+                    ),
+                )
+                for table in tables
+            ]
+            return sha256(repr(values).encode()).hexdigest()
+
+    before = digest()
+    capture(engine, year)
+    assert digest() == before
+    capture(engine, year)
+    assert digest() == before
+
+
+def test_reconstruction_refuses_foreign_year_identity_even_with_valid_document_digest(
+    identity_engine,
+):
+    import copy
+    from hashlib import sha256
+
+    from aram_backend.models import WorkspaceRevision
+    from aram_backend.services.workspace_identity import canonical
+
+    engine = identity_engine
+    year, *_ = _formula_year(engine)
+    first = capture(engine, year)
+    forged = copy.deepcopy(first["document"])
+    first_key = next(iter(forged["identities"]))
+    forged["identities"][first_key] = str(uuid4())
+    encoded = canonical(forged)
+    with Session(engine) as session:
+        session.add(
+            WorkspaceRevision(
+                year_id=year,
+                revision=2,
+                source_fingerprint="0" * 64,
+                document=encoded,
+                digest=sha256(encoded.encode()).hexdigest(),
+            )
+        )
+        session.commit()
+        with pytest.raises(ValueError, match="outside this year"):
+            reconstruct(session, year, 2)

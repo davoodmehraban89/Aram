@@ -7,12 +7,14 @@ and a draft-only head. Preserve each legacy ID/version independently. PostgreSQL
 source-table locks and SQLite BEGIN IMMEDIATE protect capture only; they do not
 solve all-writer fencing after activation. Legacy financial runtime is unchanged.
 
-Current experiment retains legacy handles inside serialized bindings, associated
-with UUIDs by the document registry. This does NOT yet satisfy the final UUID-only
-runtime binding contract. Parent/type/position reconciliation, cross-year DB
-constraints on graph edges, authoritative migration diagnostics, source/history
-parity and real races remain acceptance gates. No hierarchy is inferred from
-printable numbers. Existing configuration JSON is retained verbatim semantically.
+Persisted binding keys and destinations are UUID-only; legacy handles remain solely
+in the source/registry bridge. Production `evaluate_note(workspace_revision=...)`
+uses frozen revision inputs and UUID destinations, with the same ordinary formula
+resolver/output logic; default runtime remains legacy until stage2 all-writer
+fencing/activation is implemented. Reconstruction validates registry year/kind and
+row-to-note target ownership. Unknown configuration survives semantically.
+No hierarchy is inferred from printable numbers. Parent/type/position reconciliation
+and the stage2 editor are not silently activated by this storage decision.
 
 Populated sidecar downgrade refuses destructive history loss; transaction rollback
 and empty-schema downgrade require separate real-dialect acceptance tests.

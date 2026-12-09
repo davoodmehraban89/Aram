@@ -24,3 +24,27 @@ production-evaluator persisted parity, late rollback or race evidence; CI not
 wired; independent exact-head T1 not run. Do NOT publish this as accepted migration.
 Next: close these gaps, test tampered codec/ownership, migration data/down/up,
 all-source digest preservation, then fresh T1+actual-head CI before PR merge.
+
+
+## Superseding checkpoint — #193 runtime integration
+
+Old implementation checkpoint above is historical. Bindings now persist UUID keys
+and UUID note/row destinations, and the actual note engine accepts explicit frozen
+workspace_revision context. Insert synthetic8 between7/8, old8→9: destination UUID
+and9007199254740998 stay unchanged; editing +5→+6 changes only amount to9007199254740999.
+Default financial evaluation intentionally remains legacy until stage2 fencing.
+Reconstruct validates year/kind/row ownership; capture never rewrites legacy tables.
+
+Mypy diagnosis commands: fresh venv + `pip install -e '<checkout>/backend[test]'`;
+`python -c 'import aram_backend; print(aram_backend.__file__)'`; from backend run
+`mypy src/aram_backend/domain` and `mypy src/aram_backend/services`.
+Old venv imports `/tmp/aram-delivered-upgrade-t1/backend/src/aram_backend/__init__.py`
+and reproduces12errors. Fresh base2aa8c50 imports
+`/tmp/aram-03c-base/backend/src/aram_backend/__init__.py`:23domain/41services PASS.
+Fresh candidate imports `/home/user/Aram/backend/src/aram_backend/__init__.py`:
+23domain/42services PASS. No claimed baseline defect; prior report corrected.
+
+Added real-dialect late rollback/retry, two capture overlap, legacy-writer overlap,
+empty schema downgrade/up and populated-history downgrade refusal. Exact-head full
+T1+CI still required; no merge or accepted completion claim yet. Allowed paths now
+include note_engine.py (explicit persisted-revision evaluation only), status/log.
