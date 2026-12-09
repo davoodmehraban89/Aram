@@ -76,8 +76,13 @@ def _predicate(table: str, op: str) -> str:
         # SQLite REPLACE does not reliably fire delete triggers. Inspect the
         # incumbent PK too, even when NEW changes ownership to an unsealed year.
         pk = "sha256" if table == "source_files" else "id"
+        conflicts = f"incumbent.{pk} = NEW.{pk}"
+        if table == "companies":
+            conflicts += " OR incumbent.code = NEW.code"
+        elif table == "fiscal_years":
+            conflicts += " OR (incumbent.company_id = NEW.company_id AND incumbent.year = NEW.year)"
         parts.append(
-            f"EXISTS (SELECT 1 FROM {table} incumbent WHERE incumbent.{pk} = NEW.{pk} "
+            f"EXISTS (SELECT 1 FROM {table} incumbent WHERE ({conflicts}) "
             f"AND {_sealed(table, 'incumbent')})"
         )
     return " OR ".join(parts)

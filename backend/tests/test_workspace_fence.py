@@ -453,3 +453,34 @@ def test_actual_authenticated_legacy_api_refuses_sealed_year(api_client):
         assert "ویرایش" in response.json()["detail"]
     remaining = api_client.get(f"/api/v1/years/{year}/notes").json()
     assert remaining["notes"][0]["title"] == "Synthetic before"
+
+
+def test_sqlite_natural_key_replace_cannot_remove_sealed_owner(identity_engine):
+    engine = identity_engine
+    if engine.dialect.name != "sqlite":
+        pytest.skip("SQLite REPLACE unique-conflict deletion contract")
+    year, _, _, company, receipt = _setup(engine)
+    _seal(engine, year, receipt)
+    # Raw clients can have FK/recursive triggers OFF. Protection must inspect
+    # natural unique keys, not merely rely on a child FK or delete triggers.
+    with engine.connect() as conn:
+        conn.exec_driver_sql("PRAGMA foreign_keys=OFF")
+        conn.exec_driver_sql("PRAGMA recursive_triggers=OFF")
+        conn.commit()
+        for table, owner, values in (
+            ("companies", company, "id + 1000, code, name, created_at, updated_at"),
+            ("fiscal_years", year, "id + 1000, company_id, year, status, created_at, updated_at"),
+        ):
+            with pytest.raises(DBAPIError, match="legacy writes sealed"):
+                conn.execute(
+                    text(
+                        f"INSERT OR REPLACE INTO {table} SELECT {values} FROM {table} WHERE id=:id"
+                    ),
+                    {"id": owner},
+                )
+            conn.rollback()
+        assert (
+            conn.scalar(text("SELECT COUNT(*) FROM fiscal_years WHERE id=:id"), {"id": year}) == 1
+        )
+        conn.commit()
+        conn.exec_driver_sql("PRAGMA foreign_keys=ON")
