@@ -161,7 +161,7 @@ export const api = {
     download(`/years/${yearId}/mappings/export`, `mappings-${yearId}.xlsx`),
 
   downloadStatements: (yearId: number, format: 'xlsx' | 'xlsx-print' | 'json' | 'docx' | 'pdf') =>
-    download(`/years/${yearId}/statements/export?format=${format}`, `statements-${yearId}.${format}`),
+    download(`/years/${yearId}/statements/export?format=${format}`, `statements-${yearId}.${format === 'xlsx-print' ? 'xlsx' : format}`),
 
   listNotes: (yearId: number) =>
     request<{ notes: (NoteSummary & { role: NoteRole | null })[] }>(`/years/${yearId}/notes`),

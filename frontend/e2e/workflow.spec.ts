@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 import { loginAsAdmin } from './helpers'
@@ -18,7 +19,7 @@ test.describe('full workbench workflow', () => {
     await loginAsAdmin(page)
 
     // 1. Company + fiscal year (capture the year id from the real response)
-    await page.getByLabel('کد شرکت').fill('E2E')
+    await page.getByLabel('کد شرکت').fill(`E2E-${Date.now()}`)
     await page.getByLabel('نام شرکت').fill('شرکت آزمون')
     await page.getByLabel('سال مالی').fill('1404')
     const [created] = await Promise.all([
@@ -29,6 +30,7 @@ test.describe('full workbench workflow', () => {
     ])
     const { year_id: yearId } = (await created.json()) as { year_id: number }
     await expect(page.getByText('بارگذاری دفتر کل')).toBeVisible()
+    await expect(page.getByLabel('باز کردن دورهٔ ذخیره‌شده').locator(`option[value="${yearId}"]`)).toHaveText('شرکت آزمون — 1404')
 
     // 2. Download and preview the app-provided synthetic sample before strict import.
     const [sample] = await Promise.all([
@@ -78,6 +80,21 @@ test.describe('full workbench workflow', () => {
     // 4. Drill-down to a source row
     await page.getByRole('button', { name: 'مشاهدهٔ منبع' }).first().click()
     await expect(page.getByText('ریشه‌یابی:')).toBeVisible()
+
+    // Actual print Excel bytes must download as XLSX and reopen as a workbook.
+    // This is format/parse evidence, not a claim of Microsoft Excel visual acceptance.
+    const [printed] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'خروجی چاپی اکسل', exact: true }).click(),
+    ])
+    expect(printed.suggestedFilename()).toBe(`statements-${yearId}.xlsx`)
+    const printedPath = await printed.path()
+    expect(printedPath).not.toBeNull()
+    const inspection = execFileSync(process.env.ARAM_E2E_PYTHON ?? 'python', ['-c',
+      'import sys; from io import BytesIO; from pathlib import Path; from openpyxl import load_workbook; w=load_workbook(BytesIO(Path(sys.argv[1]).read_bytes()),read_only=True,data_only=False); assert w.sheetnames; assert any(s.max_row > 1 for s in w); w.close(); print("XLSX_REOPEN_PASS")',
+      printedPath!,
+    ], { encoding: 'utf8' })
+    expect(inspection.trim()).toBe('XLSX_REOPEN_PASS')
 
     // 5. Controls + approval gate
     await page.getByRole('button', { name: 'اجرای کنترل‌ها' }).click()

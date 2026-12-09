@@ -10,7 +10,10 @@ export default function CompanySetup({ onCreated }: Props) {
   const [periods, setPeriods] = useState<(CompanyResult & { company_name: string })[]>([])
   useEffect(() => {
     let active = true
-    void api.listPeriods().then((result) => { if (active) setPeriods(result.periods) }).catch(() => {})
+    void api.listPeriods().then((result) => { if (active) setPeriods((current) => [
+      ...result.periods,
+      ...current.filter((period) => !result.periods.some((saved) => saved.year_id === period.year_id)),
+    ]) }).catch(() => {})
     return () => { active = false }
   }, [])
   const [code, setCode] = useState('')
@@ -25,6 +28,10 @@ export default function CompanySetup({ onCreated }: Props) {
     setError(null)
     try {
       const result = await api.createCompany(code.trim(), name.trim(), Number(year))
+      setPeriods((current) => [
+        ...current.filter((period) => period.year_id !== result.year_id),
+        { ...result, company_name: name.trim() },
+      ])
       onCreated(result)
     } catch (err) {
       setError(err instanceof ApiError ? err.message : String(err))

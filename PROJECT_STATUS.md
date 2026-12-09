@@ -452,3 +452,15 @@ safely preserved via PG width128/migration21; actualSQLite/PG HTTP+populated
 migration4PASS5.63s locally; full exactheadT1/CI/review PENDING. Supersedes MIME
 reproduction-only note. Workbook codec and two UI fixes independently prepared,
 not yet merged/exposed. Financial activation and full five-phase delivery OPEN.
+
+### PH1-04 accepted; PH3-01 focused UI candidate
+
+#200 merged4637eedd8483cd291f5a909bb4b78af31a11eb7d after same-head all7CI,
+independent1064backendPASS/171actualDBfocusedPASS/174frontendPASS/8realAPIbrowserPASS,
+verdict7557840755. Full XLSX MIME issue closed, not whole phase1.
+[PH3-01](docs/work-orders/PH3-01_PERIOD_LIST_PRINT_XLSX.md): immediate new saved
+period and correct print .xlsx suffix; baseline2FAIL, local32focusedPASS,
+realAPI print workbook reopen PASS; final exactheadT1/CI/review PENDING.
+Workbook codec33localPASS prepared separately; no atomic importer exposed yet.
+Real-year matrix recheck unchanged, fixture vs derived separated; final Windows,
+restore, four-statement operational/financial evidence gates remain OPEN.
