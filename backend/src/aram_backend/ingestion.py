@@ -46,6 +46,9 @@ def register_source_document(
     if not content:
         raise SourceRegistrationError("source file must not be empty")
 
+    from aram_backend.services.workspace_sealing import refuse_sealed_source
+
+    refuse_sealed_source(session, year_id)
     year = session.get(FiscalYear, year_id)
     if year is None:
         raise SourceRegistrationError(f"fiscal year {year_id} does not exist")
