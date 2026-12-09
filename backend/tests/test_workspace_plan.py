@@ -134,3 +134,27 @@ def test_unknown_json_numbers_remain_exact_for_empty_and_nonempty_patches():
 def test_non_object_or_nonfinite_configuration_fails_closed(encoded):
     with pytest.raises(PlanError):
         preview(graph(), Change("update", "8", configuration_patch=encoded))
+
+
+def test_explicit_child_renumber_only_changes_selected_parent_siblings():
+    roots = (
+        Note("r7", None, 0, "7", "Seven", "BS", "Assets"),
+        Note("r8", None, 1, "8", "Eight", "BS", "Assets"),
+    )
+    children = (
+        Note("a", "r7", 0, "5", "A", "BS", "Assets"),
+        Note("b", "r7", 1, "6", "B", "BS", "Assets"),
+        Note("c", "r8", 0, "9", "C", "BS", "Assets"),
+    )
+    original = Graph(1, 1, roots + children)
+    result = preview(original, Change("update", "a", renumber=True)).proposed
+    numbers = {n.id: n.number for n in result.notes}
+    assert numbers == {"r7": "7", "r8": "8", "a": "1", "b": "2", "c": "9"}
+    root_result = preview(original, Change("update", "r7", renumber=True)).proposed
+    assert {n.id: n.number for n in root_result.notes} == {
+        "r7": "1",
+        "r8": "2",
+        "a": "5",
+        "b": "6",
+        "c": "9",
+    }

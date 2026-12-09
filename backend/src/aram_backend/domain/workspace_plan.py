@@ -222,13 +222,15 @@ def preview(graph: Graph, change: Change) -> Preview:
     else:
         raise PlanError("unknown operation")
     if change.renumber:
-        for parent in {n.parent for n in notes.values()}:
-            siblings = sorted(
-                (n for n in notes.values() if n.parent == parent), key=lambda n: (n.position, n.id)
-            )
-            notes.update(
-                {n.id: replace(n, position=i, number=str(i + 1)) for i, n in enumerate(siblings)}
-            )
+        # Destination group for insert/move; current group for update/delete.
+        # Parent labels may change qualified child addresses, never child numbers.
+        siblings = sorted(
+            (n for n in notes.values() if n.parent == current.parent),
+            key=lambda n: (n.position, n.id),
+        )
+        notes.update(
+            {n.id: replace(n, position=i, number=str(i + 1)) for i, n in enumerate(siblings)}
+        )
     keys = [(n.parent, n.number) for n in notes.values() if n.number]
     if len(set(keys)) != len(keys):
         raise PlanError("ambiguous sibling number; explicit reconciliation required")

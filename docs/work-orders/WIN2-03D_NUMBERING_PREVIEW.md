@@ -13,3 +13,7 @@ not only destination; configuration patches parse JSON numbers with Decimal and
 encode numeric tokens without float conversion. Empty patch preserves original
 configuration text.14focused regressions PASS; full independent exact-head gates
 pending. This corrects only preview, not missing DB adapter/UI/apply/fencing.
+Second review4852675388: explicit renumber affects selected sibling group only
+(destination for insert/move, current for update/delete); no unrelated-root or
+other-parent renumber. Root renumber may change qualified child addresses but not
+child local numbers. First full T1 stopped for changes, not PASS.
