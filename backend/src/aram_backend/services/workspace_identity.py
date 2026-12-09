@@ -4,17 +4,30 @@ from __future__ import annotations
 
 import json
 from dataclasses import asdict, replace
-from datetime import datetime
+from datetime import date, datetime
+from decimal import Decimal
+from enum import Enum
 from hashlib import sha256
 from typing import Any
 from uuid import uuid4
 
-from sqlalchemy import Engine, select, text
+from sqlalchemy import JSON, Engine, Text, cast, select, text
+from sqlalchemy.engine import Connection
 from sqlalchemy.orm import Session
 
 from aram_backend.domain.formula_bindings import BoundFormula, Target, load_binding, store_binding
-from aram_backend.models import MappingRule, WorkspaceHead, WorkspaceIdentity, WorkspaceRevision
-from aram_backend.services.legacy_identity_probe import bind_legacy_snapshot, read_legacy_snapshot
+from aram_backend.models import (
+    FiscalYear,
+    MappingRule,
+    WorkspaceHead,
+    WorkspaceIdentity,
+    WorkspaceRevision,
+)
+from aram_backend.services.legacy_identity_probe import (
+    LegacySnapshot,
+    bind_legacy_snapshot,
+    read_legacy_snapshot,
+)
 
 
 def canonical(value: Any) -> str:
@@ -31,52 +44,18 @@ def capture(engine: Engine, year_id: int) -> dict[str, Any]:
     """
     with engine.connect() as connection:
         with connection.begin():
-            if engine.dialect.name == "sqlite":
-                connection.exec_driver_sql("BEGIN IMMEDIATE")
-            elif engine.dialect.name == "postgresql":
-                # All legacy writes conflict, including writers without row locks.
-                # Lock all source tables in one deterministic order before any read.
-                from aram_backend.database import Base
-
-                tables = sorted(
-                    t.name
-                    for t in Base.metadata.sorted_tables
-                    if not t.name.startswith("workspace_")
-                )
-                connection.execute(
-                    text(
-                        "LOCK TABLE "
-                        + ", ".join('"' + t + '"' for t in tables)
-                        + " IN SHARE ROW EXCLUSIVE MODE"
-                    )
-                )
-                connection.execute(text("LOCK TABLE workspace_heads IN SHARE ROW EXCLUSIVE MODE"))
-            else:
-                raise ValueError("unsupported workspace dialect")
+            lock_capture(connection)
             with Session(bind=connection, expire_on_commit=False) as session:
-                snapshot = read_legacy_snapshot(session, year_id)
-                source = asdict(snapshot)
-                mappings = session.scalars(
-                    select(MappingRule)
-                    .where(MappingRule.year_id == year_id)
-                    .order_by(MappingRule.id)
-                ).all()
-                source["mappings"] = [
-                    {
-                        column.name: (
-                            getattr(item, column.name).isoformat()
-                            if isinstance(getattr(item, column.name), datetime)
-                            else getattr(item, column.name)
-                        )
-                        for column in MappingRule.__table__.columns
-                    }
-                    for item in mappings
-                ]
-                fingerprint = sha256(canonical(source).encode()).hexdigest()
+                snapshot, source, fingerprint = read_source(session, year_id)
+                mappings = source["mappings"]
                 head = session.get(WorkspaceHead, year_id)
                 old = session.get(WorkspaceRevision, (year_id, head.revision)) if head else None
                 if old and old.source_fingerprint == fingerprint:
                     return reconstruct(session, year_id, old.revision)
+                if old and "editor_graph" in json.loads(old.document):
+                    raise ValueError(
+                        "live source changed after draft edits; explicit reconciliation required"
+                    )
                 registry = {
                     (item.kind, item.legacy_id): item.id
                     for item in session.scalars(
@@ -98,13 +77,14 @@ def capture(engine: Engine, year_id: int) -> dict[str, Any]:
                 handles = {
                     f"legacy-{kind}:{legacy_id}": uuid
                     for (kind, legacy_id), uuid in registry.items()
+                    if legacy_id is not None
                 }
                 for note in snapshot.notes:
                     handles[note.identity] = identity("note", note.legacy_id)
                     for row in note.rows:
                         handles[row.identity] = identity("row", int(row.identity.split(":")[1]))
                 for mapping in mappings:
-                    handles[f"legacy-mapping:{mapping.id}"] = identity("mapping", mapping.id)
+                    handles[f"legacy-mapping:{mapping['id']}"] = identity("mapping", mapping["id"])
                 diagnostics: list[dict[str, Any]] = []
                 previous = {}
                 if old:
@@ -193,6 +173,38 @@ def reconstruct(session: Session, year_id: int, revision: int) -> dict[str, Any]
         for call in bound.calls:
             if owners.get(call.target.row) != call.target.note:
                 raise ValueError("workspace binding target ownership mismatch")
+    if "editor_graph" in document:
+        from aram_backend.domain.workspace_plan import load_graph
+
+        graph = load_graph(document["editor_graph"])
+        if graph.year_id != year_id or graph.revision != revision:
+            raise ValueError("editor graph year/revision mismatch")
+        active_rows = {row for note in graph.notes for row in note.rows}
+        for note in graph.notes:
+            if registry.get(note.id, (None, None))[0] != "note":
+                raise ValueError("editor note identity is outside this year")
+            if any(owners.get(row) != note.id for row in note.rows):
+                raise ValueError("editor row ownership mismatch")
+        expected = sorted(
+            (row, call.target.note, call.target.row)
+            for row, data in document["bindings"].items()
+            if row in active_rows
+            for call in load_binding(data).calls
+        )
+        if (
+            sorted((d.source_row, d.target_note, d.target_row) for d in graph.dependencies)
+            != expected
+        ):
+            raise ValueError("editor dependencies differ from retained bindings")
+        expected_mappings = sorted(
+            (
+                identities[f"legacy-mapping:{m['id']}"],
+                identities[f"legacy-note:{m['target_note_id']}"],
+            )
+            for m in document["source"]["mappings"]
+        )
+        if sorted((m.id, m.target_note) for m in graph.mappings) != expected_mappings:
+            raise ValueError("editor mappings differ from retained source")
     return {"revision": revision, "digest": stored.digest, "document": document}
 
 
@@ -206,3 +218,100 @@ def remap_binding(data: dict[str, object], identities: dict[str, str]) -> BoundF
             for call in bound.calls
         ),
     )
+
+
+def lock_capture(connection: Connection) -> None:
+    if connection.dialect.name == "sqlite":
+        connection.exec_driver_sql("BEGIN IMMEDIATE")
+    elif connection.dialect.name == "postgresql":
+        # All legacy writes conflict, including writers without row locks.
+        # Lock all source tables in one deterministic order before any read.
+        from aram_backend.database import Base
+
+        tables = sorted(
+            t.name for t in Base.metadata.sorted_tables if not t.name.startswith("workspace_")
+        )
+        connection.execute(
+            text(
+                "LOCK TABLE "
+                + ", ".join('"' + t + '"' for t in tables)
+                + " IN SHARE ROW EXCLUSIVE MODE"
+            )
+        )
+        connection.execute(text("LOCK TABLE workspace_heads IN SHARE ROW EXCLUSIVE MODE"))
+    else:
+        raise ValueError("unsupported workspace dialect")
+
+
+def read_source(session: Session, year_id: int) -> tuple[LegacySnapshot, dict[str, Any], str]:
+    snapshot = read_legacy_snapshot(session, year_id)
+    source = asdict(snapshot)
+    mappings = session.scalars(
+        select(MappingRule).where(MappingRule.year_id == year_id).order_by(MappingRule.id)
+    ).all()
+    source["mappings"] = [
+        {
+            column.name: (
+                getattr(item, column.name).isoformat()
+                if isinstance(getattr(item, column.name), datetime)
+                else getattr(item, column.name)
+            )
+            for column in MappingRule.__table__.columns
+        }
+        for item in mappings
+    ]
+    source["source_epoch"] = _source_epoch(session, year_id)
+    fingerprint = sha256(canonical(source).encode()).hexdigest()
+    return snapshot, source, fingerprint
+
+
+def _source_epoch(session: Session, year_id: int) -> str:
+    """Hash relevant DB rows, including provenance/version changes at same value.
+
+    JSON is read as text so unknown numeric tokens never round through a driver
+    float. This is not an external SourceStore/pack-files attestation.
+    """
+    from aram_backend.database import Base
+    from aram_backend.models import Company, FinancialStatement, SourceDocument, SourceFile
+
+    year = session.get(FiscalYear, year_id)
+    assert year is not None
+    digest = sha256()
+    for table in sorted(Base.metadata.tables.values(), key=lambda item: item.name):
+        if table.name.startswith("workspace_") or table.name == "audit_entries":
+            continue
+        if "year_id" in table.c:
+            predicate = table.c.year_id == year_id
+        elif table.name == "fiscal_years":
+            predicate = table.c.id == year_id
+        elif table.name == "companies":
+            predicate = Company.id == year.company_id
+        elif table.name == "source_files":
+            predicate = SourceFile.sha256.in_(
+                select(SourceDocument.source_file_hash).where(SourceDocument.year_id == year_id)
+            )
+        elif table.name == "statement_lines":
+            predicate = table.c.statement_id.in_(
+                select(FinancialStatement.id).where(FinancialStatement.year_id == year_id)
+            )
+        else:
+            continue
+        columns = [
+            cast(column, Text) if isinstance(column.type, JSON) else column
+            for column in table.columns
+        ]
+        digest.update(table.name.encode())
+        for row in session.execute(
+            select(*columns).where(predicate).order_by(*table.primary_key.columns)
+        ):
+            values = [
+                str(value.value)
+                if isinstance(value, Enum)
+                else str(value)
+                if isinstance(value, (Decimal, date))
+                else value
+                for value in row
+            ]
+            digest.update(canonical(values).encode())
+            digest.update(b"\n")
+    return digest.hexdigest()

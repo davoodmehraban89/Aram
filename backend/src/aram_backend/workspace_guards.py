@@ -3,7 +3,7 @@
 from sqlalchemy import inspect, text
 from sqlalchemy.engine import Connection
 
-TABLES = ("workspace_identities", "workspace_revisions")
+TABLES = ("workspace_identities", "workspace_revisions", "workspace_commands")
 
 
 def names() -> frozenset[str]:
@@ -30,6 +30,10 @@ def install(conn: Connection) -> None:
                 if table == "workspace_identities"
                 else "year_id = NEW.year_id AND revision = NEW.revision"
             )
+            if table == "workspace_commands":
+                condition = (
+                    "year_id = NEW.year_id AND actor = NEW.actor AND request_key = NEW.request_key"
+                )
             predicate = f"EXISTS (SELECT 1 FROM {table} WHERE {condition})"
             when = f" WHEN {predicate}" if operation == "insert" else ""
             pg_if = f"IF {predicate} THEN" if operation == "insert" else ""
