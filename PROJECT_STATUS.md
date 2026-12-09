@@ -420,3 +420,14 @@ The implementation author does **not** merge or tag (§19 / booklet 2 §16). Tag
 - Backend **841 passed** (note-table build 8 → 15 tests); ruff/format clean; secret gate 0 new.
 - Remaining unmatched note cells are owner-only splits, each with a query recorded in
   `docs/analysis/NOTE_TABLE_DERIVABILITY.md` — no blanket boundary claimed.
+
+### WIN2-03H accepted; WIN2-04A active
+
+PR198 merged as `0a8b2a590e5a34435515c234a2a028340c4a7f26` after
+exacta81c7d7 independent T1 (1057backendPASS/91.68%,136actualDBfocusedPASS,
+174frontendPASS,8realAPIPlaywrightPASS), all9CI PASS and clean external review.
+This supersedes earlier 03H pending-gate notes; stopped older T1 runs were NOT
+acceptance. See PR198 comment7551338299 and
+[active workbook work order](docs/work-orders/WIN2-04A_VERSIONED_WORKBOOK.md).
+Unified workbook/full normal-user journey/final Setup upgrades from BOTH188and192
+remain unfinished. Financial activation remains CLOSED.
