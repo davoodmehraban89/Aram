@@ -1,4 +1,4 @@
-# WIN2-03G — all-writer protection (OPEN)
+# WIN2-03G — bounded source seal accepted; runtime cutover OPEN
 
 ## Recovery / accepted predecessor
 
@@ -86,3 +86,15 @@ roughly1500 non-generated lines. No owner executive gate, no final Setup claim.
 - Existing restore refuses overwrite/nonempty store; exclusive runtime restore
   coordination and external pack/source byte attestation remain OPEN. Not a
   complete stage2 or final Setup. Independent exact-head T1/CI/review pending.
+
+## Final bounded acceptance (supersedes candidate pending wording)
+
+PR197 tested91ddfa3, squashc4f37e8d3b5bfa14fc436910b2dba1a308ef955d;
+verdict7548381243. Fresh independent1051PASS42skip627.40s91.69%overall/
+domain97%, frontend162PASS/lint/types/build. RealSQLite/PG focused124PASS
+4dialect-specificskips82.71s. All7current-head CI PASS backend48281374366,
+hygiene48281374162, Windows48281374173. External7548098598 clean after valid
+P14854988352 UPDATE OR REPLACE failure reproduced and fixed. Raw incumbent
+checks now include INSERT and UPDATE plus primary/natural unique conflicts.
+Source seal only accepted, not remaining external byte/restore/build/UI gates.
+Reconciled385451b identical tested tree; protected data/packs/samples unchanged.

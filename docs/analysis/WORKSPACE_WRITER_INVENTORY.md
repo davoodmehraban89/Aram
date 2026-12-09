@@ -1,5 +1,24 @@
 # Workspace cutover writer inventory — OPEN implementation gate
 
+## Accepted bounded source refusal checkpoint197
+
+Tested91ddfa3/squashc4f37e8, verdict197#7548381243: explicit internal seal
+refuses legacy direct/indirect/shared metadata DML, ownership changes, SQLite
+INSERT/UPDATE OR REPLACE incumbent conflicts, PG TRUNCATE and pre-seal RR
+snapshots. `workspace_fence.OWNERS/TABLES` is the executable DB inventory;
+`test_every_source_table_raw_dml_is_fenced` asserts every nonworkspace year-owned
+financial table except append-only audit has an explicit decision. Source
+preflight excludes seal before put; late rollback retains immutable CAS orphans.
+ActualSQLite/PG+planner/ingestion/schema124PASS4dialect-specificskips, full
+independent1051PASS42skip, all7exacthead CI+completed clean external review.
+
+This does not activate normal financial runtime or make legacy builds/status
+adapters versioned: they deliberately refuse sealed years. No public seal route.
+External pack/source byte attestation and exclusive restore coordination remain
+OPEN. The earlier inventory below is historical requirements, not a claim every
+row has a versioned UI/API replacement. See ADR051 and WIN2-03G work order.
+
+
 Inspected product source at accepted f08050b0f00e53dee1dc3657f0c05157d4519194 plus the read-only binding-probe candidate. This is a concrete starting inventory, NOT proof every writer is serialized, and NOT PH1-03b concurrency acceptance. A cutover PR must repeat the scan and make every relevant path use the same lock/token or explicitly refuse a cutover year. Snapshot-only reads and a new importer lock cannot protect against old writers.
 
 | Family | Current entry points / implementation | Required before cutover |

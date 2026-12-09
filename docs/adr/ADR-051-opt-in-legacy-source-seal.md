@@ -1,6 +1,8 @@
 # ADR-051: Explicit opt-in legacy source seal before runtime cutover
 
-Status: PROPOSED — candidate, exact-head independent acceptance pending.
+Status: ACCEPTED bounded source refusal — PR197, tested91ddfa3,
+squashc4f37e8d3b5bfa14fc436910b2dba1a308ef955d; verdict7548381243.
+Financial/default runtime activation and remaining gates below are NOT accepted.
 
 ## Context
 
