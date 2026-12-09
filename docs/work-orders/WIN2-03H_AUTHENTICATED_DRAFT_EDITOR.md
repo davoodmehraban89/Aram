@@ -58,3 +58,36 @@ external review/all actual-head CI before focused squash. No inherited197
 acceptance. Existing final188AND192upgrade/full normal-user Excel/Setup gates
 remain OPEN. No public financial activation until external byte attestation,
 exclusive restore and versioned financial build/status adapters are proven.
+
+## Implemented draft candidate (acceptance pending)
+
+Authenticated `/years/{year}/draft` read/history, explicit POST capture, preview,
+apply, and per-note actual retained-engine evaluation. Server actor only;
+admin/preparer writes, reviewer read/preview. Strict extra-forbid typed commands;
+no client graph, bindings, config JSON or row-ID insertion. Existing service
+transaction/CAS/source/receipt logic reused unchanged. Historical read uses
+extracted retained_graph with current-head validation mandatory for preview.
+Read document limit5Mcharacters and history latest200. No runtime seal route.
+
+Normal NotesManager button opens keyed DraftEditor. Parent/root/position/type/
+section/number/title operations, explicit renumber and Persian blockers; graph
+and source/target row UUIDs visible with exact string-rial evaluation. Pending
+key+command stored before apply in per-user/year sessionStorage for identical
+lost-response retry across remount/reload; no actor sent. Old async loads ignored
+on unmount/year change. Legacy financial output remains separate and unchanged.
+
+Local6API cases on realSQLite/PG PASS; frontend168unitPASS + added client/entry
+coverage tests pending rerun. Real Chromium158 via temporary npm-installed
+serverless binary (not shipped) + real migrated FastAPI backend UI journey PASS:
+insert7/8, move old8 under7, dependency-blocked delete, safe inserted-note delete,
+reload/reopen/history, retained formula target IDs/value9007199254740998. No
+mock routes in that browser test. Missing Linux NSS libraries were supplied from
+the same temporary browser package; initial launch failure was NOT app PASS.
+
+Next command after checkpoint: `gh pr view <opened focused PR> --json headRefOid`
+then fresh own-checkout/own-venv T1 full backend/frontend+actualPG and real browser,
+external exact-head review, all actual-head CI; squash only after all pass.
+Following acceptance: unified Excel work order, full user journey, final Setup
+with exact188AND192 upgrades. External source/pack byte attestation, exclusive
+restore and versioned financial build/status gates remain OPEN. No public
+financial/default cutover. This checkpoint is not acceptance or a final Setup.

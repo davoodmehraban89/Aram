@@ -183,3 +183,15 @@ describe('api client — session lifecycle', () => {
     expect(init.headers.Authorization).toBe('Bearer tok-dl')
   })
 })
+
+it('draft endpoints use authenticated relative URLs and retain exact receipt command', async () => {
+  const f=mockOk({})
+  sessionStorage.setItem('aram.token','draft-session')
+  const command={revision:1,digest:'a'.repeat(64),change:{operation:'insert' as const,note:'new',parent:null,position:7,number:'',title:'Synthetic',statement:'BS' as const,section:'Assets',renumber:true}}
+  await api.draftRead(3); await api.draftRead(3,1); await api.draftCapture(3)
+  await api.draftPreview(3,command); await api.draftApply(3,{...command,request_key:'same-key'})
+  await api.draftEvaluate(3,1,'uuid/escaped')
+  expect(f.mock.calls.map(c=>c[0])).toEqual(['/api/v1/years/3/draft','/api/v1/years/3/draft?revision=1','/api/v1/years/3/draft/capture','/api/v1/years/3/draft/preview','/api/v1/years/3/draft/apply','/api/v1/years/3/draft/evaluate/uuid%2Fescaped?revision=1'])
+  expect(JSON.parse(f.mock.calls[4][1].body)).toEqual({...command,request_key:'same-key'})
+  expect(f.mock.calls.every(c=>c[1].headers.Authorization==='Bearer draft-session')).toBe(true)
+})

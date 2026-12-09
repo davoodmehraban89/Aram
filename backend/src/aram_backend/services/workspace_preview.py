@@ -39,10 +39,17 @@ def preview_revision(
     No commit, capture or source mutation. Head/digest do NOT certify live legacy
     sources are unchanged. Apply needs a fresh under-lock source/version check.
     """
+    return preview(retained_graph(session, year_id, revision, digest), _server_insert(change))
+
+
+def retained_graph(
+    session: Session, year_id: int, revision: int, digest: str, *, current: bool = True
+) -> Graph:
+    """Read an immutable graph; only historical read endpoints set current=False."""
     if session.new or session.dirty or session.deleted:
         raise WorkspacePreviewError("preview requires a clean read-only session")
     head = session.get(WorkspaceHead, year_id, populate_existing=True)
-    if head is None or head.revision != revision or head.mode != "draft":
+    if head is None or (current and head.revision != revision) or head.mode != "draft":
         raise WorkspacePreviewError("stale or missing workspace head in this year")
     receipt = reconstruct(session, year_id, revision)
     if receipt["digest"] != digest:
@@ -50,7 +57,7 @@ def preview_revision(
     document = receipt["document"]
     if "editor_graph" in document:
         graph = load_graph(document["editor_graph"])
-        return preview(graph, _server_insert(change))
+        return graph
     diagnostics = list(document["diagnostics"])
     identities = document["identities"]
     notes = []
@@ -140,7 +147,7 @@ def preview_revision(
         for call in load_binding(stored).calls
     )
     graph = Graph(year_id, revision, tuple(notes), dependencies, tuple(mappings))
-    return preview(graph, _server_insert(change))
+    return graph
 
 
 def _server_insert(change: Change) -> Change:

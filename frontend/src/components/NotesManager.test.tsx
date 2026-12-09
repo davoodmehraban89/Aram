@@ -2,6 +2,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import NotesManager from './NotesManager'
 
+vi.mock('./DraftEditor', () => ({ default: ({yearId}: {yearId:number}) => <p>Draft panel {yearId}</p> }))
+
 vi.mock('../api/client', async () => {
   const actual = await vi.importActual<typeof import('../api/client')>('../api/client')
   return {
@@ -96,4 +98,14 @@ describe('NotesManager', () => {
     fireEvent.click(screen.getByRole('button', { name: 'ذخیره' }))
     expect(await screen.findByText('عنوان نامعتبر')).toBeInTheDocument()
   })
+})
+
+it('opens the draft editor from normal NotesManager and changes period safely', async () => {
+  const view=render(<NotesManager yearId={1} refreshKey={0}/>)
+  fireEvent.click(screen.getByText('ویرایشگر پیش‌نویس یادداشت و زیریادداشت'))
+  expect(await screen.findByText('Draft panel 1')).toBeInTheDocument()
+  view.rerender(<NotesManager yearId={2} refreshKey={0}/>)
+  expect(await screen.findByText('Draft panel 2')).toBeInTheDocument()
+  fireEvent.click(screen.getByText('ویرایشگر پیش‌نویس یادداشت و زیریادداشت'))
+  expect(screen.queryByText('Draft panel 2')).not.toBeInTheDocument()
 })
