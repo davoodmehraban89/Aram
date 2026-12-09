@@ -24,7 +24,11 @@ def draft_client(identity_engine):
         with TestClient(app) as client:
             assert (
                 client.post(
-                    "/api/v1/users", json={"username": "root", "password": "supersecret"}
+                    "/api/v1/users",
+                    json={
+                        "username": "root",
+                        "password": "supersecret",  # pragma: allowlist secret - synthetic fixture
+                    },
                 ).status_code
                 == 200
             )
@@ -170,3 +174,25 @@ def test_api_delete_dependencies_stale_wrong_year_and_source_drift(draft_client)
     command["change"] = {"operation": "update", "note": uuid, "title": "Draft after drift"}
     assert draft_client.post(base + "/apply", json=command).status_code == 409
     assert draft_client.get(base).json()["revision"] == 1
+
+
+def test_approved_year_is_read_preview_only_even_for_admin(draft_client):
+    from aram_backend.models import FiscalYear, FiscalYearStatus
+
+    engine = _engine()
+    year, eight, _ = _graph_year(engine)
+    base = f"/api/v1/years/{year}/draft"
+    state = draft_client.get(base).json()
+    uuid = next(n["id"] for n in state["graph"]["notes"] if n["number"] == "8")
+    with Session(engine) as session:
+        session.get(FiscalYear, year).status = FiscalYearStatus.APPROVED
+        session.commit()
+    assert not draft_client.get(base).json()["can_write"]
+    request = _command(state, {"operation": "update", "note": uuid, "title": "Must refuse"})
+    assert (
+        draft_client.post(
+            base + "/preview", json={k: v for k, v in request.items() if k != "request_key"}
+        ).status_code
+        == 200
+    )
+    assert draft_client.post(base + "/apply", json=request).status_code == 409

@@ -72,6 +72,6 @@ test('normal app explicit draft, insert7/8, move/delete, reopen/history and stab
   await evaluate()
   await editor.getByLabel('تاریخچهٔ پیش‌نویس').selectOption('2')
   await expect(editor.getByTestId('draft-revision')).toHaveText('2')
-  await expect(editor.getByText(/این نسخه فقط خواندنی است/)).toBeVisible()
+  await expect(editor.getByText(/ثبت برای این نسخه یا نقش مجاز نیست/)).toBeVisible()
   await evaluate()
 })

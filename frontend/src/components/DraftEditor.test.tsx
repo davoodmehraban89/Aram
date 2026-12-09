@@ -1,9 +1,9 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import DraftEditor from './DraftEditor'
-import { api } from '../api/client'
+import { api, ApiError } from '../api/client'
 import type { DraftState } from '../api/types'
-vi.mock('../api/client', () => ({ api: { draftRead: vi.fn(), draftCapture: vi.fn(), draftPreview: vi.fn(), draftApply: vi.fn(), draftEvaluate: vi.fn() } }))
+vi.mock('../api/client', async () => ({ ...(await vi.importActual<typeof import('../api/client')>('../api/client')), api: { draftRead: vi.fn(), draftCapture: vi.fn(), draftPreview: vi.fn(), draftApply: vi.fn(), draftEvaluate: vi.fn() } }))
 const node = { id: 'uuid-8', parent: null, position: 0, number: '8', title: 'Synthetic eight', statement: 'BS', section: 'Assets', configuration: '{}', rows: ['amount'] }
 const state: DraftState = { exists: true, revision: 1, head: 1, digest: 'a'.repeat(64), can_write: true, history: [{ revision: 1, digest: 'a'.repeat(64) }], graph: { year_id: 1, revision: 1, notes: [node], dependencies: [{source_row:'derived', target_note:'uuid-8', target_row:'amount'}], mappings: [] } }
 const proposal = { proposed: state.graph, addresses: [{note:node.id, before:['8'], after:['9']}], affected_formula_rows:['derived'], affected_mappings:['map'], blockers:[] }
@@ -65,7 +65,7 @@ it('clears preview on edits and loads readonly historical revisions', async () =
   expect(screen.queryByText('تأیید و ثبت اتمی پیش‌نویس')).not.toBeInTheDocument()
   vi.mocked(api.draftRead).mockResolvedValue({...state,head:2})
   fireEvent.change(screen.getByLabelText('تاریخچهٔ پیش‌نویس'),{target:{value:'2'}})
-  await screen.findByText(/این نسخه فقط خواندنی است/)
+  await screen.findByText(/ثبت برای این نسخه یا نقش مجاز نیست/)
   fireEvent.click(screen.getByText('بارگذاری آخرین نسخه'))
   await waitFor(() => expect(api.draftRead).toHaveBeenLastCalledWith(1,undefined))
 })
@@ -76,4 +76,44 @@ it('ignores stale load after unmount and surfaces initial/API failures', async (
   await act(async()=>resolve(state))
   vi.mocked(api.draftRead).mockRejectedValueOnce(new Error('load failed'))
   render(<DraftEditor yearId={2}/>); expect(await screen.findByRole('alert')).toHaveTextContent('load failed')
+})
+
+it('releases a definitively rejected stale command and allows a new preview', async () => {
+  vi.mocked(api.draftApply).mockRejectedValueOnce(new ApiError(409,'stale revision'))
+  render(<DraftEditor yearId={1}/>); await screen.findByTestId('draft-revision')
+  fireEvent.click(screen.getByText('پیش‌نمایش تغییرات')); await screen.findByText('پیش‌نمایش شماره‌گذاری و وابستگی‌ها')
+  fireEvent.click(screen.getByText('تأیید و ثبت اتمی پیش‌نویس')); await screen.findByText(/stale revision/)
+  expect(sessionStorage.getItem('aram.draft.undefined.1')).toBeNull()
+  expect(screen.getByText('پیش‌نمایش تغییرات')).not.toBeDisabled()
+  expect(screen.queryByText('تلاش مجدد همان درخواست ثبت')).not.toBeInTheDocument()
+})
+it('reviewer can prepare previews but never apply', async () => {
+  vi.mocked(api.draftRead).mockResolvedValue({...state,can_write:false})
+  render(<DraftEditor yearId={1}/>); await screen.findByTestId('draft-revision')
+  fireEvent.change(screen.getByLabelText('عنوان پیش‌نویس'),{target:{value:'Review proposal'}})
+  fireEvent.click(screen.getByText('پیش‌نمایش تغییرات')); await screen.findByText('پیش‌نمایش شماره‌گذاری و وابستگی‌ها')
+  expect(api.draftPreview).toHaveBeenCalled()
+  expect(screen.queryByText('تأیید و ثبت اتمی پیش‌نویس')).not.toBeInTheDocument()
+})
+it('late completion from closed editor cannot remove a newer pending receipt', async () => {
+  let finishOld!: (v:{revision:number;digest:string})=>void
+  vi.mocked(api.draftApply).mockReturnValueOnce(new Promise(resolve=>{finishOld=resolve}))
+  const first=render(<DraftEditor yearId={1}/>); await screen.findByTestId('draft-revision')
+  fireEvent.click(screen.getByText('پیش‌نمایش تغییرات')); await screen.findByText('پیش‌نمایش شماره‌گذاری و وابستگی‌ها')
+  fireEvent.click(screen.getByText('تأیید و ثبت اتمی پیش‌نویس'))
+  await waitFor(()=>expect(api.draftApply).toHaveBeenCalledTimes(1)); first.unmount()
+  const second=render(<DraftEditor yearId={1}/>); await screen.findByTestId('draft-revision')
+  fireEvent.click(screen.getByText('تلاش مجدد همان درخواست ثبت'))
+  await waitFor(()=>expect(sessionStorage.getItem('aram.draft.undefined.1')).toBeNull())
+  let loseNew!: (e:Error)=>void
+  vi.mocked(api.draftApply).mockReturnValueOnce(new Promise((_,reject)=>{loseNew=reject}))
+  fireEvent.click(screen.getByText('پیش‌نمایش تغییرات')); await screen.findByText('پیش‌نمایش شماره‌گذاری و وابستگی‌ها')
+  fireEvent.click(screen.getByText('تأیید و ثبت اتمی پیش‌نویس'))
+  await waitFor(()=>expect(api.draftApply).toHaveBeenCalledTimes(3))
+  const newer=sessionStorage.getItem('aram.draft.undefined.1')
+  await act(async()=>finishOld({revision:2,digest:'b'.repeat(64)}))
+  expect(sessionStorage.getItem('aram.draft.undefined.1')).toBe(newer)
+  await act(async()=>loseNew(new Error('new response lost')))
+  second.unmount(); render(<DraftEditor yearId={1}/>); await screen.findByTestId('draft-revision')
+  expect(screen.getByText('تلاش مجدد همان درخواست ثبت')).toBeInTheDocument()
 })

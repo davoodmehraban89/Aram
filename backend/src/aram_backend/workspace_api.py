@@ -11,7 +11,14 @@ from sqlalchemy.orm import Session
 from aram_backend.auth import current_user, require_launch
 from aram_backend.database import get_session
 from aram_backend.domain.workspace_plan import Change, Note
-from aram_backend.models import FiscalYear, User, UserRole, WorkspaceHead, WorkspaceRevision
+from aram_backend.models import (
+    FiscalYear,
+    FiscalYearStatus,
+    User,
+    UserRole,
+    WorkspaceHead,
+    WorkspaceRevision,
+)
 from aram_backend.services.note_engine import evaluate_workspace_note
 from aram_backend.services.workspace_editing import apply_change
 from aram_backend.services.workspace_identity import capture
@@ -112,7 +119,8 @@ def read_draft(
     session: Session = Depends(get_session),
     user: User = Depends(current_user),
 ) -> dict:
-    if session.get(FiscalYear, year_id) is None:
+    year = session.get(FiscalYear, year_id)
+    if year is None:
         raise HTTPException(404, "دوره یافت نشد.")
     head = session.get(WorkspaceHead, year_id)
     if head is None:
@@ -136,7 +144,8 @@ def read_draft(
         "digest": stored.digest,
         "graph": asdict(graph),
         "history": [dict(r._mapping) for r in history],
-        "can_write": user.role in {UserRole.ADMIN, UserRole.PREPARER},
+        "can_write": user.role in {UserRole.ADMIN, UserRole.PREPARER}
+        and year.status == FiscalYearStatus.DRAFT,
         "mode": "draft",
     }
 

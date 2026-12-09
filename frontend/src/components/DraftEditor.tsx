@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { api } from '../api/client'
+import { api, ApiError } from '../api/client'
 import { getIdentity } from '../api/session'
 import type { DraftApply, DraftChange, DraftEvaluation, DraftPreview, DraftState } from '../api/types'
 
@@ -38,7 +38,11 @@ export default function DraftEditor({ yearId }: {yearId: number}) {
     if (alive.current && ticket === sequence.current) { setState(result); setPreview(null); setEvaluation(null) }
   }
   function edit(patch: Partial<DraftChange>) { setChange(c => ({ ...c, ...patch })); setPreview(null) }
-  const editable = state?.can_write && state.revision === state.head
+  function release(command: DraftApply) {
+    if (sessionStorage.getItem(key) === JSON.stringify(command)) sessionStorage.removeItem(key)
+  }
+  const previewable = state?.revision === state?.head
+  const editable = state?.can_write && previewable
   const selected = state?.graph?.notes.find(n => n.id === change.note)
   const address = (id: string) => {
     const note = state?.graph.notes.find(n => n.id === id)
@@ -49,7 +53,7 @@ export default function DraftEditor({ yearId }: {yearId: number}) {
     <h3>ویرایشگر نسخه‌دار پیش‌نویس</h3>
     <p>این ویرایش‌ها فقط پیش‌نویس هستند؛ خروجی مالی فعال تغییر نمی‌کند. شماره‌ها حفظ می‌شوند مگر شماره‌گذاری مجدد را صریح انتخاب کنید.</p>
     {error && <p role="alert">{error}</p>}
-    {!state ? <p>در حال خواندن پیش‌نویس…</p> : !state.exists ? <button disabled={busy} onClick={() => void act(async () => { await api.draftCapture(yearId); if (alive.current) await load() })}>ثبت صریح پیش‌نویس از دوره</button> : <>
+    {!state ? <p>در حال خواندن پیش‌نویس…</p> : !state.exists ? <button disabled={busy || getIdentity()?.role === 'reviewer'} onClick={() => void act(async () => { await api.draftCapture(yearId); if (alive.current) await load() })}>ثبت صریح پیش‌نویس از دوره</button> : <>
       <p>نسخهٔ پیش‌نویس: <strong data-testid="draft-revision">{state.revision}</strong> · سرنسخه: {state.head}</p>
       <label>تاریخچهٔ پیش‌نویس <select aria-label="تاریخچهٔ پیش‌نویس" value={state.revision} disabled={busy || !!pending} onChange={e => void act(() => load(Number(e.target.value)))}>
         {state.history.map(h => <option key={h.revision} value={h.revision}>نسخه {h.revision}</option>)}
@@ -57,8 +61,8 @@ export default function DraftEditor({ yearId }: {yearId: number}) {
       <details><summary>مقصدهای هویتی فرمول</summary>{state.graph.dependencies.map((d, i) => <p key={i} data-testid="draft-dependency"><code>{d.source_row}</code> ← {address(d.target_note)} · <code>{d.target_note}</code> / <code>{d.target_row}</code></p>)}</details>
       <ul>{state.graph.notes.map(n => <li key={n.id} data-testid="draft-note"><span>{address(n.id)}</span> <code>{n.id}</code> <button disabled={busy} onClick={() => void act(async () => { const result = await api.draftEvaluate(yearId, state.revision, n.id); if (alive.current) setEvaluation(result) })}>محاسبهٔ پیش‌نویس {n.title}</button></li>)}</ul>
       {evaluation && <section aria-label="محاسبهٔ پیش‌نویس"><h4>{evaluation.title}</h4>{evaluation.rows.map(r => <p key={r.row_identity}><code>{r.row_identity}</code> · {r.label} · <code>{r.formula}</code> = <output>{r.value}</output> ریال</p>)}</section>}
-      {!editable && <p>این نسخه فقط خواندنی است؛ برای ویرایش، آخرین نسخه را انتخاب کنید. تهیه‌کننده یا مدیر می‌تواند ثبت کند.</p>}
-      <fieldset disabled={busy || !!pending || !editable}>
+      {!editable && <p>ثبت برای این نسخه یا نقش مجاز نیست؛ در آخرین نسخه می‌توانید پیش‌نمایش بگیرید. فقط تهیه‌کننده یا مدیرِ دورهٔ پیش‌نویس می‌تواند ثبت کند.</p>}
+      <fieldset disabled={busy || !!pending || !previewable}>
         <legend>عملیات پیش‌نویس</legend>
         <label>عملیات <select aria-label="عملیات پیش‌نویس" value={change.operation} onChange={e => edit({ operation: e.target.value as DraftChange['operation'] })}>
           <option value="insert">درج</option><option value="update">ویرایش</option><option value="move">جابه‌جایی</option><option value="delete">حذف</option>
@@ -81,9 +85,19 @@ export default function DraftEditor({ yearId }: {yearId: number}) {
       {(pending || (preview && !preview.blockers.length && editable)) && <button disabled={busy} onClick={() => void act(async () => {
         const command = pending ?? { revision: state.revision, digest: state.digest, change, request_key: crypto.randomUUID() }
         sessionStorage.setItem(key, JSON.stringify(command)); setPending(command)
-        const result = await api.draftApply(yearId, command)
-        sessionStorage.removeItem(key)
-        if (alive.current) { setPending(null); await load(result.revision) }
+        try {
+          const result = await api.draftApply(yearId, command)
+          release(command)
+          if (alive.current) { setPending(null); await load(result.revision) }
+        } catch (e) {
+          // Only definitive validation/conflict rejection releases this command.
+          // Network failures, 5xx and auth uncertainty retain the exact receipt.
+          if (e instanceof ApiError && [409, 422, 413, 404].includes(e.status)) {
+            release(command)
+            if (alive.current) { setPending(null); setPreview(null); await load() }
+          }
+          throw e
+        }
       })}>{pending ? 'تلاش مجدد همان درخواست ثبت' : 'تأیید و ثبت اتمی پیش‌نویس'}</button>}
       {pending && <p>رسید این درخواست تا پاسخ قطعی حفظ می‌شود؛ در خطای شبکه همان درخواست را تکرار کنید، نه یک ثبت تازه.</p>}
       <button disabled={busy} onClick={() => void act(() => load())}>بارگذاری آخرین نسخه</button>

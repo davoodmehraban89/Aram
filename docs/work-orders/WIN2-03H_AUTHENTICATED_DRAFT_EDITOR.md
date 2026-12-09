@@ -84,10 +84,22 @@ reload/reopen/history, retained formula target IDs/value9007199254740998. No
 mock routes in that browser test. Missing Linux NSS libraries were supplied from
 the same temporary browser package; initial launch failure was NOT app PASS.
 
-Next command after checkpoint: `gh pr view <opened focused PR> --json headRefOid`
+Next command after checkpoint: `gh pr view 198 --json headRefOid`
 then fresh own-checkout/own-venv T1 full backend/frontend+actualPG and real browser,
 external exact-head review, all actual-head CI; squash only after all pass.
 Following acceptance: unified Excel work order, full user journey, final Setup
 with exact188AND192 upgrades. External source/pack byte attestation, exclusive
 restore and versioned financial build/status gates remain OPEN. No public
 financial/default cutover. This checkpoint is not acceptance or a final Setup.
+
+### Review198 corrective pass
+
+Valid4856295104/5122/5126 addressed: definitive apply rejection releases only its
+matching pending command and reloads; uncertain network/5xx/auth outcomes keep
+it. Unmounted late response compares exact stored command before cleanup, never
+removes a newer pending receipt. Reviewers can prepare current-head previews but
+cannot capture/apply. Approved-period can_write false even for admin, API apply
+still rejects. Three dedicated UI regression tests and dualDB approved-period
+API case added. Firstcef6826 full T1 stopped, NOT PASS; secret-gate synthetic
+fixture individually allowlisted on exact password line, baseline unchanged.
+All corrected-head full T1/CI/external review must restart. PR198 is DRAFT.
