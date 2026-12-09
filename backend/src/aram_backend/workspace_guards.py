@@ -7,12 +7,14 @@ TABLES = ("workspace_identities", "workspace_revisions")
 
 
 def names() -> frozenset[str]:
-    return frozenset(
-        f"aram_immutable_{table}_{op}" for table in TABLES for op in ("update", "delete")
+    return (
+        frozenset(f"aram_immutable_{table}_{op}" for table in TABLES for op in ("update", "delete"))
+        | reuse_names()
     )
 
 
 def install(conn: Connection) -> None:
+    install_reuse_guards(conn)
     existing = set(inspect(conn).get_table_names())
     for table in TABLES:
         if table not in existing:
@@ -38,3 +40,46 @@ def install(conn: Connection) -> None:
                         f"CREATE TRIGGER {name} BEFORE {operation} ON {table} FOR EACH ROW EXECUTE FUNCTION {name}()"
                     )
                 )
+
+
+LEGACY_KINDS = {"note_definitions": "note", "note_rows": "row", "mapping_rules": "mapping"}
+
+
+def reuse_names() -> frozenset[str]:
+    return frozenset(f"aram_no_identity_reuse_{table}" for table in LEGACY_KINDS)
+
+
+def install_reuse_guards(conn: Connection) -> None:
+    """Reserve captured legacy PKs even after delete, including raw SQL inserts.
+
+    A legacy auto-ID allocation that reuses a retired PK fails explicitly rather
+    than inheriting its UUID. Stage2 editor allocates new opaque identities.
+    """
+    existing = set(inspect(conn).get_table_names())
+    if "workspace_identities" not in existing:
+        return
+    for table, kind in LEGACY_KINDS.items():
+        if table not in existing:
+            continue
+        name = f"aram_no_identity_reuse_{table}"
+        condition = f"EXISTS (SELECT 1 FROM workspace_identities WHERE kind = '{kind}' AND legacy_id = NEW.id)"
+        message = "captured legacy identity cannot be reused; allocate a new ID"
+        if conn.dialect.name == "sqlite":
+            conn.execute(text(f"DROP TRIGGER IF EXISTS {name}"))
+            conn.execute(
+                text(
+                    f"CREATE TRIGGER {name} AFTER INSERT ON {table} WHEN {condition} BEGIN SELECT RAISE(ABORT, '{message}'); END"
+                )
+            )
+        elif conn.dialect.name == "postgresql":
+            conn.execute(
+                text(
+                    f"CREATE OR REPLACE FUNCTION {name}() RETURNS trigger AS $$ BEGIN IF {condition} THEN RAISE EXCEPTION '{message}'; END IF; RETURN NEW; END; $$ LANGUAGE plpgsql"
+                )
+            )
+            conn.execute(text(f"DROP TRIGGER IF EXISTS {name} ON {table}"))
+            conn.execute(
+                text(
+                    f"CREATE TRIGGER {name} AFTER INSERT ON {table} FOR EACH ROW EXECUTE FUNCTION {name}()"
+                )
+            )

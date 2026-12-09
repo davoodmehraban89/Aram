@@ -48,3 +48,16 @@ Added real-dialect late rollback/retry, two capture overlap, legacy-writer overl
 empty schema downgrade/up and populated-history downgrade refusal. Exact-head full
 T1+CI still required; no merge or accepted completion claim yet. Allowed paths now
 include note_engine.py (explicit persisted-revision evaluation only), status/log.
+
+## Review corrections (supersedes9446cc7)
+
+Findings4852340599/610/621 are valid; no acceptance of9446cc7. Keep last verified
+`decisions` independently from current evaluable `bindings` so missing targets
+remain unresolved across future title edits. Captured legacy PKs are reserved by
+raw-SQL INSERT guards on notes/rows/mappings, including auto-reused SQLite IDs;
+a legacy insert attempting reuse explicitly fails instead of inheriting a UUID.
+Normal uncaptured-year inserts remain unaffected. This is a deliberate narrow
+legacy-write refusal until stage2 UUID editor; no fabricated new identity lifetime.
+Historical root preview accepts workspace_year_id+revision without a live note.
+Tests cover all three findings on SQLite and real PG; first full T1 stopped after
+review requested changes, never PASS. Rerun exact new SHA in a fresh clone.

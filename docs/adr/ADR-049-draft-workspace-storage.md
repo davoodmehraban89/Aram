@@ -18,3 +18,10 @@ and the stage2 editor are not silently activated by this storage decision.
 
 Populated sidecar downgrade refuses destructive history loss; transaction rollback
 and empty-schema downgrade require separate real-dialect acceptance tests.
+
+Review correction: preserve last verified binding decisions separately when the
+current target is missing. Do not auto-rebind after diagnostic revisions. Reserve
+captured legacy integer PKs at the DB boundary: a legacy INSERT that reuses a
+captured ID fails explicitly, including SQLite auto-ID reuse; uncaptured IDs are
+unaffected. Stage2 editor must allocate fresh identities, not bypass this guard.
+Historical evaluation may name year+revision explicitly after live-note deletion.

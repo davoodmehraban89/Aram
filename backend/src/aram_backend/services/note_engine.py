@@ -68,6 +68,7 @@ def evaluate_note(
     note_id: int,
     *,
     workspace_revision: int | None = None,
+    workspace_year_id: int | None = None,
     _workspace: dict[str, Any] | None = None,
     _stack: tuple[int, ...] = (),
     _cache: dict[int, dict[str, object]] | None = None,
@@ -75,10 +76,14 @@ def evaluate_note(
     if workspace_revision is not None:
         if _workspace is not None or _stack or _cache is not None:
             raise NoteEngineError("revision context must be created at the root")
-        original = session.get(NoteDefinition, note_id)
-        if original is None:
-            raise NoteEngineError("note does not exist")
-        _workspace = _revision_context(session, original.year_id, workspace_revision)
+        if workspace_year_id is None:
+            original = session.get(NoteDefinition, note_id)
+            if original is None:
+                raise NoteEngineError("historical root requires workspace_year_id")
+            workspace_year_id = original.year_id
+        _workspace = _revision_context(session, workspace_year_id, workspace_revision)
+    elif workspace_year_id is not None:
+        raise NoteEngineError("workspace_year_id requires an explicit revision")
     if _cache is not None and note_id in _cache:
         return _cache[note_id]
     if note_id in _stack:

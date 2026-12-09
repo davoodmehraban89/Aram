@@ -95,7 +95,10 @@ def capture(engine: Engine, year_id: int) -> dict[str, Any]:
                         )
                     return registry[key]
 
-                handles = {}
+                handles = {
+                    f"legacy-{kind}:{legacy_id}": uuid
+                    for (kind, legacy_id), uuid in registry.items()
+                }
                 for note in snapshot.notes:
                     handles[note.identity] = identity("note", note.legacy_id)
                     for row in note.rows:
@@ -109,7 +112,7 @@ def capture(engine: Engine, year_id: int) -> dict[str, Any]:
                     reverse = {uuid: handle for handle, uuid in prior["identities"].items()}
                     previous = {
                         reverse[key]: remap_binding(value, reverse)
-                        for key, value in prior["bindings"].items()
+                        for key, value in prior["decisions"].items()
                     }
                 bindings = bind_legacy_snapshot(
                     snapshot, previous=previous, diagnostics=diagnostics
@@ -122,6 +125,12 @@ def capture(engine: Engine, year_id: int) -> dict[str, Any]:
                     "bindings": {
                         handles[key]: store_binding(remap_binding(store_binding(value), handles))
                         for key, value in bindings.items()
+                    },
+                    # Last verified decisions survive unresolved/missing targets.
+                    # Only validated current bindings may be evaluated.
+                    "decisions": {
+                        handles[key]: store_binding(remap_binding(store_binding(value), handles))
+                        for key, value in {**previous, **bindings}.items()
                     },
                     "diagnostics": diagnostics,
                     "mode": "draft",

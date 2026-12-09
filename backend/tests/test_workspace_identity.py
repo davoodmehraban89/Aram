@@ -357,3 +357,63 @@ def test_reconstruction_refuses_foreign_year_identity_even_with_valid_document_d
         session.commit()
         with pytest.raises(ValueError, match="outside this year"):
             reconstruct(session, year, 2)
+
+
+def test_unresolved_revision_never_forgets_original_destination(identity_engine):
+    from aram_backend.models import FiscalYear, NoteDefinition, NoteRow
+    from aram_backend.services.note_engine import NoteEngineError, evaluate_note
+
+    engine = identity_engine
+    year, eight, target, derived, row = _formula_year(engine)
+    first = capture(engine, year)
+    row_uuid = first["document"]["identities"][f"legacy-row:{row}"]
+    with Session(engine) as session:
+        session.get(NoteDefinition, eight).note_number = "9"
+        replacement = _note(
+            session, session.get(FiscalYear, year), "8", "Synthetic replacement", "BS", "Assets"
+        )
+        _row(session, replacement, 0, "Wrong destination", "900")
+        session.delete(session.get(NoteRow, target))
+        session.commit()
+    second = capture(engine, year)
+    assert row_uuid not in second["document"]["bindings"]
+    assert second["document"]["decisions"][row_uuid] == first["document"]["decisions"][row_uuid]
+    with Session(engine) as session:
+        session.get(NoteDefinition, derived).title = "Unrelated synthetic rename"
+        session.commit()
+    third = capture(engine, year)
+    assert third["document"]["diagnostics"]
+    assert row_uuid not in third["document"]["bindings"]
+    with Session(engine) as session:
+        with pytest.raises(NoteEngineError, match="missing persisted row binding"):
+            evaluate_note(session, derived, workspace_revision=3)
+        assert (
+            evaluate_note(session, derived, workspace_revision=1)["rows"][0]["value"]
+            == "9007199254740998"
+        )
+
+
+def test_captured_legacy_id_cannot_be_reused_and_deleted_root_stays_evaluable(identity_engine):
+    from aram_backend.models import NoteDefinition, NoteRow
+    from aram_backend.services.note_engine import evaluate_note
+
+    engine = identity_engine
+    year, eight, target, *_ = _formula_year(engine)
+    capture(engine, year)
+    with Session(engine) as session:
+        session.delete(session.get(NoteRow, target))
+        session.delete(session.get(NoteDefinition, eight))
+        session.commit()
+    with engine.begin() as connection:
+        # Same note PK, even with a different title/creation time, cannot inherit UUID.
+        with pytest.raises(DBAPIError, match="cannot be reused"):
+            with connection.begin_nested():
+                connection.execute(
+                    text(
+                        "INSERT INTO note_definitions (id,year_id,note_number,version,title,configuration_json,created_at,updated_at) VALUES (:id,:year,'8',1,'Replacement','{}',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)"
+                    ),
+                    {"id": eight, "year": year},
+                )
+    with Session(engine) as session:
+        result = evaluate_note(session, eight, workspace_revision=1, workspace_year_id=year)
+        assert result["rows"][0]["value"] == "9007199254740993"

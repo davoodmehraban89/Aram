@@ -3,7 +3,7 @@
 import sqlalchemy as sa
 from alembic import op
 
-from aram_backend.workspace_guards import install
+from aram_backend.workspace_guards import LEGACY_KINDS, install
 
 revision = "20261203_17"
 down_revision = "20261203_16"
@@ -74,6 +74,13 @@ def downgrade() -> None:
         raise RuntimeError(
             "workspace history exists; restore a verified backup, do not destroy identities"
         )
+    for table in LEGACY_KINDS:
+        name = f"aram_no_identity_reuse_{table}"
+        if conn.dialect.name == "postgresql":
+            conn.execute(sa.text(f"DROP TRIGGER IF EXISTS {name} ON {table}"))
+            conn.execute(sa.text(f"DROP FUNCTION IF EXISTS {name}()"))
+        else:
+            conn.execute(sa.text(f"DROP TRIGGER IF EXISTS {name}"))
     for table in tables:
         op.drop_table(table)
     if conn.dialect.name == "postgresql":
