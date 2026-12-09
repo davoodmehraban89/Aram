@@ -129,7 +129,11 @@ def test_input_approval_commit_race(identity_engine, first, mutation, monkeypatc
         with TestClient(app) as client:
             assert (
                 client.post(
-                    "/api/v1/users", json={"username": "root", "password": "supersecret"}
+                    "/api/v1/users",
+                    json={
+                        "username": "root",
+                        "password": "supersecret",  # pragma: allowlist secret - synthetic isolated bootstrap
+                    },
                 ).status_code
                 == 200
             )
