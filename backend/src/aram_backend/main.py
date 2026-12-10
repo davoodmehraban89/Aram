@@ -17,8 +17,8 @@ from aram_backend.schemas import EntityDescriptor, EnumCatalog, HealthResponse, 
 from aram_backend.services.workspace_sealing import WorkspaceSealedError
 from aram_backend.statement_api import router as statement_router
 from aram_backend.workspace_api import router as workspace_router
-from aram_backend.workspace_workbook_api import router as workbook_router
 from aram_backend.workspace_fence import MESSAGE as WORKSPACE_SEALED
+from aram_backend.workspace_workbook_api import router as workbook_router
 
 settings = get_settings()
 # R1 (booklet 2.1): the legacy in-memory pilot workbench is no longer part of the
