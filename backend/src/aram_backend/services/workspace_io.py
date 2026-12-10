@@ -2,9 +2,15 @@
 
 from __future__ import annotations
 
+import hmac
+import json
+import os
+import secrets
+import tempfile
 from dataclasses import asdict
 from hashlib import sha256
 from hmac import compare_digest
+from pathlib import Path
 from typing import Any
 
 from sqlalchemy import Engine
@@ -70,6 +76,14 @@ def preview_workbook(
                         replacement_ledger_rows=len(proposal.ledger),
                     ),
                     ledger_mode=proposal.ledger_mode,
+                    changes={
+                        name: _changes(old, new)
+                        for name, old, new in (
+                            ("notes", snapshot.notes, proposal.notes),
+                            ("formula_rows", snapshot.rows, proposal.rows),
+                            ("mappings", snapshot.mappings, proposal.mappings),
+                        )
+                    },
                     notes=[
                         dict(
                             id=n.id,
@@ -384,3 +398,64 @@ def _raw_ledger_wire(row: dict[str, Any], fiscal_year: int) -> dict[str, str]:
     )
     result.update({f"detail{i}_code": text(f"t{i}_code") for i in range(1, 5)})
     return result
+
+
+def _changes(before: Any, after: Any) -> list[dict[str, Any]]:
+    old = {item.id: json.loads(json.dumps(asdict(item), default=str)) for item in before}
+    new = {item.id: json.loads(json.dumps(asdict(item), default=str)) for item in after}
+    return [
+        dict(
+            id=identity,
+            operation="add"
+            if identity not in old
+            else "delete"
+            if identity not in new
+            else "update",
+            before=old.get(identity),
+            after=new.get(identity),
+        )
+        for identity in sorted(old.keys() | new.keys())
+        if old.get(identity) != new.get(identity)
+    ]
+
+
+def _preview_key(root: str) -> bytes:
+    """Persistent server-only signing key, atomically installed; no source/DB writes.
+
+    Link publishes a complete0600 inode, so parallel first previews never read a
+    partial key. Never regenerate an existing malformed key or leak its path.
+    """
+    directory = Path(root)
+    directory.mkdir(parents=True, exist_ok=True)
+    target = directory / ".workbook-preview.key"
+    if not target.exists():
+        fd, temporary = tempfile.mkstemp(prefix=".preview-key-", dir=directory)
+        try:
+            with os.fdopen(fd, "wb") as output:
+                output.write(secrets.token_bytes(32))
+                output.flush()
+                os.fsync(output.fileno())
+            try:
+                os.link(temporary, target)
+            except FileExistsError:
+                pass
+        finally:
+            os.unlink(temporary)
+    key = target.read_bytes()
+    if len(key) != 32:
+        raise OSError("invalid preview signing key")
+    return key
+
+
+def preview_authorization(root: str, *, actor: str, company: int, year: int, content: bytes) -> str:
+    """Deterministic server authorization bound to exact Period revision+file.
+
+    File hash covers embedded base revision/digest/source fingerprint. No expiry:
+    locked freshness rejects first imports against stale versions; immutable
+    receipt replay must remain possible after process restart or newer heads.
+    """
+    payload = json.dumps(
+        ["workbook-preview-v1", actor, company, year, sha256(content).hexdigest()],
+        separators=(",", ":"),
+    )
+    return hmac.new(_preview_key(root), payload.encode(), sha256).hexdigest()

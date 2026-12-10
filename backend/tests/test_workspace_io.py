@@ -177,3 +177,66 @@ def test_current_export_of_imported_child_and_raw_ledger_preserves_binding(
     assert result["rows"] == original["rows"]
     assert result["mappings"] == original["mappings"]
     assert result["ledger"][0]["t2_code"] == "0007"
+
+
+def test_effect_diff_covers_deletion_move_mapping_and_bound_destination():
+    from dataclasses import dataclass
+
+    from aram_backend.services.workspace_io import _changes
+
+    @dataclass
+    class Object:
+        id: str
+        parent: str | None = None
+        position: int = 0
+        note: str = "old-note"
+        target_row: str = "old-row"
+
+    old = (Object("deleted"), Object("moved"), Object("mapping"), Object("formula"))
+    new = (
+        Object("moved", "new-parent", 7),
+        Object("mapping", note="new-note"),
+        Object("formula", target_row="new-row"),
+    )
+    effects = {effect["id"]: effect for effect in _changes(old, new)}
+    assert effects["deleted"]["after"] is None
+    assert effects["deleted"]["operation"] == "delete"
+    assert effects["moved"]["before"]["parent"] is None
+    assert effects["moved"]["after"]["parent"] == "new-parent"
+    assert effects["moved"]["after"]["position"] == 7
+    assert effects["mapping"]["before"]["note"] == "old-note"
+    assert effects["mapping"]["after"]["note"] == "new-note"
+    assert effects["formula"]["before"]["target_row"] == "old-row"
+    assert effects["formula"]["after"]["target_row"] == "new-row"
+
+
+def test_server_preview_key_persists_and_never_accepts_client_hash(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    from hashlib import sha256
+
+    from aram_backend.services.workspace_io import preview_authorization
+
+    root = str(tmp_path / "store")
+
+    def token(_):
+        return preview_authorization(root, actor="1", company=1, year=1, content=b"synthetic")
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        values = list(pool.map(token, range(16)))
+    assert len(set(values)) == 1
+    assert values[0] != sha256(b"synthetic").hexdigest()
+    assert (tmp_path / "store" / ".workbook-preview.key").stat().st_mode & 0o777 == 0o600
+    assert not list((tmp_path / "store").glob(".preview-key-*"))
+    for actor, company, year, content in [
+        ("2", 1, 1, b"synthetic"),
+        ("1", 2, 1, b"synthetic"),
+        ("1", 1, 2, b"synthetic"),
+        ("1", 1, 1, b"other"),
+    ]:
+        assert (
+            preview_authorization(root, actor=actor, company=company, year=year, content=content)
+            != values[0]
+        )
+    (tmp_path / "store" / ".workbook-preview.key").write_bytes(b"bad")
+    with pytest.raises(OSError, match="invalid preview"):
+        token(0)

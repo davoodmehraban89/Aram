@@ -89,3 +89,36 @@ all-table no writes, late HTTP receipt failure all-table rollback+retry, raw
 >2^53 ledger/child stable binding roundtrip, uploaded basename preservation.
 No frontend panel/browser flow for this new API implemented yet; old app browser
 regressions are not new workbook UI acceptance. Full exactheadT1/CI/review pending.
+
+Owner review correction (same206, before UI acceptance): baseline df6d67a
+2SQLiteFAIL2PGskip (/tmp/aram-206-review-baseline.log) proved direct confirm
+accepted client hash without server preview, and missing before/after changes.
+Old independent run stopped WITHOUT verdict after403focusedPASS5skip; old green
+CI/review and owner's13SQLitePASS are not corrected-contract acceptance.
+
+Revised API: successful preview returns server-only HMAC preview_id bound to
+purpose/userID/company/year/exact content SHA. File bytes include base revision,
+digest and source fingerprint. Confirm requires preview_id in multipart; missing
+422, forged/another actor/scope/content409. Persistent random256bit signing key
+in source-store root .workbook-preview.key (NOT source bytes), atomic hardlink of
+complete0600 tempfile; parallel issuance never reads partial key. DB remains
+read-only during preview; no source registration. Keep key private with backend
+storage; no per-process key, regeneration, client-derived signing secret, expiry
+that would break receipt recovery, or raw-source storage in browser. Missing key
+creates new secret: previous previews fail closed, never bypass authorization;
+corrupt/unreadable key503. Exact205 locked replan still required for first import;
+old authorized file/key returns original immutable receipt after later head or
+new client/process, never fresh import on stale authorized preview.
+
+Preview changes.notes/formula_rows/mappings lists stable identity, operation,
+complete before/after (null for insertion/deletion). Note parent+position address
+moves, mapping account/kind/note retargeting, bound formula calls+expression+
+source row carry identity-level effects; exact Decimal fields stringified, no
+float conversion. ActualDBHTTP regression deletes note1, moves note2, changes
+row10 bound target8→new11, reports new mapping; purediff additional coverage.
+84SQLitePG IO+HTTP+atomicPASS107.37s/services50mypy/ruffPASS. Test harness missing
+sha256 import caused1FAIL83PASS before correction; not production acceptance.
+Restart exacthead independent ownclone/venv+allCI/review after push; no merge yet.
+04F remains separate/uncommitted; update client to send preview_id, render effects,
+and cover response lost AFTER commit then page reopen/reselect EXACT same bytes/
+metadata key before enabling normal confirmation acceptance. No prompt/role edits.

@@ -1,6 +1,7 @@
 """Authenticated retained DRAFT workbook IO; no financial runtime cutover."""
 
 import json
+from hmac import compare_digest
 from typing import Literal
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
@@ -17,6 +18,7 @@ from aram_backend.services.workspace_io import (
     WorkbookExportLimit,
     confirm_selected_workbook,
     export_workbook,
+    preview_authorization,
     preview_workbook,
 )
 from aram_backend.services.workspace_workbook import MAX_BYTES
@@ -97,9 +99,21 @@ def preview(
 ) -> JSONResponse:
     _writer(user)
     company = _company(session, year_id)
+    content = _bytes(file)
     result = preview_workbook(
-        _engine(session), company_id=company, year_id=year_id, content=_bytes(file)
+        _engine(session), company_id=company, year_id=year_id, content=content
     )
+    if result["can_confirm"]:
+        try:
+            result["preview_id"] = preview_authorization(
+                get_settings().source_store_root,
+                actor=str(user.id),
+                company=company,
+                year=year_id,
+                content=content,
+            )
+        except OSError as exc:
+            raise HTTPException(503, "صدور شناسهٔ امن پیش‌نمایش ممکن نشد.") from exc
     status = (
         200
         if result["can_confirm"]
@@ -114,6 +128,7 @@ def preview(
 def confirm(
     year_id: int,
     file: UploadFile = File(...),
+    preview_id: str = Form(..., pattern=r"^[a-f0-9]{64}$"),
     expected_sha256: str = Form(..., pattern=r"^[a-f0-9]{64}$"),
     request_key: str = Form(..., min_length=1, max_length=128, pattern=r"^[a-zA-Z0-9_-]+$"),
     session: Session = Depends(get_session),
@@ -122,6 +137,18 @@ def confirm(
     _writer(user)
     company = _company(session, year_id)
     content = _bytes(file)
+    try:
+        authorized = preview_authorization(
+            get_settings().source_store_root,
+            actor=str(user.id),
+            company=company,
+            year=year_id,
+            content=content,
+        )
+        if not compare_digest(preview_id, authorized):
+            raise HTTPException(409, "شناسهٔ پیش‌نمایش برای این کاربر، دوره یا فایل معتبر نیست.")
+    except OSError as exc:
+        raise HTTPException(503, "بررسی شناسهٔ امن پیش‌نمایش ممکن نشد.") from exc
     try:
         receipt = confirm_selected_workbook(
             _engine(session),

@@ -553,3 +553,15 @@ mypyPASS, incl basename lineage baseline failure then correction, role/expired/
 size/stale/hash/late failure/retry/reopen/current child+raw ledger roundtrip.
 Full exacthead independentT1/CI/review pending. New workbook UI/browser workflow
 NOT implemented/accepted; no default financial/source restore/finalSetup claim.
+
+### WIN2-04E owner review correction — acceptance still pending
+
+206 olddf6d67a not accepted. Two owner regressions reproduced2SQLiteFAIL2PGskip:
+direct confirm without server preview; missing explicit before/after effects.
+Revised successful preview issues persistent server-HMAC preview_id scoped to
+actor/company/year/exact file (including base revision), required on confirm;
+keeps205 locked replan/replay after head advances. Explicit identity before/after
+notes/rows/mappings include deletions/moves/retargets.84localSQLitePG HTTP+IO+
+atomicPASS107.37s/services50mypyPASS. Old independent stopped without verdict;
+fresh revisedhead T1/CI/review required. UI remains separate, uncommitted, not
+accepted; lost committed response+reload/reselection stable-key test mandatory.
