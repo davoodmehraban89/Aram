@@ -488,3 +488,20 @@ Next04B pure semantic ledger adapter23localPASS100%modulecoverage, combinedcodec
 is NOT subsidiary; keep never creates a replacement. T1/CI/review pending for
 this candidate. No DB writes/routes. Financial activation and all remaining
 phase/importer/restore/Windows188AND192/every-delivery gates remain OPEN.
+
+### WIN2-04B203 accepted; WIN2-04C graph semantics candidate
+
+203 squash383fdc4c13360fc17fc5c6128ee7b697b1fda348/verdict7582488603,
+T11130backendPASS57skip92%/domain97%,237focusedPASS5skip actualDB regressions,
+181frontendPASS/8realAPIbrowser8.5s; all7sameSHA CI/reviewPASS. Ledger-only.
+04C now proposes full typed note/row/mapping graph without DB writes;56localPASS
+96%modulecoverage/122combinedPASS/48servicesmypyPASS. ExactheadT1/CI/review
+pending. Whole workbook atomic apply/replay/source-store recovery and actualDB
+races remain immediate next, not satisfied by pure validation. Financial
+activation/fullphase/Windows final188AND192+everydelivery gates remain OPEN.
+
+PR204 correction: owner findings reproduced19FAIL17PASS before fixing; baseline
+9bb3f71 NOT ACCEPTED.92semantic development tests PASS97%coverage now cover
+actual acct fields/whole-note cycles/base-delete+final-root context/signedBIGINT
+money bounds and physical diagnostics. Revisedhead independentT1/CI/review
+pending. No persistence/importer or financial activation accepted.
