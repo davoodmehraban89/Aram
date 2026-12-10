@@ -476,3 +476,15 @@ importer or DB writes exposed. Typed atomic multi-sheet planner/source+receipt,
 actualSQLite/PG stale/race/retry/late-failure proof remain OPEN; full exacthead
 T1/CI/review pending. Phase1 remaining import/control/provenance gates and
 financial-byte/restore/four-form/Setup188AND192 gates remain OPEN.
+
+### WIN2-04A codec202 accepted; semantic ledger slice underway
+
+202 squashf47aabacbb59fb6bd236338d9bba2bdb43eaae10/verdict7560182930,
+independent1107backendPASS57skip92%/domain97%;214focusedPASS5skip actualDB,
+181frontendPASS/8realAPIbrowserPASS7.6s; all7sameSHA CI and clean reviewPASS.
+Excel text truncation review fixed before acceptance. Codec-only, no importer.
+Next04B pure semantic ledger adapter23localPASS100%modulecoverage, combinedcodec
+66PASS/47servicesmypyPASS. Missing required money is not zero; canonical full key
+is NOT subsidiary; keep never creates a replacement. T1/CI/review pending for
+this candidate. No DB writes/routes. Financial activation and all remaining
+phase/importer/restore/Windows188AND192/every-delivery gates remain OPEN.
