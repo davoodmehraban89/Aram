@@ -11,7 +11,7 @@ from aram_backend.services.source_store import SourceStore
 
 ALLOWED_SOURCE_SUFFIXES = frozenset({".csv", ".xlsx"})
 ALLOWED_DOCUMENT_TYPES = frozenset(
-    {"financial_statement", "general_ledger", "mapping", "trial_balance"}
+    {"financial_statement", "general_ledger", "mapping", "trial_balance", "workspace_workbook"}
 )
 
 

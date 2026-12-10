@@ -56,7 +56,7 @@ def capture(engine: Engine, year_id: int) -> dict[str, Any]:
                 old = session.get(WorkspaceRevision, (year_id, head.revision)) if head else None
                 if old and old.source_fingerprint == fingerprint:
                     return reconstruct(session, year_id, old.revision)
-                if old and "editor_graph" in json.loads(old.document):
+                if old and ({"editor_graph", "workbook"} & json.loads(old.document).keys()):
                     raise ValueError(
                         "live source changed after draft edits; explicit reconciliation required"
                     )
@@ -209,6 +209,10 @@ def reconstruct(session: Session, year_id: int, revision: int) -> dict[str, Any]
         )
         if sorted((m.id, m.target_note) for m in graph.mappings) != expected_mappings:
             raise ValueError("editor mappings differ from retained source")
+    if "workbook" in document:
+        from aram_backend.services.workspace_import import validate_payload
+
+        validate_payload(session, year_id, document["workbook"])
     return {"revision": revision, "digest": stored.digest, "document": document}
 
 
