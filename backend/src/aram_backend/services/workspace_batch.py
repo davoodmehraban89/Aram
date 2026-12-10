@@ -10,6 +10,7 @@ from aram_backend.domain.formula import Binary, Call, Str, Unary, parse_formula
 from aram_backend.domain.formula_bindings import Address, BoundFormula, Target, bind_formula
 from aram_backend.domain.workspace_plan import Note, _encode, _object
 from aram_backend.ledger_parser import LedgerRecord
+from aram_backend.services.note_engine import _FIELDS as ACCOUNT_FIELDS
 from aram_backend.services.workspace_ledger import validate_ledger
 from aram_backend.services.workspace_workbook import CellError, read_workbook
 
@@ -87,6 +88,19 @@ def propose_workbook(content: bytes, snapshot: Snapshot) -> BatchValidation:
     period = wire.rows("Period")[0]
     errors: list[CellError] = []
     origins: dict[str, tuple[str, int]] = {}
+    for ledger_record in ledger.records:
+        for column in ("opening", "debit", "credit", "closing", "statement_balance"):
+            amount = getattr(ledger_record, column)
+            if amount is not None and not -(2**63) <= amount <= 2**63 - 1:
+                errors.append(
+                    CellError(
+                        "Ledger",
+                        ledger_record.row_number,
+                        column,
+                        "money_range",
+                        "مبلغ خارج از محدوده ذخیره عدد صحیح ۶۴ بیتی است",
+                    )
+                )
 
     def error(sheet: str, row: int, column: str, code: str, message: str) -> None:
         errors.append(CellError(sheet, row, column, code, message))
@@ -117,6 +131,8 @@ def propose_workbook(content: bytes, snapshot: Snapshot) -> BatchValidation:
     mappings = {m.id: m for m in snapshot.mappings}
     original_rows = dict(rows)
     owner_contexts: list[tuple[str, str, str]] = []
+    root_contexts: list[tuple[str, str, dict[str, str]]] = []
+    base_notes = dict(notes)
     registry = {n.id: "Notes" for n in snapshot.notes}
     for sheet, identities in (("FormulaRows", rows), ("Mappings", mappings)):
         for identity in identities:
@@ -163,6 +179,21 @@ def propose_workbook(content: bytes, snapshot: Snapshot) -> BatchValidation:
                     "نسخه ردیف با نسخه مبنا یکسان نیست",
                 )
                 continue
+            if sheet == "Notes" and op in {"delete", "keep"}:
+                declared_parent = record["note_id"] if record["subnote_id"] else None
+                if base_notes[identity].parent != declared_parent:
+                    error(
+                        sheet,
+                        line,
+                        "note_id",
+                        "base_parent",
+                        "والد اعلام‌شده با والد زیریادداشت در نسخه مبنا یکسان نیست",
+                    )
+                    continue
+            if sheet == "Notes" and op != "delete" and record["subnote_id"]:
+                root_contexts.append((identity, record["note_id"], record))
+            if sheet in {"FormulaRows", "Mappings"} and op != "delete":
+                owner_contexts.append((identity, record["note_id"], record["subnote_id"]))
             if op == "delete":
                 del store[identity]
                 continue
@@ -202,8 +233,6 @@ def propose_workbook(content: bytes, snapshot: Snapshot) -> BatchValidation:
                     if op == "keep":
                         continue
                     owner = target(record)
-                    if record["subnote_id"]:
-                        owner_contexts.append((identity, record["note_id"], owner))
                     if old_row and op == "update" and owner != old_row.note:
                         raise ValueError("owner requires move")
                     rows[identity] = FormulaRow(
@@ -217,8 +246,6 @@ def propose_workbook(content: bytes, snapshot: Snapshot) -> BatchValidation:
                 else:
                     if op == "keep":
                         continue
-                    if record["subnote_id"]:
-                        owner_contexts.append((identity, record["note_id"], record["subnote_id"]))
                     mappings[identity] = AccountMapping(
                         identity, target(record), record["account_code"], record["mapping_type"]
                     )
@@ -232,11 +259,37 @@ def propose_workbook(content: bytes, snapshot: Snapshot) -> BatchValidation:
         error(sheet, line, column, code, message)
 
     for identity, root_id, child_id in owner_contexts:
-        child = notes.get(child_id)
-        if child is None or child.parent != root_id:
+        root = notes.get(root_id)
+        child = notes.get(child_id) if child_id else None
+        if (
+            root is None
+            or root.parent is not None
+            or (child_id and (child is None or child.parent != root_id))
+        ):
             node_error(
-                identity, "subnote_id", "parent_context", "زیریادداشت متعلق به ریشه اعلام‌شده نیست"
+                identity,
+                "subnote_id" if child_id else "note_id",
+                "parent_context",
+                "ریشه باید یادداشت اصلی باشد و زیریادداشت باید متعلق به همان ریشه باشد",
             )
+    for identity, root_id, record in root_contexts:
+        root = notes.get(root_id)
+        if root is None or root.parent is not None:
+            node_error(identity, "note_id", "root_context", "ریشه اعلام‌شده یادداشت اصلی معتبر نیست")
+            continue
+        for column, expected in (
+            ("note_number", root.number),
+            ("note_title", root.title),
+            ("statement", root.statement),
+            ("section", root.section),
+        ):
+            if record[column] and record[column] != expected:
+                node_error(
+                    identity,
+                    column,
+                    "root_context",
+                    "اطلاعات ریشه در ردیف زیریادداشت با یادداشت اصلی مقصد متناقض است",
+                )
     addresses: set[tuple[str | None, str]] = set()
     positions: set[tuple[str | None, int]] = set()
     for note in notes.values():
@@ -335,6 +388,8 @@ def propose_workbook(content: bytes, snapshot: Snapshot) -> BatchValidation:
         return Target(note_id, candidates[0].id)
 
     dependencies: dict[str, set[str]] = {}
+    note_dependencies: dict[str, set[str]] = {identity: set() for identity in notes}
+    cross_note_rows: dict[str, str] = {}
     for identity, row in tuple(rows.items()):
         previous = original_rows.get(identity)
         try:
@@ -361,6 +416,10 @@ def propose_workbook(content: bytes, snapshot: Snapshot) -> BatchValidation:
                 for call in binding.calls
             ):
                 raise ValueError("local binding must remain an earlier row of the same note")
+            for call in binding.calls:
+                if call.call.name != "row":
+                    note_dependencies[row.note].add(call.target.note)
+                    cross_note_rows[identity] = row.note
             rows[identity] = replace(row, binding=binding)
             dependencies[identity] = {call.target.row for call in binding.calls}
         except (ValueError, RecursionError, TypeError):
@@ -370,26 +429,23 @@ def propose_workbook(content: bytes, snapshot: Snapshot) -> BatchValidation:
                 "formula_binding",
                 "فرمول یا اتصال پایدار آن معتبر نیست؛ ارجاع را صریح اصلاح کنید",
             )
-    # Linear topological validation; do not recurse over workbook row counts.
-    counts = {identity: len(targets) for identity, targets in dependencies.items()}
-    dependents: dict[str, set[str]] = {}
-    for identity, targets in dependencies.items():
-        for dependency in targets:
-            dependents.setdefault(dependency, set()).add(identity)
-    ready = deque(identity for identity, count in counts.items() if count == 0)
-    while ready:
-        identity = ready.popleft()
-        for dependent in dependents.get(identity, ()):
-            counts[dependent] -= 1
-            if counts[dependent] == 0:
-                ready.append(dependent)
-    for identity, count in counts.items():
-        if count:
+    for identity in _cyclic_nodes(dependencies):
+        node_error(
+            identity,
+            "formula_logic",
+            "formula_cycle",
+            "چرخه یا وابستگی به چرخه در فرمول‌ها وجود دارد",
+        )
+    # evaluate_note evaluates the whole target note under a note-level stack,
+    # even when the requested target row itself is a constant.
+    cyclic_notes = _cyclic_nodes(note_dependencies)
+    for identity, owner in cross_note_rows.items():
+        if owner in cyclic_notes:
             node_error(
                 identity,
                 "formula_logic",
-                "formula_cycle",
-                "چرخه یا وابستگی به چرخه در فرمول‌ها وجود دارد",
+                "note_cycle",
+                "فراخوانی کامل یادداشت‌ها به چرخه می‌رسد؛ حتی اگر ارجاع ردیف‌ها بدون چرخه باشد",
             )
     if errors:
         return BatchValidation(errors=tuple(errors))
@@ -426,9 +482,7 @@ def _check_expression(expression: str, accounts: frozenset[str]) -> None:
                 ):
                     raise ValueError("account is outside selected source")
                 if len(node.args) == 2 and (
-                    not isinstance(node.args[1], Str)
-                    or node.args[1].value
-                    not in {"opening", "debit", "credit", "closing", "statement_balance"}
+                    not isinstance(node.args[1], Str) or node.args[1].value not in ACCOUNT_FIELDS
                 ):
                     raise ValueError("account field is invalid")
             elif node.name in {"row", "note", "subnote"}:
@@ -439,3 +493,20 @@ def _check_expression(expression: str, accounts: frozenset[str]) -> None:
                 pending.extend(node.args)
             else:
                 raise ValueError("unknown function")
+
+
+def _cyclic_nodes(dependencies: dict[str, set[str]]) -> set[str]:
+    """Nodes in or depending on cycles, linear time without recursion."""
+    counts = {identity: len(targets) for identity, targets in dependencies.items()}
+    dependents: dict[str, set[str]] = {}
+    for identity, targets in dependencies.items():
+        for dependency in targets:
+            dependents.setdefault(dependency, set()).add(identity)
+    ready = deque(identity for identity, count in counts.items() if count == 0)
+    while ready:
+        identity = ready.popleft()
+        for dependent in dependents.get(identity, ()):
+            counts[dependent] -= 1
+            if counts[dependent] == 0:
+                ready.append(dependent)
+    return {identity for identity, count in counts.items() if count}

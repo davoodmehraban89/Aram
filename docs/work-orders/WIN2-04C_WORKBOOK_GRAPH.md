@@ -47,3 +47,21 @@ Unsupported renumber policy fails closed. Binding JSON is ignored as authority.
 The current richer Snapshot must be constructed from authoritative retained
 metadata; it is not accepted from client JSON. Formula rows/mappings remain
 proposal-local; persistence/normal-app use is NOT accepted by this slice.
+
+## PR204 correction gate (owner independent review)
+Baseline9bb3f71693d0705a9206bcaf7978ee2316927ed4 new regressions19FAIL17PASS
+53deselected; PR evidence7583738310. Correct only existing allowed files:
+1. acct uses actual note_engine._FIELDS; statement_balance rejected until engine
+   supports it (it remains a valid optional stored ledger amount, NOT acct field).
+2. Validate both row dependency DAG and whole-note call graph, matching evaluator
+   stack. A0->B0 and B1->A1 has no row cycle but fails whole-note evaluation;
+   reproduced in actual SQLAlchemy-backed evaluator, not just a synthetic graph.
+3. Delete/keep subnote parent matches immutable base before deleting; row/mapping
+   final root must be root and explicit child belongs to it. Subnote root number,
+   title, statement, section conflict produces Persian root_context diagnostics.
+4. All five imported money fields must fit signed BIGINT before proposal exists;
+   inclusive -9223372036854775808/+9223372036854775807 allowed, outside rejected
+   with exact physical sheet/row/column. This is storage safety, no new rounding.
+92development semantic tests PASS/97%modulecoverage; previous T1 stopped and
+not accepted. Fresh revised-head ownclone/venv/fullbackend/CI/review mandatory.
+No changes to architecture/role prompts. Atomic persistence still next slice.

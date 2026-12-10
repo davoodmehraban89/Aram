@@ -499,3 +499,9 @@ T11130backendPASS57skip92%/domain97%,237focusedPASS5skip actualDB regressions,
 pending. Whole workbook atomic apply/replay/source-store recovery and actualDB
 races remain immediate next, not satisfied by pure validation. Financial
 activation/fullphase/Windows final188AND192+everydelivery gates remain OPEN.
+
+PR204 correction: owner findings reproduced19FAIL17PASS before fixing; baseline
+9bb3f71 NOT ACCEPTED.92semantic development tests PASS97%coverage now cover
+actual acct fields/whole-note cycles/base-delete+final-root context/signedBIGINT
+money bounds and physical diagnostics. Revisedhead independentT1/CI/review
+pending. No persistence/importer or financial activation accepted.

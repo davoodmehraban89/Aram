@@ -407,7 +407,7 @@ def test_cross_note_cycle_is_not_an_applicable_proposal(snapshot):
         content(snapshot, {"FormulaRows": [row(formula_logic='note("2",0)')]}), snapshot
     )
     assert result.proposal is None
-    assert {e.code for e in result.errors} == {"formula_cycle"}
+    assert {"formula_cycle", "note_cycle"} <= {e.code for e in result.errors}
 
 
 def test_arithmetic_edit_preserves_existing_stable_call(snapshot):
@@ -541,3 +541,177 @@ def test_child_parent_requires_explicit_move(snapshot):
 def test_persistence_text_limits_rejected_in_preview(snapshot, sheet, record):
     result = propose_workbook(content(snapshot, {sheet: [record]}), snapshot)
     assert result.errors and result.proposal is None
+
+
+@pytest.mark.parametrize("field", ["opening", "debit", "credit", "closing", "statement_balance"])
+def test_review_acct_fields_match_real_engine(snapshot, field):
+    from aram_backend.services.note_engine import _FIELDS
+
+    result = propose_workbook(
+        content(snapshot, {"FormulaRows": [row(formula_logic=f'acct("0010002","{field}")')]}),
+        snapshot,
+    )
+    assert (result.proposal is not None) == (field in _FIELDS)
+    if field not in _FIELDS:
+        assert any(e.column == "formula_logic" for e in result.errors)
+
+
+def test_review_note_evaluation_cycle_without_row_cycle(snapshot):
+    # A0 -> B0 and B1 -> A1 form a DAG of rows but A -> B -> A
+    # re-enters evaluate_note's stack because it evaluates a whole note at once.
+    n2 = Note("n2", None, 1, "2", "Second", "BS", "assets", rows=("b0", "b1"))
+    snapshot = replace(
+        snapshot,
+        notes=snapshot.notes + (n2,),
+        rows=(
+            FormulaRow(
+                "r1", "n1", 0, "A0", 'note("2",0)', bound('note("2",0)', Target("n2", "b0"))
+            ),
+            FormulaRow("a1", "n1", 1, "A1", "1", bound("1")),
+            FormulaRow("b0", "n2", 0, "B0", "1", bound("1")),
+            FormulaRow(
+                "b1", "n2", 1, "B1", 'note("1",1)', bound('note("1",1)', Target("n1", "a1"))
+            ),
+        ),
+    )
+    result = propose_workbook(content(snapshot), snapshot)
+    assert result.proposal is None
+    assert any(e.code == "note_cycle" for e in result.errors)
+
+
+@pytest.fixture
+def child_snapshot(snapshot):
+    child = Note("child", "n1", 0, "1", "Child", "BS", "assets")
+    n2 = Note("n2", None, 1, "2", "Second", "BS", "assets")
+    return replace(snapshot, notes=snapshot.notes + (child, n2))
+
+
+def test_review_delete_subnote_checks_base_parent(child_snapshot):
+    result = propose_workbook(
+        content(child_snapshot, {"Notes": [note("delete", note_id="n2", subnote_id="child")]}),
+        child_snapshot,
+    )
+    assert result.proposal is None
+    assert any(e.column == "note_id" and e.code == "base_parent" for e in result.errors)
+
+
+@pytest.mark.parametrize(
+    "sheet,record",
+    [
+        ("Mappings", mapping(note_id="child")),
+        ("FormulaRows", row("move", note_id="child")),
+    ],
+)
+def test_review_child_cannot_be_disguised_as_root_destination(child_snapshot, sheet, record):
+    result = propose_workbook(content(child_snapshot, {sheet: [record]}), child_snapshot)
+    assert result.proposal is None
+    assert any(e.code == "parent_context" for e in result.errors)
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("note_number", "999"),
+        ("note_title", "Contradictory root"),
+        ("statement", "IS"),
+        ("section", "other"),
+    ],
+)
+def test_review_subnote_root_context_must_match(child_snapshot, field, value):
+    record = note(note_id="n1", subnote_id="child", subnote_title="Child", **{field: value})
+    result = propose_workbook(content(child_snapshot, {"Notes": [record]}), child_snapshot)
+    assert result.proposal is None
+    assert any(e.column == field and e.code == "root_context" for e in result.errors)
+
+
+@pytest.mark.parametrize("column", ["opening", "debit", "credit", "closing", "statement_balance"])
+@pytest.mark.parametrize(
+    "value,valid",
+    [
+        (str(-(2**63)), True),
+        (str(2**63 - 1), True),
+        (str(-(2**63) - 1), False),
+        (str(2**63), False),
+    ],
+)
+def test_review_bigint_storage_limits_and_coordinates(snapshot, column, value, valid):
+    from decimal import Decimal
+
+    ledger_row = dict(
+        account_code="0010002",
+        general_code="001",
+        subsidiary_code="0002",
+        fiscal_year="1404",
+        opening="0",
+        debit="0",
+        credit="0",
+        closing="0",
+    ) | {column: value}
+    result = propose_workbook(
+        content(snapshot, {"Ledger": [ledger_row]}, ledger_mode="replace"), snapshot
+    )
+    assert (result.proposal is not None) == valid
+    if valid:
+        assert getattr(result.proposal.ledger[0], column) == Decimal(value)
+    else:
+        assert any(
+            (e.sheet, e.row, e.column, e.code) == ("Ledger", 2, column, "money_range")
+            for e in result.errors
+        )
+
+
+def test_review_note_cycle_is_reproduced_in_real_evaluator(session):
+    from aram_backend.services.note_engine import NoteEngineError, evaluate_note
+    from test_note_engine import _row
+    from test_statement_build import _note, _setup
+
+    year, _ = _setup(session)
+    a = _note(session, year, "1", "A", "BS", "assets")
+    b = _note(session, year, "2", "B", "BS", "assets")
+    _row(session, a, 0, "A0", 'note("2",0)')
+    _row(session, a, 1, "A1", "1")
+    _row(session, b, 0, "B0", "1")
+    _row(session, b, 1, "B1", 'note("1",1)')
+    with pytest.raises(NoteEngineError, match="circular note reference"):
+        evaluate_note(session, a.id)
+
+
+def test_review_same_note_named_call_reenters_note_stack(snapshot):
+    r2 = FormulaRow(
+        "r2", "n1", 1, "Reference", 'note("1",0)', bound('note("1",0)', Target("n1", "r1"))
+    )
+    snapshot = replace(snapshot, rows=snapshot.rows + (r2,))
+    result = propose_workbook(content(snapshot), snapshot)
+    assert result.proposal is None
+    assert any(e.code == "note_cycle" for e in result.errors)
+
+
+def test_review_bigint_overflow_keeps_physical_coordinate_after_blank(snapshot):
+    from io import BytesIO
+
+    from openpyxl import load_workbook
+
+    valid = dict(
+        account_code="0010002",
+        general_code="001",
+        subsidiary_code="0002",
+        fiscal_year="1404",
+        opening="0",
+        debit="0",
+        credit="0",
+        closing="0",
+    )
+    wire = content(
+        snapshot, {"Ledger": [valid, valid | {"credit": str(2**63)}]}, ledger_mode="replace"
+    )
+    workbook = load_workbook(BytesIO(wire))
+    workbook["Ledger"].insert_rows(3)
+    output = BytesIO()
+    workbook.save(output)
+    workbook.close()
+    result = propose_workbook(output.getvalue(), snapshot)
+    assert result.proposal is None
+    assert any(
+        (e.sheet, e.row, e.column, e.code) == ("Ledger", 4, "credit", "money_range")
+        for e in result.errors
+    )
