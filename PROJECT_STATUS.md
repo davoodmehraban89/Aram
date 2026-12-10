@@ -530,3 +530,26 @@ default financial build/runtime unchanged. No API/UI confirmation exposed.
 Unreachable shared-hash blob after rollback is recovery residue, not successful
 import. Exacthead independentT1/CI/review pending; phase/financial/source restore/
 finalSetup gates remain OPEN.
+
+### WIN2-04D205 accepted; shared HTTP/IO04E next
+
+205 squash8e43eb0c0f36a4e9be89f6d547dc41bd6a98d45e/verdict7585707104:
+independent1246backendPASS81skip92%/domain97%,377focusedPASS5skipactualDB,
+181frontendPASS/8realAPIbrowser8.1s/all7sameSHA CI+cleanreviewPASS. Retained
+DRAFT transaction only; no default financial/legacy LedgerBalance activation.
+04E read-only preview+selected-file hash guard groundwork4actualSQLitePGPASS
+5.34s/modulemypyPASS. Uncommitted next service/test/order, NOT newPR acceptance.
+Next actual authenticated HTTP/download exports then shared UI; preview file hash
+must bind confirmation bytes and service must replan locked. No new customer
+Setup/tag/release. Source-byte restore/financial/final188AND192/all delivery gates OPEN.
+
+### WIN2-04E shared workbook HTTP candidate
+
+Base8e43eb0c0f36a4e9be89f6d547dc41bd6a98d45e: authenticated scoped download,
+read-only structured preview and selected-byte-hash confirm routes now prepared.
+Blank/current-structure keep; explicit raw-ledger replace; synthetic only in
+empty captured period.74localactualSQLitePG IO+HTTP+atomicPASS96.31s/50services
+mypyPASS, incl basename lineage baseline failure then correction, role/expired/
+size/stale/hash/late failure/retry/reopen/current child+raw ledger roundtrip.
+Full exacthead independentT1/CI/review pending. New workbook UI/browser workflow
+NOT implemented/accepted; no default financial/source restore/finalSetup claim.

@@ -17,6 +17,7 @@ from aram_backend.schemas import EntityDescriptor, EnumCatalog, HealthResponse, 
 from aram_backend.services.workspace_sealing import WorkspaceSealedError
 from aram_backend.statement_api import router as statement_router
 from aram_backend.workspace_api import router as workspace_router
+from aram_backend.workspace_workbook_api import router as workbook_router
 from aram_backend.workspace_fence import MESSAGE as WORKSPACE_SEALED
 
 settings = get_settings()
@@ -37,6 +38,7 @@ app.include_router(statement_router)
 app.include_router(admin_router)
 
 app.include_router(workspace_router)
+app.include_router(workbook_router)
 
 
 @app.exception_handler(WorkspaceSealedError)
