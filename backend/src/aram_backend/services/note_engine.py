@@ -243,6 +243,10 @@ def _revision_context(session: Session, year_id: int, revision: int) -> dict[str
     from aram_backend.services.workspace_identity import reconstruct
 
     document = reconstruct(session, year_id, revision)["document"]
+    if "workbook" in document:
+        from aram_backend.services.workspace_import import workbook_context
+
+        return workbook_context(document["workbook"], year_id)
     identities = document["identities"]
     notes: dict[Any, Any] = {}
     owners: dict[str, str] = {}

@@ -55,6 +55,8 @@ def retained_graph(
     if receipt["digest"] != digest:
         raise WorkspacePreviewError("workspace digest differs; reload preview")
     document = receipt["document"]
+    if "workbook" in document:
+        raise WorkspacePreviewError("use the versioned workbook editor for this revision")
     if "editor_graph" in document:
         graph = load_graph(document["editor_graph"])
         return graph

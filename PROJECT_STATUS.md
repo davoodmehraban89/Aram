@@ -505,3 +505,28 @@ PR204 correction: owner findings reproduced19FAIL17PASS before fixing; baseline
 actual acct fields/whole-note cycles/base-delete+final-root context/signedBIGINT
 money bounds and physical diagnostics. Revisedhead independentT1/CI/review
 pending. No persistence/importer or financial activation accepted.
+
+### WIN2-04C204 corrected acceptance; atomic04D started
+
+204 squash59b28e33a9b1af583026b3134c5858049ba39f92/verdict7584208096:
+four review cases first reproduced19FAIL17PASS, then fixed92semanticPASS;
+independent1222backendPASS57skip/329focusedPASS5skip actualDB/181frontendPASS/
+8realAPIbrowser12.2s/all7correctedSHA CI+cleanreviewPASS. Pure semantics only.
+04D authoritative snapshot adapter4actualSQLitePGPASS8.37s/modulemypyPASS;
+confirmation writer/endpoint NOT implemented. Next same-transaction locked
+replan/full retained payload/source+head+receipt, latefailure/race/retry proofs.
+Draft new service/test/order and these records are uncommitted next-slice work,
+not part of204. Financial activation/fullphase/finalSetup remain OPEN.
+
+### WIN2-04D atomic retained draft workbook candidate
+
+At base59b28e33a9b1af583026b3134c5858049ba39f92, one transaction now covers
+locked server replan/stable UUIDs/whole-file provenance/full draft payload/head/
+immutable replay receipt.48localactualSQLitePGPASS56.08s/services49mypyPASS:
+both source race orders, concurrent import stale/replay, late receipt failure
+all-table rollback+retry, retained history/explicit evaluation/second import.
+Raw replacement ledger is retained in DRAFT REVISION, NOT legacy LedgerBalance;
+default financial build/runtime unchanged. No API/UI confirmation exposed.
+Unreachable shared-hash blob after rollback is recovery residue, not successful
+import. Exacthead independentT1/CI/review pending; phase/financial/source restore/
+finalSetup gates remain OPEN.
