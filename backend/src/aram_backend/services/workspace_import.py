@@ -137,6 +137,7 @@ def confirm_workbook(
     actor: str,
     request_key: str,
     store: SourceStore,
+    filename: str | None = None,
 ) -> dict[str, Any]:
     """One retained draft transaction. Caller supplies authenticated actor/scope.
 
@@ -144,6 +145,14 @@ def confirm_workbook(
     remain as an unreachable content-addressed blob after rollback; never delete
     a shared hash. Only committed source metadata constitutes retained provenance.
     """
+    if filename is not None and (
+        not filename
+        or len(filename) > 512
+        or "/" in filename
+        or "\\" in filename
+        or not filename.lower().endswith(".xlsx")
+    ):
+        raise WorkbookImportError("workbook filename must be a safe XLSX basename")
     if not actor.strip() or not request_key.strip() or len(actor) > 128 or len(request_key) > 128:
         raise WorkbookImportError("actor and request key required, maximum128 characters")
     if any(type(value) is not int or value <= 0 for value in (company_id, year_id)):
@@ -194,7 +203,7 @@ def confirm_workbook(
             source = register_source_document(
                 session,
                 year_id=year_id,
-                filename="workspace-" + sha256(content).hexdigest() + ".xlsx",
+                filename=filename or "workspace-" + sha256(content).hexdigest() + ".xlsx",
                 document_type="workspace_workbook",
                 content=content,
                 store=store,
