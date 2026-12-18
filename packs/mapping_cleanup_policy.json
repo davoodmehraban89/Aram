@@ -1,0 +1,6 @@
+{
+  "equity_only": ["8491"],
+  "excluded_system": ["8999"],
+  "paired_zero_net": [["8237", "8238"], ["8242", "8251"]],
+  "placeholder_notes": ["", "-", "--", "0"]
+}
