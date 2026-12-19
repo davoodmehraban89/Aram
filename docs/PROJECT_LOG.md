@@ -241,3 +241,9 @@ Live base0a8b2a590e5a34435515c234a2a028340c4a7f26, no openPR; postmergeCI4830432
   receipt, T5 migration and compatibility tests. Source rows, uncertain mappings
   and exact amounts are retained. The v0.1 sample hash is preserved.
 - Acceptance and checks are recorded in the focused Task B PR.
+
+## WO-A Task C — 1404 reconciliation candidate
+
+- Persisted BS/IS for both years from 252,826 real ledger rows and the cleaned mapping. Compared 72 official cells with the candidate and reported missing output and partial differences.
+- All 13 protected hashes were identical before and after the run. Focused on SQLite-backed tests: 24 passed, 4 skipped.
+- [PR #219](https://github.com/davoodmehraban89/Aram/pull/219) holds the [report](reconciliation_1404.md) for independent review. Financial acceptance remains open.

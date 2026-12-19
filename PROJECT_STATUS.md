@@ -10,7 +10,8 @@ Task A merged as [#216](https://github.com/davoodmehraban89/Aram/pull/216) at
 `0d8fbe7aea302f5f85bbf294777cf4d26b607e2c`. Task B merged as [#217](https://github.com/davoodmehraban89/Aram/pull/217) at
 `6bad2e5f29717403c4e956b597f28b89e11eb27b`; all seven exact-head CI checks passed.
 Task C is the [current work order](docs/work-orders/WO_A_TASK_C_HANDOFF.md),
-[PR #219](https://github.com/davoodmehraban89/Aram/pull/219), execution pending.
+[PR #219](https://github.com/davoodmehraban89/Aram/pull/219) contains the [reconciliation](docs/reconciliation_1404.md)
+from both ledgers. Missing statement lines leave the full financial difference indeterminate. Independent review is pending.
 WIN2-04F remains a separate UI scope.
 
 **WIN2-03D accepted #194:** squash564c089625554b9f21ac7e22541b119cc3d10b2a (remote merge2026-12-09T07:07:40Z), exactbc55d9eb813c742d9102f3a35e1c9b1c8d0b5efd. Fresh independent1025PASS/16skip584.99s91.86%/domain97%, frontend162PASS coverage/lint/types/build; realSQLite/PG identity27PASS/1syntax-specificskip. All7CI PASS backend48247444922/hygiene48247445019/Windows48247444912; Codex7543081343 clean, verdict7543299354. Three valid review issues fixed (source-order compaction, exact JSON numbers, selected-sibling-only renumber). Pure preview accepted, not normal-app UI/apply/activation; prior194pending wording below is superseded.
