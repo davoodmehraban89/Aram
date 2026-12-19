@@ -225,6 +225,14 @@ Live base0a8b2a590e5a34435515c234a2a028340c4a7f26, no openPR; postmergeCI4830432
 - WIN2-04E shared workbook HTTP candidate at base8e43eb0: scoped authenticated .xlsx blank/current-structure keep and explicit raw-ledger replace downloads, isolated synthetic empty-period sample, structured read-only preview and exact-byte-hash confirm delegating205 lock/replay. Real HTTP server actor ignores forged input, role/expired/size/type/scope/stale/hash guards, no internal paths; durable reopen/receipt retry/late HTTP rollback. Current child/row/binding/raw>2^53 ledger export/reimport preserves metadata; no GET auto-capture. Uploaded basename lineage integration defect reproduced1SQLiteFAIL1PGskip before optional205 filename adapter; then74actualSQLitePG IO+HTTP+atomic regressionPASS96.31s/services50mypyPASS. Filename default unchanged for old service callers, same content/key renamed retry retains first name. No new frontend/browser workbook workflow/default financial activation/source restore/Setup acceptance; exactheadT1/CI/review pending. No architecture/role prompt changes.
 -206 owner corrections first baseline2SQLiteFAIL2PGskip atdf6d67a (/tmp/aram-206-review-baseline.log), old independent stopped after403focusedPASS5skip WITHOUT verdict. Added persistent server-HMAC preview_id required by HTTPconfirm, bound user/company/year/file including base revision/source fingerprint; random256bit private key atomic complete0600 install, no DBpreview writes, corruption503, failclosed after key loss, no expiry blocking oldreceipt recovery. Locked205 replan unchanged. Preview changes notes/rows/mappings carries stableID/operation/fullbefore+after incl parent/position/deletion/config/formula identitybindings/mapping targets, exactDecimal strings. ActualSQLitePGHTTP direct-confirm/forgery/actor/changedfile/replay-after-later-head/newclient plus actualproposal delete/move/formulatarget and keyconcurrency/permission tests;84IO+HTTP+atomicPASS107.37s/50servicesmypy/ruffPASS after one missing-import harnessFAIL corrected. Revisedhead independent+CI/review required before206 merge; UI separate/uncommitted and reload-after-committed-lost-response proof mandatory. No architecture/role prompt changes/financial/phase/Setup claim.
 
+## Note engine baseline type check
+
+- The accepted workspace rows carry a stable identity; legacy ORM rows do not.
+  Narrow their representation at the workspace-only lookup for mypy 2.5.
+- This is a prerequisite for the Task B CI run. Formula behavior and audit
+  values are unchanged. SQLite binding, legacy, and retained-workspace
+  regressions accompany this change.
+
 ## WO-A Task B — Pilot v0.2 handoff and durable import
 
 - Recovered the published Task B files from `9a7053a` onto the accepted Task A

@@ -180,6 +180,10 @@ def evaluate_note(
 
     out_rows = []
     for row in rows:
+        # Retained contexts supply namespace rows with stable UUIDs.
+        row_identity = (
+            cast(str, cast(SimpleNamespace, row).identity) if _workspace is not None else None
+        )
         referenced: set[str] = set()
         if row.formula_logic:
             try:
@@ -188,7 +192,7 @@ def evaluate_note(
                 if _workspace is None:
                     value = eval_formula(row.formula_logic, resolver)
                 else:
-                    stored = _workspace["bindings"].get(row.identity)
+                    stored = _workspace["bindings"].get(row_identity)
                     if stored is None:
                         raise FormulaError("missing persisted row binding; reconcile diagnostic")
                     bound = load_binding(stored)
@@ -202,8 +206,8 @@ def evaluate_note(
         else:
             value = _ZERO
         values[row.row_order] = value
-        if _workspace is not None:
-            stable_values[row.identity] = value
+        if row_identity is not None:
+            stable_values[row_identity] = value
         out_rows.append(
             {
                 "row_order": row.row_order,
@@ -211,7 +215,7 @@ def evaluate_note(
                 "formula": row.formula_logic,
                 "value": str(value),
                 "accounts_referenced": sorted(referenced),
-                **({"row_identity": row.identity} if _workspace is not None else {}),
+                **({"row_identity": row_identity} if _workspace is not None else {}),
             }
         )
 
