@@ -298,6 +298,8 @@ class LedgerBalance(TimestampMixin, YearOwnedMixin, Base):
     detail2_code: Mapped[str] = mapped_column(String(128), default="")
     detail3_code: Mapped[str] = mapped_column(String(128), default="")
     detail4_code: Mapped[str] = mapped_column(String(128), default="")
+    detail5_code: Mapped[str] = mapped_column(String(128), default="", server_default="")
+    detail5_name: Mapped[str] = mapped_column(String(512), default="", server_default="")
     account_name: Mapped[str] = mapped_column(String(512))
     opening: Mapped[Decimal] = mapped_column(Rial(), default=Decimal(0))
     debit: Mapped[Decimal] = mapped_column(Rial(), default=Decimal(0))

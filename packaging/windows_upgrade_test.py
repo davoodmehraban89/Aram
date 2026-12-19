@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
-from windows_upgrade_snapshot import snapshot
+from windows_upgrade_snapshot import assert_retained, snapshot
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "trial-evidence"
@@ -206,9 +206,7 @@ try:
             json.dumps({"snapshot": current}, indent=2), encoding="utf-8"
         )
     else:
-        assert current == expected["snapshot"], (
-            "Retained company/user/year/financial data changed"
-        )
+        assert_retained(expected["snapshot"], current)
         (OUT / "upgrade-result.json").write_text(
             json.dumps(
                 {
@@ -228,7 +226,8 @@ try:
                         "stop + private backup + install over existing app without uninstall",
                         "default APPDATA data path unchanged before first new launch",
                         "same admin/preparer login + saved period + lineage + export",
-                        "all retained table and source-store hashes unchanged",
+                        "all retained columns and source-store hashes unchanged",
+                        "new ledger T5 fields initialized empty if introduced by migration",
                     ],
                     "snapshot": current,
                 },

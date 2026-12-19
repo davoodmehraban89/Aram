@@ -4,6 +4,14 @@
 
 ## Active execution and continuation
 
+**Current WO-A status:** #206 merged at `50983fb5441d4b6641ac3cf7ad6fb5a0140a4e0c`
+after [API acceptance](https://github.com/davoodmehraban89/Aram/pull/206#issuecomment-7842176234).
+Task A merged as [#216](https://github.com/davoodmehraban89/Aram/pull/216) at
+`0d8fbe7aea302f5f85bbf294777cf4d26b607e2c`. Task B is the
+[current work order](docs/work-orders/WO_A_TASK_B_HANDOFF.md). Its v0.2
+draft import, schema and verifier are in the candidate PR. Task C follows Task B
+acceptance. WIN2-04F remains a separate UI scope.
+
 **WIN2-03D accepted #194:** squash564c089625554b9f21ac7e22541b119cc3d10b2a (remote merge2026-12-09T07:07:40Z), exactbc55d9eb813c742d9102f3a35e1c9b1c8d0b5efd. Fresh independent1025PASS/16skip584.99s91.86%/domain97%, frontend162PASS coverage/lint/types/build; realSQLite/PG identity27PASS/1syntax-specificskip. All7CI PASS backend48247444922/hygiene48247445019/Windows48247444912; Codex7543081343 clean, verdict7543299354. Three valid review issues fixed (source-order compaction, exact JSON numbers, selected-sibling-only renumber). Pure preview accepted, not normal-app UI/apply/activation; prior194pending wording below is superseded.
 
 **WIN2-03E accepted #195:** squash8baf75561ea4948f86fd2ae4f526eec3cf73a0aa (remote2026-12-09T07:53:41Z), exacta13e6a181c034bb9603ea3b3d1b8ab8cf713fdef. Fresh independent1030PASS21skip571.09s91.89%/domain97%, frontend162PASS coverage/lint/types/build; separate realSQLite/PG+planner52PASS1syntax-specificskip. All7CI PASS backend48249793066/hygiene48249793028/Windows48249793041; Codex7543412215 clean, verdict7544320302. Read-only retained bridge accepted, not live-source attestation or completed normal-app editing.

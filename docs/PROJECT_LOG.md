@@ -232,3 +232,12 @@ Live base0a8b2a590e5a34435515c234a2a028340c4a7f26, no openPR; postmergeCI4830432
 - This is a prerequisite for the Task B CI run. Formula behavior and audit
   values are unchanged. SQLite binding, legacy, and retained-workspace
   regressions accompany this change.
+
+## WO-A Task B — Pilot v0.2 handoff and durable import
+
+- Recovered the published Task B files from `9a7053a` onto the accepted Task A
+  base `0d8fbe7`. The unpushed Arena importer was not part of that commit.
+- Added an authenticated v0.2 raw import across declared years, immutable per-file
+  receipt, T5 migration and compatibility tests. Source rows, uncertain mappings
+  and exact amounts are retained. The v0.1 sample hash is preserved.
+- Acceptance and checks are recorded in the focused Task B PR.

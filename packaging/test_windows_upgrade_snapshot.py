@@ -8,7 +8,7 @@ import unittest
 from contextlib import closing
 from pathlib import Path
 
-from windows_upgrade_snapshot import TABLES, snapshot
+from windows_upgrade_snapshot import TABLES, assert_retained, snapshot
 
 
 class SnapshotTests(unittest.TestCase):
@@ -66,6 +66,34 @@ class SnapshotTests(unittest.TestCase):
             with closing(sqlite3.connect(root / "aram.db")) as db, db:
                 db.execute("UPDATE users SET value=?", ("changed user",))
             self.assertNotEqual(original, snapshot(root))
+
+    def test_only_empty_new_t5_is_accepted_and_existing_t5_is_retained(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            with closing(sqlite3.connect(root / "aram.db")) as db, db:
+                for table in TABLES:
+                    db.execute(f'CREATE TABLE "{table}" (value TEXT)')
+                    db.execute(f'INSERT INTO "{table}" VALUES (?)', ("original",))
+            before = snapshot(root)
+            with closing(sqlite3.connect(root / "aram.db")) as db, db:
+                for column in ("detail5_code", "detail5_name"):
+                    db.execute(
+                        f"ALTER TABLE ledger_balances ADD COLUMN {column} TEXT NOT NULL DEFAULT ''"
+                    )
+            migrated = snapshot(root)
+            assert_retained(before, migrated)
+            with closing(sqlite3.connect(root / "aram.db")) as db, db:
+                db.execute("UPDATE ledger_balances SET detail5_code = '01'")
+            with self.assertRaisesRegex(AssertionError, "populated T5"):
+                assert_retained(before, snapshot(root))
+            with self.assertRaisesRegex(AssertionError, "T5 values changed"):
+                assert_retained(migrated, snapshot(root))
+            with closing(sqlite3.connect(root / "aram.db")) as db, db:
+                db.execute(
+                    "UPDATE ledger_balances SET value = 'changed', detail5_code = ''"
+                )
+            with self.assertRaisesRegex(AssertionError, "Retained tables changed"):
+                assert_retained(before, snapshot(root))
 
 
 if __name__ == "__main__":

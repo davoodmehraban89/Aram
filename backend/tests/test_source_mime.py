@@ -80,11 +80,13 @@ def test_populated_mime_upgrade_preserves_existing_metadata(identity_engine):
                 text("ALTER TABLE source_files ALTER COLUMN content_type TYPE VARCHAR(64)")
             )
     assert current_revision(url) == "20261203_20"
-    assert upgrade_to_head(url) == "20261203_21"
-    assert upgrade_to_head(url) == "20261203_21"
+    assert upgrade_to_head(url) == "20261203_22"
+    assert upgrade_to_head(url) == "20261203_22"
     with Session(engine) as fresh:
         old = fresh.get(SourceFile, "a" * 64)
         assert (old.size, old.content_type, old.stored_path) == (3, "text/csv", "synthetic/old.csv")
+    # Exercise the MIME downgrade itself after newer revisions have been removed.
+    command.downgrade(cfg, "20261203_21")
     # A real long MIME must never be truncated to fit an unsafe downgrade.
     with engine.begin() as connection:
         connection.execute(

@@ -37,6 +37,8 @@ class LedgerRecord:
     statement_balance: Decimal | None = None
     source_note: str = ""
     source_detail_note: str = ""
+    t5_code: str = ""
+    t5_name: str = ""
 
 
 @dataclass(frozen=True)

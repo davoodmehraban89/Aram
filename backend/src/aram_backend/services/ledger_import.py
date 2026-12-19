@@ -61,6 +61,8 @@ def import_ledger_balances(
                 detail2_code=levels.detail2_code,
                 detail3_code=levels.detail3_code,
                 detail4_code=levels.detail4_code,
+                detail5_code=record.t5_code,
+                detail5_name=record.t5_name,
                 account_name=record.account_name,
                 opening=record.opening,
                 debit=record.debit,
