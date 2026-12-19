@@ -191,3 +191,22 @@ def test_mapping_effects_do_not_guess_capital_class_or_change_entry_type():
     result = mapping_effects(content(book))[0]
     assert result["reason"] == "unmapped_account"
     assert result["closing"] == "1"
+
+
+def test_large_numeric_excel_cell_requires_exact_text():
+    book = load_workbook(TEMPLATE)
+    book["Accounts"].cell(2, HEADERS_V02["Accounts"].index("closing") + 1, 2**53)
+    result = preflight_v02(content(book))
+    assert not result.valid
+    assert any(issue.code == "EXACT_AMOUNT_MUST_BE_TEXT" for issue in result.issues)
+
+
+def test_missing_note_and_missing_detail_keep_attribution_unresolved():
+    from aram_backend.pilot_workbook_v02 import mapping_effects
+
+    book = load_workbook(TEMPLATE)
+    book["Mapping"].cell(2, HEADERS_V02["Mapping"].index("cap_class") + 1, None).value = None
+    book["Notes"].delete_rows(2)
+    assert mapping_effects(content(book))[0]["reason"] == "missing_or_incompatible_note"
+    book["Mapping"].cell(2, HEADERS_V02["Mapping"].index("account_level") + 1, "Detail5")
+    assert mapping_effects(content(book))[0]["reason"] == "missing_detail_discriminator"

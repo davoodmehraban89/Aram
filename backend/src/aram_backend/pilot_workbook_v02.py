@@ -11,6 +11,7 @@ from typing import Any
 from zipfile import BadZipFile
 
 from openpyxl import load_workbook
+from openpyxl.utils.exceptions import InvalidFileException
 
 from aram_backend.pilot_workbook import SHEET_HEADERS, PilotIssue, PilotPreflightResult
 
@@ -45,16 +46,24 @@ def read_v02(content: bytes) -> dict[str, list[tuple[int, dict[str, Any]]]]:
 def preflight_v02(
     content: bytes, *, excluded_system_accounts: frozenset[str] = frozenset()
 ) -> PilotPreflightResult:
-    issues = []
+    try:
+        sheets = read_v02(content)
+    except (ValueError, OSError, KeyError, BadZipFile, InvalidFileException) as exc:
+        issue = PilotIssue("ERROR", "INVALID_WORKBOOK", "__workbook__", 0, "", str(exc))
+        return PilotPreflightResult(False, (issue,), {"ERROR": 1})
+    return validate_v02_sheets(sheets, excluded_system_accounts=excluded_system_accounts)
+
+
+def validate_v02_sheets(
+    sheets: dict[str, list[tuple[int, dict[str, Any]]]],
+    *,
+    excluded_system_accounts: frozenset[str] = frozenset(),
+) -> PilotPreflightResult:
+    issues: list[PilotIssue] = []
 
     def issue(code, sheet, row, field, message, severity="ERROR"):
         issues.append(PilotIssue(severity, code, sheet, row, field, message))
 
-    try:
-        sheets = read_v02(content)
-    except (ValueError, OSError, KeyError, BadZipFile) as exc:
-        issue("INVALID_WORKBOOK", "__workbook__", 0, "", str(exc))
-        return PilotPreflightResult(False, tuple(issues), {"ERROR": 1})
     companies = set()
     if not sheets["Company"]:
         issue("MISSING_COMPANY", "Company", 0, "company_code", "At least one period is required.")
@@ -218,6 +227,16 @@ def preflight_v02(
                 ]
                 if any(not v.is_finite() for v in amounts):
                     raise ValueError("nonfinite")
+                fields = ("opening", "debit", "credit", "closing", "closing_delta")
+                for field, amount in zip(fields, amounts, strict=True):
+                    if not isinstance(row[field], str) and abs(amount) > 2**53 - 1:
+                        issue(
+                            "EXACT_AMOUNT_MUST_BE_TEXT",
+                            name,
+                            number,
+                            field,
+                            "Large exact amounts must be supplied as text.",
+                        )
                 opening, debit, credit, closing, declared = amounts
                 delta = opening + debit - credit - closing
                 if delta != declared:
@@ -292,19 +311,30 @@ def mapping_effects(
     row and original source_row. Unresolved/multi-match rows are NOT operational
     mappings; callers must keep their balances in explicit exceptions.
     """
-    validation = preflight_v02(content, excluded_system_accounts=excluded_system_accounts)
+    sheets = read_v02(content)
+    validation = validate_v02_sheets(sheets, excluded_system_accounts=excluded_system_accounts)
     if not validation.valid:
         raise ValueError("v0.2 preflight failed")
-    sheets = read_v02(content)
+    return mapping_effects_from_sheets(sheets)
+
+
+def mapping_effects_from_sheets(
+    sheets: dict[str, list[tuple[int, dict[str, Any]]]],
+) -> list[dict[str, Any]]:
+    """Calculate attribution from sheets already checked by v0.2 preflight."""
     results = []
+    account_fields = ("company_code", "fiscal_year", "account_full_code", "entry_type")
+    mappings = defaultdict(list)
+    for physical, mapping in sheets["Mapping"]:
+        mappings[tuple(mapping[field] for field in account_fields)].append((physical, mapping))
+    note_fields = ("company_code", "fiscal_year", "note_number", "subnote_code")
+    notes = defaultdict(list)
+    for _, note in sheets["Notes"]:
+        notes[tuple(note[field] or "" for field in note_fields)].append(note)
     for physical, account in sheets["Accounts"]:
         matches = []
-        for mapping_row, mapping in sheets["Mapping"]:
-            if any(
-                account[field] != mapping[field]
-                for field in ("company_code", "fiscal_year", "account_full_code", "entry_type")
-            ):
-                continue
+        key = tuple(account[field] for field in account_fields)
+        for mapping_row, mapping in mappings[key]:
             if any(
                 mapping.get(f"detail{level}_code")
                 not in (None, "", account.get(f"detail{level}_code"))
@@ -316,7 +346,28 @@ def mapping_effects(
         chosen = matches[0][1] if unique else None
         # cap_class is not present in v0.1 Accounts: do not invent a discriminator.
         missing_cap = any(m.get("cap_class") not in (None, "") for _, m in matches)
-        disposition = chosen["note_status"] if chosen and not missing_cap else "Unresolved"
+        detail = chosen["account_level"] if chosen else None
+        missing_detail = bool(
+            chosen
+            and detail
+            and detail.startswith("Detail")
+            and not chosen.get(f"{detail.lower()}_code")
+        )
+        invalid_target = False
+        if chosen and chosen["note_status"] == "Mapped":
+            candidates = notes[tuple(chosen[field] or "" for field in note_fields)]
+            invalid_target = len(candidates) != 1 or any(
+                chosen[field] and chosen[field] != candidates[0][target]
+                for field, target in (
+                    ("target_statement", "statement"),
+                    ("statement_section", "statement_section"),
+                )
+            )
+        disposition = (
+            chosen["note_status"]
+            if chosen and not (missing_cap or missing_detail or invalid_target)
+            else "Unresolved"
+        )
         results.append(
             dict(
                 sheet="Accounts",
@@ -335,6 +386,10 @@ def mapping_effects(
                 ],
                 reason="missing_cap_discriminator"
                 if missing_cap
+                else "missing_detail_discriminator"
+                if missing_detail
+                else "missing_or_incompatible_note"
+                if invalid_target
                 else "ambiguous_mapping"
                 if len(matches) > 1
                 else "unmapped_account"

@@ -13,6 +13,7 @@ from aram_backend.admin_api import router as admin_router
 from aram_backend.auth import current_user, require_launch
 from aram_backend.config import get_settings
 from aram_backend.models import FiscalYearStatus, ProtectedYearError, StatementType
+from aram_backend.pilot_v02_api import router as pilot_v02_router
 from aram_backend.schemas import EntityDescriptor, EnumCatalog, HealthResponse, SchemaCatalog
 from aram_backend.services.workspace_sealing import WorkspaceSealedError
 from aram_backend.statement_api import router as statement_router
@@ -39,6 +40,7 @@ app.include_router(admin_router)
 
 app.include_router(workspace_router)
 app.include_router(workbook_router)
+app.include_router(pilot_v02_router)
 
 
 @app.exception_handler(WorkspaceSealedError)
