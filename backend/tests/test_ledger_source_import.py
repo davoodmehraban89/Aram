@@ -170,6 +170,7 @@ def test_preview_is_bound_to_year_actor_file_and_confirmed_mapping_version(sessi
     assert result["importable_row_count"] == 1
     assert result["skipped_row_count"] == 1
     assert result["comparative_row_count"] == 1
+    assert result["sample_rows"][0]["amounts"]["Debit"] == "9007199254740993"
     assert result["mapping_counts"] == {
         "matched": 1,
         "incomplete": 0,

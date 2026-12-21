@@ -235,7 +235,10 @@ def preview_source_ledger(
                             row.values[12], row.values[14], row.values[16], row.values[18]
                         ],
                         "cap_class": row.values[3],
-                        "amounts": row.amounts,
+                        "amounts": {
+                            key: str(value) if value is not None else None
+                            for key, value in row.amounts.items()
+                        },
                         "mapping": mapping,
                     }
                 )

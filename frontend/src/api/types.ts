@@ -292,7 +292,7 @@ export interface LedgerSourcePreviewSample {
   detail_codes: (string | null)[]
   detail_names: (string | null)[]
   cap_class: string | null
-  amounts: Record<string, number | null>
+  amounts: Record<string, string | null>
   mapping: {
     status: 'matched' | 'incomplete' | 'unmatched' | 'ambiguous'
     candidate_ids: number[]
