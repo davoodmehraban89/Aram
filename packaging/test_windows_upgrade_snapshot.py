@@ -145,6 +145,9 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(LEDGER_ADDITIVE_COLUMNS["source_extensions"], {
             "source_extensions_json": [],
         })
+        self.assertEqual(LEDGER_ADDITIVE_COLUMNS["source_formulas"], {
+            "source_formulas_json": [],
+        })
 
 
 if __name__ == "__main__":

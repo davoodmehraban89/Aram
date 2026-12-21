@@ -84,6 +84,27 @@ def test_formula_with_cached_value_is_not_trusted():
     assert any(issue.column == "U" and "formula" in issue.reason for issue in row.issues)
 
 
+def test_formula_in_optional_statement_balance_is_preserved_but_cache_is_not_trusted():
+    content = workbook_bytes(data_row(debit=1))
+    out = BytesIO()
+    with ZipFile(BytesIO(content)) as old, ZipFile(out, "w") as new:
+        for name in old.namelist():
+            value = old.read(name)
+            if name == "xl/worksheets/sheet1.xml":
+                value = value.replace(
+                    b'<c r="Z3" t="n"><v>9007199254740990</v></c>',
+                    b'<c r="Z3" t="n"><f>SUM(T3:T4)</f><v>9007199254740990</v></c>',
+                )
+            new.writestr(name, value)
+    [row] = list(iter_source_rows(out.getvalue(), current_year=1404))
+    assert not row.issues
+    assert row.amounts["مانده صورت مالی"] is None
+    assert row.values[25] == "#FORMULA"
+    assert [(cell.column, cell.formula, cell.cached_value) for cell in row.formula_cells] == [
+        ("Z", "SUM(T3:T4)", "9007199254740990")
+    ]
+
+
 def test_bad_row_is_retained_and_not_silently_zeroed():
     rows = list(
         iter_source_rows(
@@ -141,11 +162,15 @@ def test_original_1404_source_physical_period_counts_and_exact_skips():
     skipped_rows = {}
     previous = 2
     extension_cells = []
+    formula_counts = Counter()
+    formula_columns = set()
     for row in iter_source_rows(content, current_year=1404):
         assert row.source_row > previous
         assert len(row.values) == 26
         previous = row.source_row
         counts[row.year] += 1
+        formula_counts[row.year] += len(row.formula_cells)
+        formula_columns.update(cell.column for cell in row.formula_cells)
         if row.issues:
             skipped_rows[row.source_row] = [
                 (issue.column, issue.reason) for issue in row.issues
@@ -156,23 +181,10 @@ def test_original_1404_source_physical_period_counts_and_exact_skips():
             (row.source_row, cell.column, cell.value, cell.formula)
             for cell in row.extra_cells
         )
-    issue_columns = Counter()
-    issue_reasons = Counter()
-    for issues in skipped_rows.values():
-        for column, reason in issues:
-            issue_columns[column] += 1
-            issue_reasons[reason] += 1
-    print(
-        "SOURCE_T1_DIAGNOSTIC",
-        {
-            "valid_counts": dict(valid_counts),
-            "issue_columns": dict(issue_columns),
-            "issue_reasons": dict(issue_reasons),
-            "issue_rows": len(skipped_rows),
-        },
-    )
     assert counts == {1404: 131282, 1403: 121616}
     assert valid_counts == {1404: 131280, 1403: 121614}
+    assert sum(formula_counts.values()) == 3983
+    assert formula_columns == {"Z"}
     assert skipped_rows == {
         23: [("K", "invalid or absent identity")],
         24: [("K", "invalid or absent identity")],

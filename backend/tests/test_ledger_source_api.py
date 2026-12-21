@@ -103,6 +103,8 @@ def test_normal_api_previews_and_imports_exact_original_1404_workbook(draft_clie
     assert payload["importable_row_count"] == 1
     assert payload["mapping_counts"]["matched"] == 1
     assert payload["requires_acknowledgement"] is False
+    assert payload["formula_cell_count"] == 0
+    assert payload["formula_samples"] == []
     assert payload["sample_rows"][0]["amounts"]["Debit"] == "9007199254740993"
 
     confirmed = draft_client.post(
@@ -121,6 +123,7 @@ def test_normal_api_previews_and_imports_exact_original_1404_workbook(draft_clie
     assert receipt["version"] == 1
     assert receipt["row_count"] == 1
     assert receipt["mapping_counts"]["matched"] == 1
+    assert receipt["formula_cell_count"] == 0
     assert receipt["replayed"] is False
 
     from aram_backend.config import get_settings

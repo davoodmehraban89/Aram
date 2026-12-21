@@ -27,6 +27,7 @@ LEDGER_ADDITIVE_COLUMNS = {
     "detail5": {"detail5_code": "", "detail5_name": ""},
     "source_extensions": {"source_extensions_json": []},
     "source_columns": {"source_columns_json": []},
+    "source_formulas": {"source_formulas_json": []},
     "period_turnover": {"period_turnover": None},
     "source_import_links": {
         "ledger_source_version_id": None,

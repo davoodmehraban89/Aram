@@ -64,7 +64,7 @@ def upgrade() -> None:
             sa.Column("unmatched_count", sa.Integer(), nullable=False, server_default="0"),
             sa.Column("incomplete_count", sa.Integer(), nullable=False, server_default="0"),
             sa.Column("extension_cell_count", sa.Integer(), nullable=False, server_default="0"),
-        sa.Column("formula_cell_count", sa.Integer(), nullable=False, server_default="0"),
+            sa.Column("formula_cell_count", sa.Integer(), nullable=False, server_default="0"),
             sa.Column("created_by", sa.String(128), nullable=False, server_default=""),
             sa.Column(
                 "created_at",
@@ -250,6 +250,7 @@ def upgrade() -> None:
     ):
         if not _has_index("ledger_balances", name):
             op.create_index(name, "ledger_balances", [column])
+    install_triggers(op.get_bind())
 
 
 def downgrade() -> None:

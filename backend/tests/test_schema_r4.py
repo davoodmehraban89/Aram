@@ -103,6 +103,7 @@ def test_upgrade_to_head_on_fresh_db(tmp_path):
         "mapping_candidate_entry_ids_json",
         "period_turnover",
         "source_columns_json",
+        "source_formulas_json",
     } <= info["lb_cols"]
     assert {
         "ledger_source_versions",

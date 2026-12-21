@@ -41,6 +41,21 @@ def source_book(*rows):
     return stream.getvalue()
 
 
+def source_book_with_z_formula(*rows):
+    content = source_book(*rows)
+    out = BytesIO()
+    with ZipFile(BytesIO(content)) as old, ZipFile(out, "w") as new:
+        for name in old.namelist():
+            value = old.read(name)
+            if name == "xl/worksheets/sheet1.xml":
+                value = value.replace(
+                    b'<c r="Z3" t="n"><v>9007199254740990</v></c>',
+                    b'<c r="Z3" t="n"><f>SUM(T3:T4)</f><v>9007199254740990</v></c>',
+                )
+            new.writestr(name, value)
+    return out.getvalue()
+
+
 def source_row(*, year=1404, account="008161", debit="9007199254740993"):
     return (
         "10", "عنوان یادداشت", "شرح فرعی", "جاری", account, "o", year, "07",
@@ -73,6 +88,19 @@ def test_source_row_conversion_preserves_four_details_exact_amounts_and_all_26_c
     assert record.source_columns[12] == "تفصیل اول"
     assert record.source_columns[24] == "طبقه"
     assert record.t5_code == ""
+
+
+def test_source_row_conversion_preserves_optional_formula_and_untrusted_cache():
+    [row] = list(
+        iter_source_rows(
+            source_book_with_z_formula(source_row()),
+            current_year=1404,
+        )
+    )
+    record = source_row_to_ledger_record(row)
+    assert row.issues == ()
+    assert record.statement_balance is None
+    assert record.source_formulas == (("Z", "SUM(T3:T4)", "9007199254740990"),)
 
 
 def test_source_row_conversion_retains_unlabelled_extension_metadata():
@@ -151,7 +179,7 @@ def test_preview_is_bound_to_year_actor_file_and_confirmed_mapping_version(sessi
     session.flush()
     user = create_user(session, username="ledger-preview", password="synthetic-password")
     mapping = _seed_mapping(session, year, user)
-    content = source_book(
+    content = source_book_with_z_formula(
         source_row() + ("unlabelled AA value",),
         source_row(year=1403),
         source_row(account=""),
@@ -177,6 +205,15 @@ def test_preview_is_bound_to_year_actor_file_and_confirmed_mapping_version(sessi
         "ambiguous": 0,
     }
     assert result["extension_cell_count"] == 1
+    assert result["formula_cell_count"] == 1
+    assert result["formula_samples"] == [
+        {
+            "source_row": 3,
+            "column": "Z",
+            "formula": "SUM(T3:T4)",
+            "cached_value": "9007199254740990",
+        }
+    ]
     assert result["requires_acknowledgement"] is True
     assert result["issue_rows"][0]["source_row"] == 5
     assert result["extension_samples"][0]["source_row"] == 3
@@ -220,7 +257,7 @@ def test_confirm_imports_only_valid_1404_rows_and_replays_exact_receipt(session,
     session.flush()
     user = create_user(session, username="ledger-confirm", password="synthetic-password")
     mapping = _seed_mapping(session, year, user)
-    content = source_book(
+    content = source_book_with_z_formula(
         source_row() + ("unlabelled AA value",),
         source_row(year=1403),
         source_row(account=""),
