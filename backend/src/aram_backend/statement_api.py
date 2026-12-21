@@ -19,6 +19,7 @@ from aram_backend.database import get_session
 from aram_backend.domain.controls import run_controls
 from aram_backend.ingestion import SourceRegistrationError, register_source_document
 from aram_backend.ledger_parser import LedgerParseError, SkippedRow, parse_ledger
+from aram_backend.mapping_source_parser import MappingSourceParseError
 from aram_backend.models import (
     Company,
     FiscalYear,
@@ -48,6 +49,13 @@ from aram_backend.services.mapping_workflow import (
     CarryForwardError,
     carry_forward_mappings,
     unknown_accounts,
+)
+from aram_backend.services.mapping_source import (
+    MAX_MAPPING_SOURCE_BYTES,
+    MappingSourceError,
+    confirm_mapping_source,
+    list_mapping_source_versions,
+    preview_mapping_source,
 )
 from aram_backend.services.note_engine import NoteEngineError, evaluate_note
 from aram_backend.services.print_render import PrintRenderError, render_pdf, render_word
@@ -944,3 +952,106 @@ def delete_note_row(
     session.delete(row)
     _commit_guarded(session)
     return {"deleted": row_id}
+
+@router.post("/years/{year_id}/mapping-source/preview")
+def preview_mapping_source_upload(
+    year_id: int,
+    file: UploadFile = File(...),
+    session: Session = Depends(get_session),
+    user: User = Depends(current_user),
+) -> dict:
+    _year_or_404(session, year_id)
+    try:
+        ensure_role(user, {UserRole.ADMIN, UserRole.PREPARER})
+    except AuthorizationError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    content = file.file.read(MAX_MAPPING_SOURCE_BYTES + 1)
+    if len(content) > MAX_MAPPING_SOURCE_BYTES:
+        raise HTTPException(status_code=413, detail="mapping workbook exceeds the upload limit")
+    try:
+        result = preview_mapping_source(
+            session,
+            year_id=year_id,
+            user=user,
+            filename=file.filename or "",
+            content=content,
+        )
+        session.commit()
+        return result
+    except MappingSourceParseError as exc:
+        session.rollback()
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "sheet": exc.sheet,
+                "row": exc.row,
+                "column": exc.column,
+                "reason": str(exc),
+            },
+        ) from exc
+    except MappingSourceError as exc:
+        session.rollback()
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/years/{year_id}/mapping-source/confirm")
+def confirm_mapping_source_upload(
+    year_id: int,
+    file: UploadFile = File(...),
+    preview_id: str = Form(...),
+    file_sha256: str = Form(...),
+    request_key: str = Form(...),
+    session: Session = Depends(get_session),
+    user: User = Depends(current_user),
+) -> dict:
+    _year_or_404(session, year_id)
+    try:
+        ensure_role(user, {UserRole.ADMIN, UserRole.PREPARER})
+    except AuthorizationError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    content = file.file.read(MAX_MAPPING_SOURCE_BYTES + 1)
+    if len(content) > MAX_MAPPING_SOURCE_BYTES:
+        raise HTTPException(status_code=413, detail="mapping workbook exceeds the upload limit")
+    try:
+        result = confirm_mapping_source(
+            session,
+            year_id=year_id,
+            user=user,
+            preview_id=preview_id,
+            file_sha256=file_sha256,
+            request_key=request_key,
+            filename=file.filename or "",
+            content=content,
+            store=SourceStore(get_settings().source_store_root),
+        )
+        session.commit()
+        return result
+    except MappingSourceParseError as exc:
+        session.rollback()
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "sheet": exc.sheet,
+                "row": exc.row,
+                "column": exc.column,
+                "reason": str(exc),
+            },
+        ) from exc
+    except MappingSourceError as exc:
+        session.rollback()
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@router.get("/years/{year_id}/mapping-source/versions")
+def get_mapping_source_versions(
+    year_id: int,
+    session: Session = Depends(get_session),
+    user: User = Depends(current_user),
+) -> list[dict]:
+    _year_or_404(session, year_id)
+    try:
+        ensure_role(user, {UserRole.ADMIN, UserRole.PREPARER, UserRole.REVIEWER})
+    except AuthorizationError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    return list_mapping_source_versions(session, year_id=year_id)
+
