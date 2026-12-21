@@ -198,7 +198,6 @@ with sync_playwright() as p:
     assert len(mapping_versions) == 1
     mapping_version_id = mapping_versions[0]["mapping_version_id"]
     mapping_select = page.get_by_label("نسخه نگاشت مبنای ورود دفتر", exact=True)
-    mapping_select.locator(f'option[value="{mapping_version_id}"]').wait_for()
     mapping_select.select_option(str(mapping_version_id))
 
     # Preview and commit the original 26-column Source workbook; no transformed CSV.
