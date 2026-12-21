@@ -1,3 +1,4 @@
+import hashlib
 from collections import Counter
 from io import BytesIO
 from pathlib import Path
@@ -141,12 +142,14 @@ def test_rejects_t5_values_without_the_named_extension_header():
 
 def test_original_1404_source_physical_period_counts():
     path = Path(__file__).resolve().parents[2] / "data/source_ledgers/source_1404.xlsx"
+    content = path.read_bytes()
+    assert hashlib.sha256(content).hexdigest() == "5b4790dce6e9ea169d61c68751bc6fd5dc390012bc14473b0298ba5aac30d044"
     counts = Counter()
     valid_counts = Counter()
     skipped_rows = {}
     previous = 2
     extension_row_seen = False
-    for row in iter_source_rows(path.read_bytes(), current_year=1404):
+    for row in iter_source_rows(content, current_year=1404):
         assert row.source_row > previous
         assert len(row.values) == 26
         previous = row.source_row
