@@ -15,13 +15,7 @@
 financial acceptance remains open because missing statement detail leaves the
 full unexplained differences indeterminate.
 
-**Owner-directed 1404 source workflow:** Stage 1 original mapping intake is in
-[draft PR #220](https://github.com/davoodmehraban89/Aram/pull/220), branch
-`codex/aram-1404-stage1-mapping-upload`, based on the verified SHA above.
-Fresh-checkout T1 and exact-head CI are pending. Stages 2–5 are not yet
-accepted; do not infer ledger, transfer, Source-export, financial or Setup
-acceptance from the mapping-intake candidate.
-WIN2-04F remains a separate UI scope.
+**Owner-directed 1404 source workflow:** Stage 1 accepted and merged [#220](https://github.com/davoodmehraban89/Aram/pull/220) at `0d03ae6551733a35e4ec92772954fc306e0897f8` (tested `5cc51a18e0d1b9e1f89ca495d35a1f6a2694a48c`, 10/10 CI, backend 1294 PASS/108 skip, frontend 201 PASS, mapping T1 14 PASS/6 skip; 13 protected files unchanged). Stage 2 candidate branch `codex/aram-1404-stage2-ledger-import`: physical Source row reader, exact XML rial conversion and original-file period-count regression. Persistence, confirmed mapping resolution, search UI and complete full-volume acceptance remain OPEN. Stages 3–5 and financial acceptance remain OPEN. WIN2-04F remains a separate UI scope.
 
 **WIN2-03D accepted #194:** squash564c089625554b9f21ac7e22541b119cc3d10b2a (remote merge2026-12-09T07:07:40Z), exactbc55d9eb813c742d9102f3a35e1c9b1c8d0b5efd. Fresh independent1025PASS/16skip584.99s91.86%/domain97%, frontend162PASS coverage/lint/types/build; realSQLite/PG identity27PASS/1syntax-specificskip. All7CI PASS backend48247444922/hygiene48247445019/Windows48247444912; Codex7543081343 clean, verdict7543299354. Three valid review issues fixed (source-order compaction, exact JSON numbers, selected-sibling-only renumber). Pure preview accepted, not normal-app UI/apply/activation; prior194pending wording below is superseded.
 

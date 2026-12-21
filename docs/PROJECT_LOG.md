@@ -255,3 +255,5 @@ Live base0a8b2a590e5a34435515c234a2a028340c4a7f26, no openPR; postmergeCI4830432
 - No ledger rows, mapping assignments, financial values, canonical `data/` or `samples/` files are changed by this stage.
 - First fresh T1 run verified the real workbook parser and exposed a test-harness mismatch: `SourceStore.get()` returns the stored bytes directly, not an object with `.path`. The test is being corrected; T1 and exact-head CI remain pending. A later T1 test also requires the canonical filename and exact 18-column 1404 layout before acceptance.
 - Stage 1 is not accepted or merged yet. Stages 2–5 remain unstarted; financial acceptance and Setup evidence are separate gates.
+
+- 2026-12-21: Stage 1 #220 merged at `0d03ae6551733a35e4ec92772954fc306e0897f8` after exact-head 10/10 CI and T1. Stage 2 physical Source parser candidate and real workbook regression started; persistence and mapping/UI gates open.

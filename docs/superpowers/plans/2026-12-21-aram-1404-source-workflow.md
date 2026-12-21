@@ -15,4 +15,4 @@ Export the exact 26-column structure; bind draft notes/BS/IS to Source version. 
 ## Stage 5 — Windows Setup
 Build from accepted SHA; test fresh, upgrade and alternate path on installed app. Deliver artifact URL, EXE SHA-256, code SHA, version and Persian install/recovery steps.
 
-**Checkpoint:** Stage 1 is active on PR #220. Begin Stage 2 after Stage 1 merge and exact-head gates.
+**Checkpoint:** Stage 1 merged at `0d03ae6551733a35e4ec92772954fc306e0897f8`; Stage 2 candidate reader and tests initiated. Next: verify original workbook counts, implement atomic persistence and confirmed mapping-version resolution, then searchable UI and full-volume T1.
