@@ -133,7 +133,7 @@ def test_original_1404_source_physical_period_counts_and_exact_skips():
     path = Path(__file__).resolve().parents[2] / "data/source_ledgers/source_1404.xlsx"
     content = path.read_bytes()
     assert hashlib.sha256(content).hexdigest() == (
-        "5b4790dce6e9ea169d61c68751bc6fd5dc390012bc14473b0298ba5aac30d044"
+        "5b4790dce6e9ea169d61c68751bc6fd5dc390012bc14473b0298ba5aac30d044"  # pragma: allowlist secret
     )
     counts = Counter()
     valid_counts = Counter()
