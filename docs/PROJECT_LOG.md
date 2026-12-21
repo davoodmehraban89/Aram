@@ -247,3 +247,11 @@ Live base0a8b2a590e5a34435515c234a2a028340c4a7f26, no openPR; postmergeCI4830432
 - Persisted BS/IS for both years from 252,826 real ledger rows and the cleaned mapping. Compared 72 official cells with the candidate and reported missing output and partial differences.
 - All 13 protected hashes were identical before and after the run. Focused on SQLite-backed tests: 24 passed, 4 skipped.
 - [PR #219](https://github.com/davoodmehraban89/Aram/pull/219) holds the [report](reconciliation_1404.md) for independent review. Financial acceptance remains open.
+
+## 2026-12-21 — 1404 source workflow Stage 1 candidate
+
+- Verified `source-data-cleanup` at `f1018d8a53a30d5b30a89aa4683e24f8a9ab7b4c`; Task C #219 is already merged. The separate open #215 dependency does not overlap this intake scope.
+- Opened focused draft [PR #220](https://github.com/davoodmehraban89/Aram/pull/220) for original `mapping_1404.xlsx` / `Data` intake before ledger import. The candidate adds read-only 1404 parsing, exact-byte source storage, preview, actor/year/file/preview/request-bound confirmation, version history and the normal UI card.
+- No ledger rows, mapping assignments, financial values, canonical `data/` or `samples/` files are changed by this stage.
+- First fresh T1 run verified the real workbook parser and exposed a test-harness mismatch: `SourceStore.get()` returns the stored bytes directly, not an object with `.path`. The test is being corrected; T1 and exact-head CI remain pending. A later T1 test also requires the canonical filename and exact 18-column 1404 layout before acceptance.
+- Stage 1 is not accepted or merged yet. Stages 2–5 remain unstarted; financial acceptance and Setup evidence are separate gates.
