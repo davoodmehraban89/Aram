@@ -159,6 +159,86 @@ describe('LedgerSourceUpload', () => {
     await waitFor(() => expect(onImported).toHaveBeenCalledWith(receipt))
   })
 
+  it('confirms a clean source preview without requiring acknowledgement or showing formula samples', async () => {
+    const cleanPreview = {
+      ...preview,
+      skipped_row_count: 0,
+      comparative_row_count: 0,
+      extension_cell_count: 0,
+      formula_cell_count: 0,
+      issue_rows: [],
+      extension_samples: [],
+      formula_samples: [],
+      requires_acknowledgement: false,
+    }
+    const cleanReceipt = {
+      ...receipt,
+      skipped_row_count: 0,
+      comparative_row_count: 0,
+      extension_cell_count: 0,
+      formula_cell_count: 0,
+    }
+    vi.mocked(api.previewLedgerSource).mockResolvedValueOnce(cleanPreview)
+    vi.mocked(api.confirmLedgerSource).mockResolvedValueOnce(cleanReceipt)
+    const onImported = vi.fn()
+    render(<LedgerSourceUpload yearId={1404} onImported={onImported} />)
+    await waitFor(() => expect(screen.getByLabelText('نسخه نگاشت مبنای ورود دفتر')).toHaveValue('7'))
+    const file = new File(['clean-xlsx'], 'source_1404.xlsx')
+    fireEvent.change(screen.getByLabelText('فایل اصلی دفتر ۱۴۰۴'), { target: { files: [file] } })
+    fireEvent.click(screen.getByRole('button', { name: 'پیش‌نمایش کل دفتر' }))
+    await screen.findByLabelText('نتیجه پیش‌نمایش دفتر ۱۴۰۴')
+    expect(screen.queryByText('فرمول‌های حفظ‌شده در ستون‌های اصلی')).not.toBeInTheDocument()
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+    const confirmButton = screen.getByRole('button', { name: 'تأیید و ثبت نسخه دفتر' })
+    expect(confirmButton).toBeEnabled()
+    fireEvent.click(confirmButton)
+    expect(await screen.findByText(/نسخه دفتر ۱/)).toBeInTheDocument()
+    expect(api.confirmLedgerSource).toHaveBeenLastCalledWith(
+      1404,
+      file,
+      'ledger-preview-1',
+      'b'.repeat(64),
+      7,
+      expect.any(String),
+      false,
+    )
+    await waitFor(() => expect(onImported).toHaveBeenCalledWith(cleanReceipt))
+  })
+
+  it('shows the bounded formula sample notice when the workbook has more formulas than displayed samples', async () => {
+    vi.mocked(api.previewLedgerSource).mockResolvedValueOnce({
+      ...preview,
+      formula_cell_count: 101,
+    })
+    render(<LedgerSourceUpload yearId={1404} onImported={vi.fn()} />)
+    await waitFor(() => expect(screen.getByLabelText('نسخه نگاشت مبنای ورود دفتر')).toHaveValue('7'))
+    fireEvent.change(screen.getByLabelText('فایل اصلی دفتر ۱۴۰۴'), {
+      target: { files: [new File(['many-formulas'], 'source_1404.xlsx')] },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'پیش‌نمایش کل دفتر' }))
+    expect(
+      await screen.findByText(/نمونهٔ حداکثر ۱۰۰ فرمول از ۱۰۱ فرمول ثبت شده است/),
+    ).toBeInTheDocument()
+  })
+
+  it('surfaces a source preview failure without enabling confirmation', async () => {
+    vi.mocked(api.previewLedgerSource).mockRejectedValueOnce(new Error('preview unavailable'))
+    render(<LedgerSourceUpload yearId={1404} onImported={vi.fn()} />)
+    await waitFor(() => expect(screen.getByLabelText('نسخه نگاشت مبنای ورود دفتر')).toHaveValue('7'))
+    fireEvent.change(screen.getByLabelText('فایل اصلی دفتر ۱۴۰۴'), {
+      target: { files: [new File(['bad-xlsx'], 'source_1404.xlsx')] },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'پیش‌نمایش کل دفتر' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('preview unavailable')
+    expect(screen.getByRole('button', { name: 'تأیید و ثبت نسخه دفتر' })).toBeDisabled()
+  })
+
+  it('surfaces mapping version loading errors', async () => {
+    vi.mocked(api.listMappingSourceVersions).mockRejectedValueOnce(new Error('mapping versions unavailable'))
+    render(<LedgerSourceUpload yearId={1404} onImported={vi.fn()} />)
+    expect(await screen.findByRole('alert')).toHaveTextContent('mapping versions unavailable')
+  })
+
   it('clears the preview when the selected original file changes', async () => {
     render(<LedgerSourceUpload yearId={1404} onImported={vi.fn()} />)
     await waitFor(() => expect(screen.getByLabelText('نسخه نگاشت مبنای ورود دفتر')).toHaveValue('7'))
