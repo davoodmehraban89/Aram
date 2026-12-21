@@ -65,7 +65,10 @@ def test_parser_preserves_original_data_sheet_rows_and_text_formula_keys() -> No
 
 
 def test_parser_rejects_formula_cells_in_formula_key_columns_with_exact_location() -> None:
-    from aram_backend.mapping_source_parser import MappingSourceParseError, parse_mapping_source_1404
+    from aram_backend.mapping_source_parser import (
+        MappingSourceParseError,
+        parse_mapping_source_1404,
+    )
     from openpyxl import load_workbook
 
     content = workbook_bytes(valid_row())
