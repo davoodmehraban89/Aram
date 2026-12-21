@@ -33,8 +33,7 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     columns = {
-        column["name"]
-        for column in sa.inspect(op.get_bind()).get_columns("ledger_balances")
+        column["name"] for column in sa.inspect(op.get_bind()).get_columns("ledger_balances")
     }
     if "source_extensions_json" in columns:
         op.drop_column("ledger_balances", "source_extensions_json")
