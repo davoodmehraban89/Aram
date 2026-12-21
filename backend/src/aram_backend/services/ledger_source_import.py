@@ -190,9 +190,11 @@ def preview_source_ledger(
     comparative_skipped_rows = 0
     invalid_year_rows = 0
     extension_cell_count = 0
+    formula_cell_count = 0
     mapping_counts: Counter[str] = Counter()
     issue_rows: list[dict[str, object]] = []
     extension_samples: list[dict[str, object]] = []
+    formula_samples: list[dict[str, object]] = []
     sample_rows: list[dict[str, object]] = []
 
     for row in iter_source_rows(content, current_year=1404):
@@ -215,6 +217,17 @@ def preview_source_ledger(
             mapping = _mapping_sample(row, resolver)
             mapping_counts[str(mapping["status"])] += 1
             extension_cell_count += len(row.extra_cells)
+            formula_cell_count += len(row.formula_cells)
+            for cell in row.formula_cells:
+                if len(formula_samples) < 100:
+                    formula_samples.append(
+                        {
+                            "source_row": row.source_row,
+                            "column": cell.column,
+                            "formula": cell.formula,
+                            "cached_value": cell.cached_value,
+                        }
+                    )
             for cell in row.extra_cells:
                 if len(extension_samples) < 100:
                     extension_samples.append(
@@ -269,6 +282,7 @@ def preview_source_ledger(
         skipped_rows
         or comparative_rows
         or extension_cell_count
+        or formula_cell_count
         or counts["incomplete"]
         or counts["unmatched"]
         or counts["ambiguous"]
@@ -286,8 +300,10 @@ def preview_source_ledger(
         "invalid_year_row_count": invalid_year_rows,
         "mapping_counts": counts,
         "extension_cell_count": extension_cell_count,
+        "formula_cell_count": formula_cell_count,
         "issue_rows": issue_rows,
         "extension_samples": extension_samples,
+        "formula_samples": formula_samples,
     }
     fingerprint = sha256(
         json.dumps(
@@ -370,6 +386,7 @@ def _version_summary(version: LedgerSourceVersion) -> dict[str, object]:
             "ambiguous": version.ambiguous_count,
         },
         "extension_cell_count": version.extension_cell_count,
+        "formula_cell_count": version.formula_cell_count,
     }
 
 
@@ -499,6 +516,7 @@ def confirm_source_ledger(
         unmatched_count=int(mapping_counts["unmatched"]),
         ambiguous_count=int(mapping_counts["ambiguous"]),
         extension_cell_count=int(preview_data["extension_cell_count"]),
+        formula_cell_count=int(preview_data["formula_cell_count"]),
         created_by=user.username,
     )
     session.add(version)
@@ -526,6 +544,7 @@ def confirm_source_ledger(
                     continue
                 stats["importable_row_count"] += 1
                 stats["extension_cell_count"] += len(row.extra_cells)
+                stats["formula_cell_count"] += len(row.formula_cells)
                 yield source_row_to_ledger_record(row)
             elif row.year == 1403:
                 stats["comparative_row_count"] += 1
@@ -554,6 +573,7 @@ def confirm_source_ledger(
         "comparative_skipped_row_count",
         "invalid_year_row_count",
         "extension_cell_count",
+        "formula_cell_count",
     )
     if imported != int(preview_data["importable_row_count"]) or any(
         stats[key] != int(preview_data[key]) for key in expected_keys
