@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from aram_backend.ingestion import SourceRegistrationError, register_source_document
 from aram_backend.mapping_source_parser import (
+    MappingSourceIssue,
     MappingSourceWorkbook,
     parse_mapping_source_1404,
 )
@@ -47,12 +48,12 @@ def _safe_filename(filename: str) -> str:
     return safe
 
 
-def _issue_dict(issue: object) -> dict[str, object]:
+def _issue_dict(issue: MappingSourceIssue) -> dict[str, object]:
     return {
-        "sheet": getattr(issue, "sheet"),
-        "row": getattr(issue, "row"),
-        "column": getattr(issue, "column"),
-        "reason": getattr(issue, "reason"),
+        "sheet": issue.sheet,
+        "row": issue.row,
+        "column": issue.column,
+        "reason": issue.reason,
     }
 
 
