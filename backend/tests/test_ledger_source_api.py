@@ -1,0 +1,161 @@
+from __future__ import annotations
+
+import hashlib
+from io import BytesIO
+
+import pytest
+from openpyxl import Workbook
+
+pytest_plugins = ("test_workspace_api",)
+
+from aram_backend.source_1404_rows import SOURCE_HEADERS
+
+
+MAPPING_HEADERS = (
+    "کد حساب", "T1_CODE", "جاری / سرمایه ای", "T4_CODE", "T4_NAME", "نوع",
+    "کد يادداشت", "شرح يادداشت", "شرح يادداشت فرعی", "formula_key_1",
+    "formula_key_2", "formula_key_3",
+) + tuple(f"unused_{index}" for index in range(6))
+
+
+def mapping_bytes() -> bytes:
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "Data"
+    sheet.append(MAPPING_HEADERS)
+    sheet.append(
+        (
+            "008161", "01", "جاری", "004", "تفصیل چهار", "O", "12",
+            "عنوان یادداشت", "شرح فرعی", "1101O", "1101O6", "1101O6A",
+            None, None, None, None, None, None,
+        )
+    )
+    stream = BytesIO()
+    workbook.save(stream)
+    workbook.close()
+    return stream.getvalue()
+
+
+def source_bytes() -> bytes:
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "Source"
+    sheet.append([None] * 19 + ["=SUM(T3:T4)"])
+    sheet.append(SOURCE_HEADERS)
+    sheet.append(
+        (
+            "10", "عنوان یادداشت", "شرح فرعی", "جاری", "008161", "o", 1404,
+            "07", "کل آزمایشی", "001", "حساب آزمایشی", "01", "تفصیل اول",
+            "002", "تفصیل دوم", "03", "تفصیل سوم", "004", "تفصیل چهارم",
+            None, "9007199254740993", "3", "9007199254740990",
+            "9007199254740990", "طبقه", "9007199254740990",
+        )
+    )
+    stream = BytesIO()
+    workbook.save(stream)
+    workbook.close()
+    return stream.getvalue()
+
+
+def create_year(client) -> int:
+    response = client.post(
+        "/api/v1/companies",
+        json={"code": "LEDGERAPI", "name": "Ledger API Test", "year": 1404},
+    )
+    assert response.status_code == 200, response.text
+    return response.json()["year_id"]
+
+
+def create_mapping_version(client, year_id: int) -> int:
+    content = mapping_bytes()
+    preview = client.post(
+        f"/api/v1/years/{year_id}/mapping-source/preview",
+        files={"file": ("mapping_1404.xlsx", content, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")},
+    )
+    assert preview.status_code == 200, preview.text
+    payload = preview.json()
+    confirmed = client.post(
+        f"/api/v1/years/{year_id}/mapping-source/confirm",
+        data={
+            "preview_id": payload["preview_id"],
+            "file_sha256": payload["file_sha256"],
+            "request_key": "ledger-api-mapping",
+        },
+        files={"file": ("mapping_1404.xlsx", content, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")},
+    )
+    assert confirmed.status_code == 200, confirmed.text
+    return confirmed.json()["mapping_version_id"]
+
+
+def test_normal_api_previews_and_imports_exact_original_1404_workbook(draft_client):
+    year_id = create_year(draft_client)
+    mapping_version_id = create_mapping_version(draft_client, year_id)
+    content = source_bytes()
+    file = ("source_1404.xlsx", content, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    preview = draft_client.post(
+        f"/api/v1/years/{year_id}/ledger-source/preview",
+        data={"mapping_version_id": str(mapping_version_id)},
+        files={"file": file},
+    )
+    assert preview.status_code == 200, preview.text
+    payload = preview.json()
+    assert payload["file_sha256"] == hashlib.sha256(content).hexdigest()
+    assert payload["can_confirm"] is True
+    assert payload["importable_row_count"] == 1
+    assert payload["mapping_counts"]["matched"] == 1
+    assert payload["requires_acknowledgement"] is False
+    assert payload["sample_rows"][0]["amounts"]["Debit"] == "9007199254740993"
+
+    confirmed = draft_client.post(
+        f"/api/v1/years/{year_id}/ledger-source/confirm",
+        data={
+            "preview_id": payload["preview_id"],
+            "file_sha256": payload["file_sha256"],
+            "mapping_version_id": str(mapping_version_id),
+            "request_key": "ledger-api-confirm",
+            "acknowledge_warnings": "false",
+        },
+        files={"file": file},
+    )
+    assert confirmed.status_code == 200, confirmed.text
+    receipt = confirmed.json()
+    assert receipt["version"] == 1
+    assert receipt["row_count"] == 1
+    assert receipt["mapping_counts"]["matched"] == 1
+    assert receipt["replayed"] is False
+
+    from aram_backend.config import get_settings
+    from aram_backend.services.source_store import SourceStore
+
+    assert SourceStore(get_settings().source_store_root).get(receipt["file_sha256"]) == content
+    versions = draft_client.get(
+        f"/api/v1/years/{year_id}/ledger-source/versions"
+    )
+    assert versions.status_code == 200, versions.text
+    assert [item["version"] for item in versions.json()] == [1]
+
+
+def test_normal_api_rejects_changed_file_after_preview(draft_client):
+    year_id = create_year(draft_client)
+    mapping_version_id = create_mapping_version(draft_client, year_id)
+    content = source_bytes()
+    preview = draft_client.post(
+        f"/api/v1/years/{year_id}/ledger-source/preview",
+        data={"mapping_version_id": str(mapping_version_id)},
+        files={"file": ("source_1404.xlsx", content, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")},
+    )
+    assert preview.status_code == 200, preview.text
+    payload = preview.json()
+    changed = content + b"changed"
+    confirmed = draft_client.post(
+        f"/api/v1/years/{year_id}/ledger-source/confirm",
+        data={
+            "preview_id": payload["preview_id"],
+            "file_sha256": payload["file_sha256"],
+            "mapping_version_id": str(mapping_version_id),
+            "request_key": "ledger-api-changed",
+            "acknowledge_warnings": "false",
+        },
+        files={"file": ("source_1404.xlsx", changed, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")},
+    )
+    assert confirmed.status_code == 409
