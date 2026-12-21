@@ -229,10 +229,16 @@ def preview_source_ledger(
                         "account_name": row.values[10],
                         "general_code": row.values[7],
                         "detail_codes": [
-                            row.values[11], row.values[13], row.values[15], row.values[17]
+                            row.values[11],
+                            row.values[13],
+                            row.values[15],
+                            row.values[17],
                         ],
                         "detail_names": [
-                            row.values[12], row.values[14], row.values[16], row.values[18]
+                            row.values[12],
+                            row.values[14],
+                            row.values[16],
+                            row.values[18],
                         ],
                         "cap_class": row.values[3],
                         "amounts": {
@@ -399,7 +405,9 @@ def confirm_source_ledger(
             or existing.preview_id != preview_id
             or existing.file_hash != actual_hash
         ):
-            raise LedgerSourceConflict("کلید درخواست قبلاً برای فایل یا پیش‌نمایش دیگری مصرف شده است.")
+            raise LedgerSourceConflict(
+                "کلید درخواست قبلاً برای فایل یا پیش‌نمایش دیگری مصرف شده است."
+            )
         version = session.get(LedgerSourceVersion, existing.ledger_source_version_id)
         if version is None:
             raise LedgerSourceConflict("رسید قبلی به نسخه دفتر موجود متصل نیست.")
@@ -427,7 +435,7 @@ def confirm_source_ledger(
     expires_at = preview.expires_at
     if expires_at.tzinfo is None:
         expires_at = expires_at.replace(tzinfo=UTC)
-    if expires_at <= datetime.now(timezone.utc):
+    if expires_at <= datetime.now(UTC):
         raise LedgerSourceConflict("مهلت پیش‌نمایش پایان یافته است.")
     preview_data = preview.preview_json
     if preview_data.get("parser_version") != SOURCE_PARSER_VERSION:
@@ -454,16 +462,22 @@ def confirm_source_ledger(
         content=content,
         store=store,
     )
-    latest_ledger_import = session.scalar(
-        select(func.max(LedgerBalance.import_version)).where(
-            LedgerBalance.year_id == year_id
+    latest_ledger_import = (
+        session.scalar(
+            select(func.max(LedgerBalance.import_version)).where(
+                LedgerBalance.year_id == year_id
+            )
         )
-    ) or 0
-    latest_source_version = session.scalar(
-        select(func.max(LedgerSourceVersion.version)).where(
-            LedgerSourceVersion.year_id == year_id
+        or 0
+    )
+    latest_source_version = (
+        session.scalar(
+            select(func.max(LedgerSourceVersion.version)).where(
+                LedgerSourceVersion.year_id == year_id
+            )
         )
-    ) or 0
+        or 0
+    )
     version_number = max(latest_ledger_import, latest_source_version) + 1
     mapping_counts = preview_data["mapping_counts"]
     version = LedgerSourceVersion(
@@ -555,9 +569,7 @@ def confirm_source_ledger(
     }
 
 
-def list_ledger_source_versions(
-    session: Session, *, year_id: int
-) -> list[dict[str, object]]:
+def list_ledger_source_versions(session: Session, *, year_id: int) -> list[dict[str, object]]:
     versions = session.scalars(
         select(LedgerSourceVersion)
         .where(LedgerSourceVersion.year_id == year_id)

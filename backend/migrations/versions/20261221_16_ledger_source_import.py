@@ -22,9 +22,7 @@ def _has_table(name: str) -> bool:
 
 
 def _has_index(table: str, name: str) -> bool:
-    return any(
-        item["name"] == name for item in sa.inspect(op.get_bind()).get_indexes(table)
-    )
+    return any(item["name"] == name for item in sa.inspect(op.get_bind()).get_indexes(table))
 
 
 def upgrade() -> None:
@@ -60,20 +58,12 @@ def upgrade() -> None:
                 nullable=False,
                 server_default="0",
             ),
-            sa.Column(
-                "skipped_row_count", sa.Integer(), nullable=False, server_default="0"
-            ),
+            sa.Column("skipped_row_count", sa.Integer(), nullable=False, server_default="0"),
             sa.Column("matched_count", sa.Integer(), nullable=False, server_default="0"),
-            sa.Column(
-                "ambiguous_count", sa.Integer(), nullable=False, server_default="0"
-            ),
+            sa.Column("ambiguous_count", sa.Integer(), nullable=False, server_default="0"),
             sa.Column("unmatched_count", sa.Integer(), nullable=False, server_default="0"),
-            sa.Column(
-                "incomplete_count", sa.Integer(), nullable=False, server_default="0"
-            ),
-            sa.Column(
-                "extension_cell_count", sa.Integer(), nullable=False, server_default="0"
-            ),
+            sa.Column("incomplete_count", sa.Integer(), nullable=False, server_default="0"),
+            sa.Column("extension_cell_count", sa.Integer(), nullable=False, server_default="0"),
             sa.Column("created_by", sa.String(128), nullable=False, server_default=""),
             sa.Column(
                 "created_at",
@@ -87,9 +77,7 @@ def upgrade() -> None:
                 nullable=False,
                 server_default=sa.func.now(),
             ),
-            sa.UniqueConstraint(
-                "year_id", "version", name="uq_ledger_source_year_version"
-            ),
+            sa.UniqueConstraint("year_id", "version", name="uq_ledger_source_year_version"),
             sa.UniqueConstraint(
                 "year_id",
                 "source_document_id",
@@ -102,9 +90,7 @@ def upgrade() -> None:
     if _has_table("ledger_source_versions") and not _has_index(
         "ledger_source_versions", "ix_ledger_source_versions_year_id"
     ):
-        op.create_index(
-            "ix_ledger_source_versions_year_id", "ledger_source_versions", ["year_id"]
-        )
+        op.create_index("ix_ledger_source_versions_year_id", "ledger_source_versions", ["year_id"])
 
     if not _has_table("ledger_source_previews"):
         op.create_table(
@@ -201,9 +187,7 @@ def upgrade() -> None:
                 nullable=False,
                 server_default=sa.func.now(),
             ),
-            sa.UniqueConstraint(
-                "year_id", "request_key", name="uq_ledger_source_receipt_request"
-            ),
+            sa.UniqueConstraint("year_id", "request_key", name="uq_ledger_source_receipt_request"),
             sa.UniqueConstraint("preview_id", name="uq_ledger_source_receipt_preview"),
             sa.UniqueConstraint(
                 "ledger_source_version_id", name="uq_ledger_source_receipt_version"
@@ -212,13 +196,10 @@ def upgrade() -> None:
     if _has_table("ledger_source_receipts") and not _has_index(
         "ledger_source_receipts", "ix_ledger_source_receipts_year_id"
     ):
-        op.create_index(
-            "ix_ledger_source_receipts_year_id", "ledger_source_receipts", ["year_id"]
-        )
+        op.create_index("ix_ledger_source_receipts_year_id", "ledger_source_receipts", ["year_id"])
 
     columns = {
-        column["name"]
-        for column in sa.inspect(op.get_bind()).get_columns("ledger_balances")
+        column["name"] for column in sa.inspect(op.get_bind()).get_columns("ledger_balances")
     }
     additions = (
         sa.Column(

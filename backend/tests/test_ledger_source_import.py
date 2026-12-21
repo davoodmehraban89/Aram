@@ -27,7 +27,6 @@ from aram_backend.services.users import create_user
 from aram_backend.source_1404_rows import SOURCE_HEADERS, iter_source_rows
 
 
-
 def source_book(*rows):
     workbook = Workbook()
     sheet = workbook.active

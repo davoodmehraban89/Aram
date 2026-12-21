@@ -222,13 +222,12 @@ def test_every_source_table_raw_dml_is_fenced(identity_engine, tmp_path):
     from datetime import UTC, datetime, timedelta
 
     from aram_backend.database import Base
-
     from aram_backend.models import (
         AccountVersion,
+        FinancialStatement,
         LedgerBalance,
         LedgerSourcePreview,
         LedgerSourceReceipt,
-        FinancialStatement,
         LedgerSourceVersion,
         ManualInput,
         MappingRule,
