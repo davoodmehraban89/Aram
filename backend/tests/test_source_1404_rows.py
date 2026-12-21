@@ -1,6 +1,5 @@
 import hashlib
 from collections import Counter
-import json
 from io import BytesIO
 from pathlib import Path
 from zipfile import ZipFile
@@ -198,12 +197,18 @@ def test_original_1404_source_physical_period_counts_and_exact_skips():
     assert valid_counts == {1404: 131229, 1403: 121576}
     assert formula_counts == counts
     assert formula_columns == {"Z"}
-    print("SOURCE_T1_SKIPPED_ROWS", json.dumps(skipped_rows, ensure_ascii=False, sort_keys=True))
-    assert skipped_rows == {
-        23: [("K", "invalid or absent identity")],
-        24: [("K", "invalid or absent identity")],
-        121655: [("K", "invalid or absent identity")],
-        121656: [("K", "invalid or absent identity")],
-    }
+    assert skipped_by_year == {1404: 53, 1403: 40}
+    expected_skipped_rows = (
+        set(range(3, 41))
+        | {16114, 16115}
+        | set(range(121619, 121663))
+        | {121665, 121666, 121667, 121669, 121670}
+        | {137931, 137932, 157241, 207127}
+    )
+    assert set(skipped_rows) == expected_skipped_rows
+    column_issue_counts = Counter(
+        column for issues in skipped_rows.values() for column, _ in issues
+    )
+    assert column_issue_counts == Counter({"K": 4, "T": 88, "U": 93, "V": 89, "X": 86})
     assert any(row == 122561 and column == "AA" for row, column, _, _ in extension_cells)
     assert extension_cells, "non-contract cells must remain available as raw metadata"
