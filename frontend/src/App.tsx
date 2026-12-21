@@ -29,6 +29,7 @@ export default function App() {
   const identity = getIdentity()
   const [company, setCompany] = useState<CompanyResult | null>(null)
   const [statementRefresh, setStatementRefresh] = useState(0)
+  const [mappingRefresh, setMappingRefresh] = useState(0)
   const [ready, setReady] = useState(false)
 
   useEffect(() => {
@@ -102,13 +103,16 @@ export default function App() {
               <QuickGuide topic="نگاشت مبنا" />
               <MappingSourceUpload
                 yearId={company.year_id}
-                onConfirmed={() => setStatementRefresh((k) => k + 1)}
+                onConfirmed={() => {
+                  setMappingRefresh((k) => k + 1)
+                  setStatementRefresh((k) => k + 1)
+                }}
               />
               <QuickGuide topic="دفتر" />
               <LedgerSourceUpload
                 yearId={company.year_id}
-                refreshKey={statementRefresh}
-                onImported={() => setStatementRefresh((k) => k + 1)}
+                refreshKey={mappingRefresh}
+                onImported={() => setStatementRefresh((k) => k + 1)
               />
             </>
           ) : (
