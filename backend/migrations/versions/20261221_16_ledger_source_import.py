@@ -261,8 +261,7 @@ def downgrade() -> None:
         if _has_index("ledger_balances", name):
             op.drop_index(name, table_name="ledger_balances")
     columns = {
-        column["name"]
-        for column in sa.inspect(op.get_bind()).get_columns("ledger_balances")
+        column["name"] for column in sa.inspect(op.get_bind()).get_columns("ledger_balances")
     }
     removable = (
         "source_formulas_json",

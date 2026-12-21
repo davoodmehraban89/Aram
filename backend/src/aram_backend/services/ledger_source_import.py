@@ -79,8 +79,7 @@ def source_row_to_ledger_record(row: SourceRow) -> LedgerRecord:
         period_turnover=money("PERIODTURNOVER", blank_zero=False),
         source_columns=values,
         source_formulas=tuple(
-            (cell.column, cell.formula, cell.cached_value)
-            for cell in row.formula_cells
+            (cell.column, cell.formula, cell.cached_value) for cell in row.formula_cells
         ),
         source_extensions=tuple(
             (cell.column, cell.value, cell.formula) for cell in row.extra_cells
@@ -485,9 +484,7 @@ def confirm_source_ledger(
     )
     latest_ledger_import = (
         session.scalar(
-            select(func.max(LedgerBalance.import_version)).where(
-                LedgerBalance.year_id == year_id
-            )
+            select(func.max(LedgerBalance.import_version)).where(LedgerBalance.year_id == year_id)
         )
         or 0
     )
