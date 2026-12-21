@@ -40,6 +40,9 @@ class LedgerRecord:
     t5_code: str = ""
     t5_name: str = ""
     source_extensions: tuple[tuple[str, str | None, str | None], ...] = ()
+    cap_class: str = ""
+    period_turnover: Decimal | None = None
+    source_columns: tuple[str | None, ...] = ()
 
 
 @dataclass(frozen=True)
