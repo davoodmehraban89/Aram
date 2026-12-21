@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 from collections import Counter
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from uuid import uuid4
 
@@ -13,7 +13,6 @@ from sqlalchemy.orm import Session
 
 from aram_backend.ingestion import SourceRegistrationError, register_source_document
 from aram_backend.mapping_source_parser import (
-    MappingSourceParseError,
     MappingSourceWorkbook,
     parse_mapping_source_1404,
 )
@@ -171,7 +170,7 @@ def _version_receipt(version: MappingSourceVersion, *, replayed: bool) -> dict[s
     }
 
 
-def _aware(value):
+def _aware(value: datetime) -> datetime:
     if value.tzinfo is None:
         from datetime import UTC
 
