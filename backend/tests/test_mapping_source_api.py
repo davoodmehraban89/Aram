@@ -104,6 +104,21 @@ def test_mapping_preview_is_available_before_any_ledger_is_imported(draft_client
     ).json() == []
 
 
+def test_preview_rejects_a_renamed_noncanonical_mapping_workbook(draft_client):
+    year_id = create_year(draft_client)
+    response = draft_client.post(
+        f"/api/v1/years/{year_id}/mapping-source/preview",
+        files={
+            "file": (
+                "mapping_copy.xlsx",
+                mapping_bytes(),
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            )
+        },
+    )
+    assert response.status_code == 422
+
+
 def test_confirm_is_bound_to_exact_preview_file_and_idempotency_key(draft_client):
     year_id = create_year(draft_client)
     content = mapping_bytes()
