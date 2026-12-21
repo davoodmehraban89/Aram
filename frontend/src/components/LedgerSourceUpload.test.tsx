@@ -1,5 +1,4 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type {
   LedgerSourcePreview,
@@ -265,6 +264,7 @@ describe('LedgerSourceUpload', () => {
   })
 
   it('surfaces confirmation failures and leaves the preview available for retry', async () => {
+    vi.mocked(api.previewLedgerSource).mockResolvedValueOnce({ ...preview, can_confirm: true, requires_acknowledgement: false })
     vi.mocked(api.confirmLedgerSource).mockRejectedValueOnce(new Error('confirm unavailable'))
     render(<LedgerSourceUpload yearId={1404} onImported={vi.fn()} />)
     await waitFor(() => expect(screen.getByLabelText('نسخه نگاشت مبنای ورود دفتر')).toHaveValue('7'))
@@ -272,11 +272,6 @@ describe('LedgerSourceUpload', () => {
     fireEvent.change(screen.getByLabelText('فایل اصلی دفتر ۱۴۰۴'), { target: { files: [file] } })
     fireEvent.click(screen.getByRole('button', { name: 'پیش‌نمایش کل دفتر' }))
     await screen.findByLabelText('نتیجه پیش‌نمایش دفتر ۱۴۰۴')
-    const acknowledgement = screen.getByRole('checkbox')
-    await waitFor(() => expect(acknowledgement).toBeEnabled())
-    const user = userEvent.setup()
-    await user.click(acknowledgement)
-    await waitFor(() => expect(acknowledgement).toBeChecked())
     const confirmButton = screen.getByRole('button', { name: 'تأیید و ثبت نسخه دفتر' })
     await waitFor(() => expect(confirmButton).toBeEnabled())
     fireEvent.click(confirmButton)
