@@ -50,7 +50,7 @@ jobs:
         if: github.event_name == 'pull_request'
         run: |
           test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
-          git fetch origin "${{ github.base_ref }}"
+          git fetch origin "${{ github.base_ref }}:refs/remotes/origin/${{ github.base_ref }}"
           git diff --check "origin/${{ github.base_ref }}...HEAD"
           git diff --exit-code "origin/${{ github.base_ref }}...HEAD" -- data/ samples/
 
