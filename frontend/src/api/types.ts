@@ -289,6 +289,9 @@ export interface LedgerSourceFormulaSample {
   column: string
   formula: string | null
   cached_value: string | null
+  formula_type: string | null
+  shared_index: string | null
+  reference: string | null
 }
 
 export interface LedgerSourcePreviewSample {

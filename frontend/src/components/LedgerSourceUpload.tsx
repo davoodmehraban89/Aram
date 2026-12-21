@@ -314,7 +314,7 @@ export default function LedgerSourceUpload({ yearId, refreshKey = 0, onImported 
                     <tr key={item.source_row + '-' + item.column + '-' + index}>
                       <td>{faNumber(item.source_row)}</td>
                       <td>{item.column}</td>
-                      <td>{item.formula || '—'}</td>
+                      <td>{item.formula || (item.formula_type === 'shared' ? 'فرمول مشترک' : '—')}</td>
                       <td>{item.cached_value || '—'}</td>
                     </tr>
                   ))}

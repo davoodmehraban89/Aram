@@ -101,7 +101,9 @@ def test_source_row_conversion_preserves_optional_formula_and_untrusted_cache():
     record = source_row_to_ledger_record(row)
     assert row.issues == ()
     assert record.statement_balance is None
-    assert record.source_formulas == (("Z", "SUM(T3:T4)", "9007199254740990"),)
+    assert record.source_formulas == (
+        ("Z", "SUM(T3:T4)", "9007199254740990", None, None, None),
+    )
 
 
 def test_source_row_conversion_retains_unlabelled_extension_metadata():
@@ -213,6 +215,9 @@ def test_preview_is_bound_to_year_actor_file_and_confirmed_mapping_version(sessi
             "column": "Z",
             "formula": "SUM(T3:T4)",
             "cached_value": "9007199254740990",
+            "formula_type": None,
+            "shared_index": None,
+            "reference": None,
         }
     ]
     assert result["requires_acknowledgement"] is True
@@ -322,6 +327,9 @@ def test_confirm_imports_only_valid_1404_rows_and_replays_exact_receipt(session,
             "column": "Z",
             "formula": "SUM(T3:T4)",
             "cached_value": "9007199254740990",
+            "formula_type": None,
+            "shared_index": None,
+            "reference": None,
         }
     ]
     assert len(row.source_columns_json) == 26

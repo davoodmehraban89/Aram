@@ -57,6 +57,9 @@ const preview: LedgerSourcePreview = {
     column: 'Z',
     formula: 'SUM(T3:T4)',
     cached_value: '9007199254740990',
+    formula_type: null,
+    shared_index: null,
+    reference: null,
   }],
   sample_rows: [{
     source_row: 3,
