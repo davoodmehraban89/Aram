@@ -295,9 +295,11 @@ def test_confirm_imports_only_valid_1404_rows_and_replays_exact_receipt(session,
         "ambiguous": 0,
     }
     assert result["extension_cell_count"] == 1
+    assert result["formula_cell_count"] == 1
     assert result["replayed"] is False
     version = session.get(LedgerSourceVersion, result["ledger_source_version_id"])
     assert version is not None
+    assert version.formula_cell_count == 1
     receipt = session.get(LedgerSourceReceipt, result["receipt_id"])
     assert receipt is not None
     assert receipt.request_key == "ledger-confirm-once"
@@ -313,6 +315,14 @@ def test_confirm_imports_only_valid_1404_rows_and_replays_exact_receipt(session,
     assert row.mapping_status == "matched"
     assert row.mapping_candidate_entry_ids_json == [row.mapping_source_entry_id]
     assert row.period_turnover == Decimal("9007199254740990")
+    assert row.statement_balance is None
+    assert row.source_formulas_json == [
+        {
+            "column": "Z",
+            "formula": "SUM(T3:T4)",
+            "cached_value": "9007199254740990",
+        }
+    ]
     assert len(row.source_columns_json) == 26
     assert row.source_extensions_json == [
         {"column": "AA", "value": "unlabelled AA value", "formula": None}
