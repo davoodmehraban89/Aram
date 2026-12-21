@@ -43,8 +43,8 @@ def _safe_filename(filename: str) -> str:
     if not filename or "/" in filename or "\\" in filename:
         raise MappingSourceError("نام فایل معتبر نیست.")
     safe = Path(filename).name
-    if Path(safe).suffix.lower() != ".xlsx":
-        raise MappingSourceError("فقط فایل اصلی XLSX پذیرفته می‌شود.")
+    if safe.lower() != "mapping_1404.xlsx":
+        raise MappingSourceError("فقط فایل اصلی mapping_1404.xlsx پذیرفته می‌شود.")
     return safe
 
 
