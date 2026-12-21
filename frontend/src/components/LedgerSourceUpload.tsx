@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { api, ApiError } from '../api/client'
+import { api } from '../api/client'
 import type {
   LedgerSourcePreview,
   LedgerSourceVersionResult,
@@ -50,7 +50,7 @@ export default function LedgerSourceUpload({ yearId, refreshKey = 0, onImported 
       setMappingVersionId((current) => current || mappings[0]?.mapping_version_id || '')
     } catch (err) {
       if (generationRef.current === generation) {
-        setError(err instanceof ApiError ? err.message : String(err))
+        setError(err instanceof Error ? err.message : String(err))
       }
     }
   }, [yearId])
@@ -90,7 +90,7 @@ export default function LedgerSourceUpload({ yearId, refreshKey = 0, onImported 
       setRequestKey(newRequestKey())
     } catch (err) {
       if (generationRef.current === generation) {
-        setError(err instanceof ApiError ? err.message : String(err))
+        setError(err instanceof Error ? err.message : String(err))
       }
     } finally {
       if (generationRef.current === generation) setBusy(false)
@@ -119,7 +119,7 @@ export default function LedgerSourceUpload({ yearId, refreshKey = 0, onImported 
       if (generationRef.current === generation) onImported(result)
     } catch (err) {
       if (generationRef.current === generation) {
-        setError(err instanceof ApiError ? err.message : String(err))
+        setError(err instanceof Error ? err.message : String(err))
       }
     } finally {
       if (generationRef.current === generation) setBusy(false)
