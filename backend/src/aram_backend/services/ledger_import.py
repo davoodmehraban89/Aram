@@ -1,13 +1,7 @@
 """Persist parsed ledger rows as RAW LedgerBalance records (D-01, D3, P-01).
 
-One LedgerBalance row per source ledger row, preserving ``source_row`` so every
-figure is traceable to its exact origin (file/sheet/row). **No aggregation happens
-here** — aggregation is a compute-layer concern (see ``ledger_aggregate`` and the
-statement/preflight services). This preserves drill-down (D3) and the sacred-source
-principle (P-01): raw rows are never collapsed or rewritten on the way in.
-
-The canonical account identity is ``general + subsidiary`` (ADR-014). The caller
-owns the transaction.
+One LedgerBalance row per source ledger row, preserving source coordinates. No
+aggregation happens here; the caller owns the transaction and import version.
 """
 
 from __future__ import annotations
@@ -17,6 +11,7 @@ from collections.abc import Iterable
 from sqlalchemy.orm import Session
 
 from aram_backend.domain.hierarchy import canonical_full_code, ledger_to_pilot
+from aram_backend.domain.mapping_resolution import MappingResolver
 from aram_backend.ledger_parser import LedgerRecord
 from aram_backend.models import LedgerBalance
 
@@ -29,12 +24,13 @@ def import_ledger_balances(
     records: Iterable[LedgerRecord],
     source_sheet: str = "Source",
     import_version: int = 1,
+    ledger_source_version_id: int | None = None,
+    mapping_resolver: MappingResolver | None = None,
 ) -> int:
     """Persist each parsed record as a distinct raw row; return the row count.
 
-    Raises on a uniqueness conflict (re-importing the same source rows under the
-    same import version). A new import for a Draft year uses a new
-    ``import_version``; prior versions remain immutable snapshots.
+    Raises on a uniqueness conflict. A new Draft import uses a new version; prior
+    versions remain immutable snapshots. Mapping is optional for legacy callers.
     """
     count = 0
     for record in records:
@@ -47,6 +43,17 @@ def import_ledger_balances(
             t4=record.t4_code,
             row=record.row_number,
         )
+        resolution = (
+            mapping_resolver.resolve(
+                account_code=record.account_code,
+                entry_type=record.entry_type,
+                t1_code=record.t1_code,
+                t4_code=record.t4_code,
+                cap_class=record.cap_class,
+            )
+            if mapping_resolver is not None
+            else None
+        )
         session.add(
             LedgerBalance(
                 year_id=year_id,
@@ -54,6 +61,7 @@ def import_ledger_balances(
                 source_sheet=source_sheet,
                 source_row=record.row_number,
                 import_version=import_version,
+                ledger_source_version_id=ledger_source_version_id,
                 account_full_code=canonical_full_code(levels),
                 general_code=levels.general_code,
                 subsidiary_code=levels.subsidiary_code,
@@ -69,12 +77,25 @@ def import_ledger_balances(
                 credit=record.credit,
                 closing=record.closing,
                 statement_balance=record.statement_balance,
+                period_turnover=record.period_turnover,
                 source_note=record.source_note,
                 source_detail_note=record.source_detail_note,
+                source_columns_json=list(record.source_columns),
                 source_extensions_json=[
                     {"column": column, "value": value, "formula": formula}
                     for column, value, formula in record.source_extensions
                 ],
+                mapping_source_entry_id=(
+                    resolution.entry.id
+                    if resolution is not None and resolution.entry is not None
+                    else None
+                ),
+                mapping_status=(
+                    resolution.status.value if resolution is not None else "not_resolved"
+                ),
+                mapping_candidate_entry_ids_json=(
+                    list(resolution.candidate_ids) if resolution is not None else []
+                ),
                 entry_type=record.entry_type,
             )
         )
