@@ -120,7 +120,7 @@ def test_t5_code_extension_is_preserved_without_expanding_four_detail_projection
 
 def test_rejects_nonempty_cells_after_the_declared_t5_extension():
     headers = SOURCE_HEADERS + ("T5_CODE", "UNEXPECTED")
-    with pytest.raises(SourceLayoutError, match="Source!AB3"):
+    with pytest.raises(SourceLayoutError, match="Source!AB2"):
         list(
             iter_source_rows(
                 workbook_bytes(data_row() + ("0005", "must-not-be-dropped"), headers=headers),
