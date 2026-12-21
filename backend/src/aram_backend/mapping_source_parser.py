@@ -158,7 +158,8 @@ def parse_mapping_source_1404(content: bytes) -> MappingSourceWorkbook:
                 if cell.data_type == "f":
                     formula_count += 1
                     raise MappingSourceParseError(
-                        "actual Excel formulas are not allowed; formula keys must be plain text",
+                        f"{sheet.title}!{cell.coordinate}: actual Excel formulas are not allowed; "
+                        "formula keys must be plain text",
                         row=source_row,
                         column=_column_name(cell),
                     )
