@@ -34,6 +34,7 @@ export default function MappingSourceUpload({ yearId, onConfirmed }: Props) {
     setFile(null)
     setPreview(null)
     setReceipt(null)
+    setVersions([])
     setError(null)
     setKey(requestKey())
     if (inputRef.current) inputRef.current.value = ''
