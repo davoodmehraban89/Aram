@@ -142,3 +142,35 @@ def test_original_1404_mapping_workbook_has_497_rows_18_columns_and_no_formulas(
     assert result.source_row_count == 497
     assert result.source_column_count == 18
     assert result.formula_cell_count == 0
+
+
+def test_parser_rejects_reordered_mapping_columns_at_exact_header_cell() -> None:
+    from openpyxl import load_workbook
+
+    from aram_backend.mapping_source_parser import (
+        MappingSourceParseError,
+        parse_mapping_source_1404,
+    )
+
+    workbook = load_workbook(BytesIO(workbook_bytes(valid_row())))
+    sheet = workbook["Data"]
+    sheet["B1"].value, sheet["D1"].value = sheet["D1"].value, sheet["B1"].value
+    stream = BytesIO()
+    workbook.save(stream)
+    workbook.close()
+    with pytest.raises(MappingSourceParseError) as error:
+        parse_mapping_source_1404(stream.getvalue())
+    assert error.value.sheet == "Data"
+    assert error.value.row == 1
+    assert error.value.column == "B"
+
+
+def test_original_1404_has_the_documented_order_of_mapping_headers() -> None:
+    from aram_backend.mapping_source_parser import parse_mapping_source_1404
+
+    root = Path(__file__).resolve().parents[2]
+    result = parse_mapping_source_1404((root / "data/mappings/mapping_1404.xlsx").read_bytes())
+    normalize = str.maketrans("يك", "یک")
+    assert tuple(
+        (value or "").translate(normalize).strip() for value in result.source_columns[:9]
+    ) == tuple(header.translate(normalize).strip() for header in HEADERS[:9])

@@ -211,3 +211,47 @@ def test_preview_reports_exact_row_and_column_and_blocks_bad_confirmation(draft_
 
     rejected = confirm(draft_client, year_id, content, payload, "bad-mapping")
     assert rejected.status_code == 409
+
+
+def test_empty_preview_cannot_be_confirmed_through_direct_api(draft_client):
+    from openpyxl import Workbook
+
+    year_id = create_year(draft_client)
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "Data"
+    sheet.append(HEADERS)
+    stream = BytesIO()
+    workbook.save(stream)
+    workbook.close()
+    content = stream.getvalue()
+
+    result = preview(draft_client, year_id, content)
+    assert result.status_code == 200, result.text
+    payload = result.json()
+    assert payload["source_row_count"] == 0
+    assert payload["can_confirm"] is False
+    rejected = confirm(draft_client, year_id, content, payload, "empty-mapping")
+    assert rejected.status_code == 409, rejected.text
+    assert draft_client.get(f"/api/v1/years/{year_id}/mapping-source/versions").json() == []
+
+
+def test_real_1404_workbook_can_be_confirmed_without_conversion(draft_client):
+    from pathlib import Path
+
+    from aram_backend.config import get_settings
+    from aram_backend.services.source_store import SourceStore
+
+    year_id = create_year(draft_client)
+    root = Path(__file__).resolve().parents[2]
+    content = (root / "data/mappings/mapping_1404.xlsx").read_bytes()
+    result = preview(draft_client, year_id, content)
+    assert result.status_code == 200, result.text
+    payload = result.json()
+    assert payload["source_row_count"] == 497
+    assert payload["can_confirm"] is True, payload["issues"]
+    confirmed = confirm(draft_client, year_id, content, payload, "real-1404-mapping")
+    assert confirmed.status_code == 200, confirmed.text
+    receipt = confirmed.json()
+    assert receipt["row_count"] == 497
+    assert SourceStore(get_settings().source_store_root).get(receipt["file_sha256"]) == content
