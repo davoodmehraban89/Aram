@@ -17,6 +17,7 @@ SOURCE_HEADERS = (
     "T4_CODE", "T4_NAME", "OPENING", "Debit", "Credit", "PERIODTURNOVER",
     "CLOSING", "طبقه بندی", "مانده صورت مالی",
 )
+SOURCE_EXTENSION_HEADERS = ("T5_CODE",)
 _MONEY_COLUMNS = (19, 20, 21, 22, 23, 25)
 _NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 _REL = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
@@ -200,7 +201,10 @@ def iter_source_rows(content: bytes, *, current_year: int) -> Iterator[SourceRow
                                         f"Source!{chr(ord('A') + index)}2: expected {expected}"
                                     )
                             extension_header = extensions[0] if extensions else None
-                            if extension_header is not None and _normalize(extension_header) != "T5_CODE":
+                            if (
+                                extension_header is not None
+                                and _normalize(extension_header) != "T5_CODE"
+                            ):
                                 raise SourceLayoutError("Source!AA2: expected T5_CODE extension header")
                             t5_header_seen = extension_header is not None
                             header_seen = True
@@ -210,7 +214,10 @@ def iter_source_rows(content: bytes, *, current_year: int) -> Iterator[SourceRow
                             t5_code = extensions[0] if extensions else None
                             if t5_code is not None and not t5_header_seen:
                                 raise SourceLayoutError("Source!AA: populated extension has no T5_CODE header")
-                            if any(value is not None and value != "" for value in values) or t5_code is not None:
+                            if (
+                                any(value is not None and value != "" for value in values)
+                                or t5_code is not None
+                            ):
                                 yield _data_row(
                                     number, values, current_year,
                                     t5_code=t5_code if t5_header_seen else None,
