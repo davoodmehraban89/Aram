@@ -53,6 +53,9 @@ class SourceFormulaCell:
     column: str
     formula: str | None
     cached_value: str | None
+    formula_type: str | None = None
+    shared_index: str | None = None
+    reference: str | None = None
 
 
 @dataclass(frozen=True)
@@ -166,7 +169,16 @@ def _read_cells(
             continue
         if has_formula:
             formula_columns.append(letters)
-            formula_cells.append(SourceFormulaCell(letters, formula, raw))
+            formula_cells.append(
+                SourceFormulaCell(
+                    letters,
+                    formula,
+                    raw,
+                    formula_element.attrib.get("t"),
+                    formula_element.attrib.get("si"),
+                    formula_element.attrib.get("ref"),
+                )
+            )
             values[index] = "#FORMULA"
         else:
             values[index] = raw

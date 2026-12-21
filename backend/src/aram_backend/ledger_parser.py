@@ -43,7 +43,9 @@ class LedgerRecord:
     cap_class: str = ""
     period_turnover: Decimal | None = None
     source_columns: tuple[str | None, ...] = ()
-    source_formulas: tuple[tuple[str, str | None, str | None], ...] = ()
+    source_formulas: tuple[
+        tuple[str, str | None, str | None, str | None, str | None, str | None], ...
+    ] = ()
 
 
 @dataclass(frozen=True)

@@ -82,8 +82,22 @@ def import_ledger_balances(
                 source_detail_note=record.source_detail_note,
                 source_columns_json=list(record.source_columns),
                 source_formulas_json=[
-                    {"column": column, "formula": formula, "cached_value": cached_value}
-                    for column, formula, cached_value in record.source_formulas
+                    {
+                        "column": column,
+                        "formula": formula,
+                        "cached_value": cached_value,
+                        "formula_type": formula_type,
+                        "shared_index": shared_index,
+                        "reference": reference,
+                    }
+                    for (
+                        column,
+                        formula,
+                        cached_value,
+                        formula_type,
+                        shared_index,
+                        reference,
+                    ) in record.source_formulas
                 ],
                 source_extensions_json=[
                     {"column": column, "value": value, "formula": formula}

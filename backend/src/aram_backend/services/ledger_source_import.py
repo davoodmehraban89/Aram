@@ -79,7 +79,15 @@ def source_row_to_ledger_record(row: SourceRow) -> LedgerRecord:
         period_turnover=money("PERIODTURNOVER", blank_zero=False),
         source_columns=values,
         source_formulas=tuple(
-            (cell.column, cell.formula, cell.cached_value) for cell in row.formula_cells
+            (
+                cell.column,
+                cell.formula,
+                cell.cached_value,
+                cell.formula_type,
+                cell.shared_index,
+                cell.reference,
+            )
+            for cell in row.formula_cells
         ),
         source_extensions=tuple(
             (cell.column, cell.value, cell.formula) for cell in row.extra_cells
@@ -225,6 +233,9 @@ def preview_source_ledger(
                             "column": cell.column,
                             "formula": cell.formula,
                             "cached_value": cell.cached_value,
+                            "formula_type": cell.formula_type,
+                            "shared_index": cell.shared_index,
+                            "reference": cell.reference,
                         }
                     )
             for cell in row.extra_cells:
