@@ -4,7 +4,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 import pytest
-from openpyxl import Workbook
+from openpyxl import Workbook, load_workbook
 
 from aram_backend.source_1404_rows import SOURCE_HEADERS, SourceLayoutError, iter_source_rows
 
@@ -104,6 +104,33 @@ def test_shared_strings_keep_leading_zero_codes():
         new.writestr("xl/sharedStrings.xml", b'<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><si><t>008161</t></si></sst>')
     [row] = list(iter_source_rows(out.getvalue(), current_year=1404))
     assert row.values[4] == "008161"
+
+
+def test_t5_code_extension_is_preserved_without_expanding_four_detail_projection():
+    headers = SOURCE_HEADERS + ("T5_CODE",)
+    [row] = list(
+        iter_source_rows(
+            workbook_bytes(data_row() + ("0005",), headers=headers),
+            current_year=1404,
+        )
+    )
+    assert len(row.values) == 26
+    assert row.t5_code == "0005"
+
+
+def test_original_1404_source_labels_populated_aa_column_as_t5_code():
+    path = Path(__file__).resolve().parents[2] / "data/source_ledgers/source_1404.xlsx"
+    workbook = load_workbook(path, read_only=True, data_only=True, keep_links=False)
+    try:
+        sheet = workbook["Source"]
+        headers = next(sheet.iter_rows(min_row=2, max_row=2, values_only=True))
+        assert headers[26] == "T5_CODE", f"unexpected AA2 header: {headers[26]!r}"
+        target = next(
+            sheet.iter_rows(min_row=122561, max_row=122561, values_only=True)
+        )
+        assert target[26] is not None, "AA122561 must remain represented as source metadata"
+    finally:
+        workbook.close()
 
 
 def test_original_1404_source_physical_period_counts():
