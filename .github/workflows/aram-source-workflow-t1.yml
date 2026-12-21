@@ -33,4 +33,4 @@ jobs:
       - name: Run mapping intake acceptance
         run: |
           cd backend
-          PYTHONPATH=src pytest -o addopts='' -q tests/test_mapping_source_parser.py
+          PYTHONPATH=src pytest -o addopts='' -q tests/test_mapping_source_parser.py tests/test_mapping_source_api.py
