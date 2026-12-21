@@ -201,7 +201,15 @@ def confirm_mapping_source(
     if actual_hash != file_sha256:
         raise MappingSourceError("فایل پس از پیش‌نمایش تغییر کرده است؛ پیش‌نمایش تازه بسازید.")
 
-    preview = session.get(MappingSourcePreview, preview_id)
+    year = session.scalar(select(FiscalYear).where(FiscalYear.id == year_id).with_for_update())
+    if year is None:
+        raise MappingSourceError("دوره مالی پیدا نشد.")
+
+    preview = session.scalar(
+        select(MappingSourcePreview)
+        .where(MappingSourcePreview.preview_id == preview_id)
+        .with_for_update()
+    )
     if (
         preview is None
         or preview.year_id != year_id
@@ -229,9 +237,6 @@ def confirm_mapping_source(
             raise MappingSourceError("رسید ثبت نگاشت به نسخه موجود متصل نیست.")
         return _version_receipt(existing_version, replayed=True)
 
-    year = session.scalar(select(FiscalYear).where(FiscalYear.id == year_id).with_for_update())
-    if year is None:
-        raise MappingSourceError("دوره مالی پیدا نشد.")
     if year.status is not FiscalYearStatus.DRAFT:
         raise MappingSourceError("ثبت نگاشت فقط در دوره پیش‌نویس مجاز است.")
 
