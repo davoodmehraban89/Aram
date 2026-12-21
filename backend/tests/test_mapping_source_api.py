@@ -3,8 +3,6 @@ from __future__ import annotations
 import hashlib
 from io import BytesIO
 
-import pytest
-
 pytest_plugins = ("test_workspace_api",)
 
 
