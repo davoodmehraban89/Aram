@@ -168,6 +168,52 @@ export interface AnalysisResult {
 
 export interface LedgerPreview { rows_for_year: number; can_import: boolean; errors: { row: number; reason: string }[]; rows: { row: number; account: string; name: string; closing: string }[] }
 
+export interface MappingSourceIssue {
+  sheet: string
+  row: number
+  column: string
+  reason: string
+}
+
+export interface MappingSourceSampleRow {
+  source_row: number
+  account_code: string
+  entry_type: string
+  t1_code: string
+  t4_code: string
+  cap_class: string
+  note_number: string
+  note_title: string
+  subnote_title: string
+}
+
+export interface MappingSourcePreview {
+  preview_id: string
+  filename: string
+  sheet_name: string
+  file_sha256: string
+  source_row_count: number
+  source_column_count: number
+  source_columns: (string | null)[]
+  formula_cell_count: number
+  duplicate_key_group_count: number
+  duplicate_key_groups: { key: string[]; count: number; source_rows: number[] }[]
+  issues: MappingSourceIssue[]
+  can_confirm: boolean
+  sample_rows: MappingSourceSampleRow[]
+}
+
+export interface MappingSourceVersionResult {
+  mapping_version_id: number
+  version: number
+  source_document_id: number
+  file_sha256: string
+  filename: string
+  row_count: number
+  column_count: number
+  replayed: boolean
+}
+
 export interface MappingPreview {
   can_import: boolean
   count: number
