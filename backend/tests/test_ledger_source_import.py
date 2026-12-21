@@ -244,7 +244,7 @@ def test_preview_refuses_a_mapping_version_from_another_year(session):
     session.flush()
     user = create_user(session, username="ledger-preview-cross", password="synthetic-password")
     mapping = _seed_mapping(session, year_b, user)
-    with pytest.raises(LedgerSourceError, match="mapping version"):
+    with pytest.raises(LedgerSourceError, match="نسخه نگاشت"):
         preview_source_ledger(
             session,
             year_id=year_a.id,
@@ -395,3 +395,67 @@ def test_confirm_requires_acknowledgement_and_rejects_changed_file(session, tmp_
             acknowledge_warnings=True,
         )
     assert session.query(LedgerBalance).filter_by(year_id=year.id).count() == 0
+
+
+def test_ambiguous_100_rial_balance_is_persisted_once_without_a_destination(session, tmp_path):
+    company = Company(code="AMB", name="Synthetic ambiguity")
+    session.add(company)
+    session.flush()
+    year = FiscalYear(company_id=company.id, year=1404)
+    session.add(year)
+    session.flush()
+    user = create_user(session, username="ambiguous-import", password="synthetic-password")
+    mapping = _seed_mapping(session, year, user)
+    session.add(
+        MappingSourceEntry(
+            year_id=year.id,
+            mapping_version_id=mapping.id,
+            source_row=3,
+            account_code="008161",
+            entry_type="O",
+            cap_class="جاری",
+            t1_code="01",
+            t4_code="004",
+            note_number="13",
+            note_title="Synthetic second destination",
+            subnote_title="Synthetic detail",
+            raw_values_json=[],
+            formula_keys_json=[],
+        )
+    )
+    session.flush()
+    values = list(source_row())
+    values[19:24] = ["0", "100", "0", "100", "100"]
+    values[25] = "100"
+    content = source_book(tuple(values))
+    preview = preview_source_ledger(
+        session,
+        year_id=year.id,
+        user=user,
+        filename="synthetic.xlsx",
+        content=content,
+        mapping_version_id=mapping.id,
+    )
+    assert preview["mapping_counts"]["ambiguous"] == 1
+    assert preview["sample_rows"][0]["mapping"]["candidate_source_rows"] == [2, 3]
+    assert preview["sample_rows"][0]["amounts"]["CLOSING"] == "100"
+    result = confirm_source_ledger(
+        session,
+        year_id=year.id,
+        user=user,
+        filename="synthetic.xlsx",
+        content=content,
+        preview_id=preview["preview_id"],
+        file_sha256=preview["file_sha256"],
+        mapping_version_id=mapping.id,
+        request_key="ambiguous-once",
+        acknowledge_warnings=True,
+        store=SourceStore(tmp_path / "store"),
+    )
+    session.commit()
+    [row] = session.query(LedgerBalance).filter_by(year_id=year.id).all()
+    assert row.closing == Decimal(100)
+    assert row.mapping_status == "ambiguous"
+    assert row.mapping_source_entry_id is None
+    assert len(row.mapping_candidate_entry_ids_json) == 2
+    assert row.ledger_source_version_id == result["ledger_source_version_id"]

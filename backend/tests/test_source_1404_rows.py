@@ -1,11 +1,12 @@
 import hashlib
 from collections import Counter
+from decimal import Decimal, InvalidOperation
 from io import BytesIO
 from pathlib import Path
 from zipfile import ZipFile
 
 import pytest
-from openpyxl import Workbook
+from openpyxl import Workbook, load_workbook
 
 from aram_backend.source_1404_rows import (
     SOURCE_HEADERS,
@@ -213,3 +214,77 @@ def test_original_1404_source_physical_period_counts_and_exact_skips():
     assert column_issue_counts == Counter({"K": 4, "T": 88, "U": 93, "V": 89, "X": 86})
     assert any(row == 122561 and column == "AA" for row, column, _, _ in extension_cells)
     assert extension_cells, "non-contract cells must remain available as raw metadata"
+
+
+@pytest.mark.source_t1
+def test_independent_openpyxl_scan_of_original_workbooks():
+    """Separate physical-cell oracle for counts, blanks and row coordinates."""
+    root = Path(__file__).resolve().parents[2]
+    ledger_path = root / "data/source_ledgers/source_1404.xlsx"
+    mapping_path = root / "data/mappings/mapping_1404.xlsx"
+    mapping_book = load_workbook(mapping_path, read_only=True, data_only=False)
+    try:
+        mapping_sheet = mapping_book["Data"]
+        headers = next(mapping_sheet.iter_rows(min_row=1, max_row=1, max_col=12, values_only=True))
+        na_cells = [
+            f"I{number}"
+            for number, row in enumerate(
+                mapping_sheet.iter_rows(min_row=2, max_col=12, values_only=True), 2
+            )
+            if row[8] == "#N/A"
+        ]
+        print("Independent mapping headers:", headers)
+        print("Independent missing subnote coordinates:", na_cells)
+        assert len(na_cells) == 7
+    finally:
+        mapping_book.close()
+
+    workbook = load_workbook(ledger_path, read_only=True, data_only=False, keep_links=False)
+    counts = Counter()
+    rejected = Counter()
+    issue_columns = Counter()
+    rejected_rows = set()
+    try:
+        sheet = workbook["Source"]
+        for number, values in enumerate(
+            sheet.iter_rows(min_row=3, max_col=26, values_only=True), 3
+        ):
+            if all(value is None or value == "" for value in values):
+                continue
+            period = int(values[6])
+            counts[period] += 1
+            bad = set()
+            for index in (4, 5, 7, 10):
+                value = values[index]
+                if value is None or not str(value).strip() or str(value).startswith("#"):
+                    bad.add(chr(65 + index))
+            for index in (19, 20, 21, 22, 23):
+                value = values[index]
+                if value is None or str(value).strip() == "":
+                    if index != 22:
+                        bad.add(chr(65 + index))
+                    continue
+                try:
+                    amount = Decimal(str(value))
+                    if not amount.is_finite() or amount != amount.to_integral_value():
+                        bad.add(chr(65 + index))
+                except (InvalidOperation, ValueError):
+                    bad.add(chr(65 + index))
+            if bad:
+                rejected[period] += 1
+                rejected_rows.add(number)
+                issue_columns.update(bad)
+    finally:
+        workbook.close()
+
+    assert counts == {1404: 131282, 1403: 121616}
+    assert rejected == {1404: 53, 1403: 40}
+    assert issue_columns == {"K": 4, "T": 88, "U": 93, "V": 89, "X": 86}
+    actual = {
+        row.source_row
+        for row in iter_source_rows(ledger_path.read_bytes(), current_year=1404)
+        if row.issues
+    }
+    assert actual == rejected_rows
+    print("Independent period row counts:", dict(counts))
+    print("Independent rejected row counts:", dict(rejected))

@@ -104,7 +104,10 @@ class MappingResolver:
         elif len(matches) > 1:
             status = MappingResolutionStatus.AMBIGUOUS
             entry = None
-        elif not _code(matches[0].note_number):
+        elif not _code(matches[0].note_number) or any(
+            _code(value).startswith("#")
+            for value in (matches[0].note_number, matches[0].note_title, matches[0].subnote_title)
+        ):
             status = MappingResolutionStatus.INCOMPLETE
             entry = matches[0]
         else:

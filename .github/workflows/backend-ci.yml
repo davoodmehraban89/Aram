@@ -81,7 +81,11 @@ jobs:
       - name: Re-derive canonical workbook counts, row diagnostics and SHA-256
         if: steps.scope.outputs.run == 'true'
         working-directory: backend
-        run: pytest -m source_t1 tests/test_source_1404_rows.py -q
+        run: |
+          git ls-files -z ../data/ ../samples/ | xargs -0 sha256sum > "$RUNNER_TEMP/source-before.sha256"
+          /usr/bin/time -v pytest -m source_t1 tests/test_source_1404_rows.py -q -s
+          git ls-files -z ../data/ ../samples/ | xargs -0 sha256sum > "$RUNNER_TEMP/source-after.sha256"
+          diff -u "$RUNNER_TEMP/source-before.sha256" "$RUNNER_TEMP/source-after.sha256"
 
   migrations:
     name: Migration round-trip (${{ matrix.dialect }})

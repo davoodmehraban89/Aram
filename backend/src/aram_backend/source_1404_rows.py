@@ -242,7 +242,7 @@ def _data_row(
         if (
             index in _REQUIRED_MONEY_COLUMNS
             and amounts[SOURCE_HEADERS[index]] is None
-            and values[index] in (None, "")
+            and not (values[index] or "").strip()
         ):
             issues.append(
                 SourceRowIssue(

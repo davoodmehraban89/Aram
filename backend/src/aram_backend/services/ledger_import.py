@@ -11,7 +11,7 @@ from collections.abc import Iterable
 from sqlalchemy.orm import Session
 
 from aram_backend.domain.hierarchy import canonical_full_code, ledger_to_pilot
-from aram_backend.domain.mapping_resolution import MappingResolver
+from aram_backend.domain.mapping_resolution import MappingResolutionStatus, MappingResolver
 from aram_backend.ledger_parser import LedgerRecord
 from aram_backend.models import LedgerBalance
 
@@ -105,7 +105,9 @@ def import_ledger_balances(
                 ],
                 mapping_source_entry_id=(
                     resolution.entry.id
-                    if resolution is not None and resolution.entry is not None
+                    if resolution is not None
+                    and resolution.status is MappingResolutionStatus.MATCHED
+                    and resolution.entry is not None
                     else None
                 ),
                 mapping_status=(
@@ -118,6 +120,8 @@ def import_ledger_balances(
             )
         )
         count += 1
+        if count % 1000 == 0:
+            session.flush()
     session.flush()
     return count
 

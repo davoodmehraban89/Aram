@@ -107,7 +107,7 @@ def source_row_to_ledger_record(row: SourceRow) -> LedgerRecord:
 
 
 MAX_SOURCE_LEDGER_BYTES = 64 * 1024 * 1024
-SOURCE_PARSER_VERSION = "1404-source-v1"
+SOURCE_PARSER_VERSION = "1404-source-v2"
 PREVIEW_TTL = timedelta(minutes=30)
 
 
@@ -453,6 +453,8 @@ def confirm_source_ledger(
         version = session.get(LedgerSourceVersion, existing.ledger_source_version_id)
         if version is None:
             raise LedgerSourceConflict("رسید قبلی به نسخه دفتر موجود متصل نیست.")
+        if version.mapping_version_id != mapping_version_id or version.filename != safe_name:
+            raise LedgerSourceConflict("نسخه نگاشت یا نام فایل با رسید قبلی یکسان نیست.")
         return {**_version_summary(version), "receipt_id": existing.id, "replayed": True}
 
     preview = session.scalar(

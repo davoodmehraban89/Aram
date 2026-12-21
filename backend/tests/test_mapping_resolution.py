@@ -107,3 +107,11 @@ def test_duplicate_candidates_remain_ambiguous_even_when_their_destination_text_
     result = resolve(first, second)
     assert result.status is MappingResolutionStatus.AMBIGUOUS
     assert result.candidate_ids == (1, 2)
+
+
+def test_excel_error_in_subnote_is_incomplete_not_a_financial_destination():
+    row = candidate(subnote_title="#N/A")
+    result = resolve(row)
+    assert result.status is MappingResolutionStatus.INCOMPLETE
+    assert result.entry == row
+    assert result.candidate_ids == (1,)
