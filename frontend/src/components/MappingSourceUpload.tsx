@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, ApiError } from '../api/client'
 import type { MappingSourcePreview, MappingSourceVersionResult } from '../api/types'
 import { faNumber } from '../lib/format'
@@ -23,7 +23,7 @@ export default function MappingSourceUpload({ yearId, onConfirmed }: Props) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  async function refreshVersions(generation: number) {
+  const refreshVersions = useCallback(async (generation: number) => {
     try {
       const result = await api.listMappingSourceVersions(yearId)
       if (generationRef.current === generation) setVersions(result)
@@ -32,7 +32,7 @@ export default function MappingSourceUpload({ yearId, onConfirmed }: Props) {
         setError(err instanceof ApiError ? err.message : String(err))
       }
     }
-  }
+  }, [yearId])
 
   useEffect(() => {
     const generation = generationRef.current + 1
@@ -49,7 +49,7 @@ export default function MappingSourceUpload({ yearId, onConfirmed }: Props) {
     return () => {
       if (generationRef.current === generation) generationRef.current += 1
     }
-  }, [yearId])
+  }, [yearId, refreshVersions])
 
   async function inspect() {
     if (!file) return
