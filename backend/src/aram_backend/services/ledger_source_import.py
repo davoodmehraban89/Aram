@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
+import json
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from hashlib import sha256
-import json
 from pathlib import Path
 from uuid import uuid4
 
