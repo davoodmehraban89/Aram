@@ -126,7 +126,7 @@ class SnapshotTests(unittest.TestCase):
 
             with closing(sqlite3.connect(root / "aram.db")) as db, db:
                 db.execute(
-                    "UPDATE ledger_balances SET source_extensions_json='[{""column"":""AA""}]'"
+                    "UPDATE ledger_balances SET source_extensions_json='not-empty'"
                 )
             with self.assertRaisesRegex(AssertionError, "source_extensions"):
                 assert_retained(before, snapshot(root))
