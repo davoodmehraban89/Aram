@@ -1,4 +1,8 @@
-"""Read the original Source layout, preserving exact XML tokens and row lineage."""
+"""Stream the 1404 Source sheet's 26-column core with exact XML money.
+
+Cells outside the declared 26-column contract are retained as source metadata;
+they are never promoted to another account-detail level or silently dropped.
+"""
 
 from __future__ import annotations
 
@@ -17,7 +21,6 @@ SOURCE_HEADERS = (
     "T4_CODE", "T4_NAME", "OPENING", "Debit", "Credit", "PERIODTURNOVER",
     "CLOSING", "طبقه بندی", "مانده صورت مالی",
 )
-SOURCE_EXTENSION_HEADERS = ("T5_CODE",)
 _MONEY_COLUMNS = (19, 20, 21, 22, 23, 25)
 _NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 _REL = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
@@ -35,13 +38,23 @@ class SourceRowIssue:
 
 
 @dataclass(frozen=True)
+class SourceExtraCell:
+    """A populated cell outside A:Z, preserved without assigning it a meaning."""
+
+    column: str
+    value: str | None
+    formula: str | None
+
+
+@dataclass(frozen=True)
 class SourceRow:
     source_row: int
     year: int | None
     values: tuple[str | None, ...]
     amounts: dict[str, int | None]
     issues: tuple[SourceRowIssue, ...]
-    t5_code: str | None = None
+    extra_cells: tuple[SourceExtraCell, ...] = ()
+    formula_columns: tuple[str, ...] = ()
 
 
 def _normalize(value: str | None) -> str:
@@ -63,15 +76,21 @@ def _parts(archive: ZipFile) -> tuple[str, str | None]:
         for relation in relationships
         if relation.attrib.get("TargetMode") != "External"
     }
-    sheets = [sheet for sheet in workbook.iter(_NS + "sheet") if sheet.attrib.get("name") == "Source"]
+    sheets = [
+        sheet for sheet in workbook.iter(_NS + "sheet")
+        if sheet.attrib.get("name") == "Source"
+    ]
     if len(sheets) != 1:
         raise SourceLayoutError("workbook must contain exactly one Source sheet")
     relation = mapping.get(sheets[0].attrib.get(_REL, ""))
     if relation is None or not relation.attrib.get("Type", "").endswith("/worksheet"):
         raise SourceLayoutError("Source sheet has no internal worksheet relationship")
     shared = next(
-        (_part_path(r.attrib["Target"]) for r in mapping.values()
-         if r.attrib.get("Type", "").endswith("/sharedStrings")),
+        (
+            _part_path(r.attrib["Target"])
+            for r in mapping.values()
+            if r.attrib.get("Type", "").endswith("/sharedStrings")
+        ),
         None,
     )
     return _part_path(relation.attrib["Target"]), shared
@@ -83,16 +102,23 @@ def _shared_strings(archive: ZipFile, path: str | None) -> list[str]:
         with archive.open(path) as stream:
             for _, element in ET.iterparse(stream, events=("end",)):
                 if element.tag == _NS + "si":
-                    values.append("".join(node.text or "" for node in element.iter(_NS + "t")))
+                    values.append(
+                        "".join(node.text or "" for node in element.iter(_NS + "t"))
+                    )
                     element.clear()
     return values
 
 
 def _read_cells(
     element: ET.Element, shared: list[str], row_number: int
-) -> tuple[tuple[str | None, ...], tuple[str | None, ...]]:
+) -> tuple[
+    tuple[str | None, ...],
+    tuple[SourceExtraCell, ...],
+    tuple[str, ...],
+]:
     values: list[str | None] = [None] * len(SOURCE_HEADERS)
-    extensions: list[str | None] = [None] * len(SOURCE_EXTENSION_HEADERS)
+    extra_cells: list[SourceExtraCell] = []
+    formula_columns: list[str] = []
     used: set[int] = set()
     for cell in element.findall(_NS + "c"):
         ref = cell.attrib.get("r", "")
@@ -108,6 +134,9 @@ def _read_cells(
         if index in used:
             raise SourceLayoutError(f"Source!{ref}: duplicate physical cell")
         used.add(index)
+
+        formula_element = cell.find(_NS + "f")
+        formula = formula_element.text if formula_element is not None else None
         raw = cell.findtext(_NS + "v")
         kind = cell.attrib.get("t", "n")
         if kind == "s" and raw is not None:
@@ -117,17 +146,17 @@ def _read_cells(
             raw = shared[shared_index]
         elif kind == "inlineStr":
             raw = "".join(t.text or "" for t in cell.iter(_NS + "t"))
-        if raw is None and cell.find(_NS + "f") is not None:
-            raw = "#NO_CACHED_VALUE"
+
         if index >= len(values):
-            extension_index = index - len(values)
-            if extension_index < len(extensions):
-                extensions[extension_index] = raw
-            elif raw is not None and raw != "":
-                raise SourceLayoutError(f"Source!{ref}: unexpected data outside the declared source extensions")
+            if (raw is not None and raw != "") or formula is not None:
+                extra_cells.append(SourceExtraCell(letters, raw, formula))
             continue
-        values[index] = raw
-    return tuple(values), tuple(extensions)
+        if formula is not None:
+            formula_columns.append(letters)
+            values[index] = "#FORMULA"
+        else:
+            values[index] = raw
+    return tuple(values), tuple(extra_cells), tuple(formula_columns)
 
 
 def _integer(value: str | None) -> int | None:
@@ -146,14 +175,17 @@ def _data_row(
     values: tuple[str | None, ...],
     current_year: int,
     *,
-    t5_code: str | None = None,
+    extra_cells: tuple[SourceExtraCell, ...] = (),
+    formula_columns: tuple[str, ...] = (),
 ) -> SourceRow:
     issues: list[SourceRowIssue] = []
     amounts: dict[str, int | None] = {}
     for index in (4, 5, 7, 10):
         identity = _normalize(values[index])
         if not identity or identity.startswith("#"):
-            issues.append(SourceRowIssue(chr(ord("A") + index), "invalid or absent identity"))
+            issues.append(
+                SourceRowIssue(chr(ord("A") + index), "invalid or absent identity")
+            )
     try:
         year = _integer(values[6])
         if year not in {current_year - 1, current_year}:
@@ -166,14 +198,26 @@ def _data_row(
             amounts[SOURCE_HEADERS[index]] = _integer(values[index])
         except (InvalidOperation, ValueError):
             amounts[SOURCE_HEADERS[index]] = None
-            issues.append(SourceRowIssue(chr(ord("A") + index), "invalid exact rial amount"))
-    if t5_code == "#NO_CACHED_VALUE":
-        issues.append(SourceRowIssue("AA", "T5_CODE formula has no cached value"))
-    return SourceRow(number, year, values, amounts, tuple(issues), t5_code)
+            issues.append(
+                SourceRowIssue(chr(ord("A") + index), "invalid exact rial amount")
+            )
+    for column in formula_columns:
+        issues.append(
+            SourceRowIssue(column, "formula cells are not allowed in source rows")
+        )
+    return SourceRow(
+        number,
+        year,
+        values,
+        amounts,
+        tuple(issues),
+        extra_cells,
+        formula_columns,
+    )
 
 
 def iter_source_rows(content: bytes, *, current_year: int) -> Iterator[SourceRow]:
-    """Stream every nonempty physical row, including rows with diagnostics."""
+    """Stream every nonempty physical row, including exact coordinates and extras."""
     try:
         with ZipFile(BytesIO(content)) as archive:
             entries = archive.infolist()
@@ -183,44 +227,51 @@ def iter_source_rows(content: bytes, *, current_year: int) -> Iterator[SourceRow
             shared = _shared_strings(archive, strings_path)
             previous = 0
             header_seen = False
-            t5_header_seen = False
             with archive.open(path) as stream:
                 for _, element in ET.iterparse(stream, events=("end",)):
                     if element.tag != _NS + "row":
                         continue
                     number = int(element.attrib["r"])
                     if number <= previous:
-                        raise SourceLayoutError("Source physical row order is not strictly increasing")
+                        raise SourceLayoutError(
+                            "Source physical row order is not strictly increasing"
+                        )
                     previous = number
                     if number >= 2:
-                        values, extensions = _read_cells(element, shared, number)
+                        values, extra_cells, formula_columns = _read_cells(
+                            element, shared, number
+                        )
                         if number == 2:
                             for index, expected in enumerate(SOURCE_HEADERS):
                                 if _normalize(values[index]) != _normalize(expected):
+                                    column = chr(ord("A") + index)
                                     raise SourceLayoutError(
-                                        f"Source!{chr(ord('A') + index)}2: expected {expected}"
+                                        f"Source!{column}2: expected {expected}"
                                     )
-                            extension_header = extensions[0] if extensions else None
-                            if (
-                                extension_header is not None
-                                and _normalize(extension_header) != "T5_CODE"
-                            ):
-                                raise SourceLayoutError("Source!AA2: expected T5_CODE extension header")
-                            t5_header_seen = extension_header is not None
+                            if extra_cells:
+                                raise SourceLayoutError(
+                                    f"Source!{extra_cells[0].column}2: "
+                                    "unexpected header outside the 26-column contract"
+                                )
+                            if formula_columns:
+                                raise SourceLayoutError(
+                                    f"Source!{formula_columns[0]}2: formula in source header"
+                                )
                             header_seen = True
                         else:
                             if not header_seen:
                                 raise SourceLayoutError("Source header row 2 is missing")
-                            t5_code = extensions[0] if extensions else None
-                            if t5_code is not None and not t5_header_seen:
-                                raise SourceLayoutError("Source!AA: populated extension has no T5_CODE header")
                             if (
                                 any(value is not None and value != "" for value in values)
-                                or t5_code is not None
+                                or extra_cells
+                                or formula_columns
                             ):
                                 yield _data_row(
-                                    number, values, current_year,
-                                    t5_code=t5_code if t5_header_seen else None,
+                                    number,
+                                    values,
+                                    current_year,
+                                    extra_cells=extra_cells,
+                                    formula_columns=formula_columns,
                                 )
                     element.clear()
             if not header_seen:

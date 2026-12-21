@@ -71,6 +71,10 @@ def import_ledger_balances(
                 statement_balance=record.statement_balance,
                 source_note=record.source_note,
                 source_detail_note=record.source_detail_note,
+                source_extensions_json=[
+                    {"column": column, "value": value, "formula": formula}
+                    for column, value, formula in record.source_extensions
+                ],
                 entry_type=record.entry_type,
             )
         )

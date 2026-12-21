@@ -400,6 +400,10 @@ class LedgerBalance(TimestampMixin, YearOwnedMixin, Base):
     # Detail-note (یادداشت جزء) the source row assigns: the disclosure display
     # line this row belongs to (Q1, booklet 3.1). Grouping key for note tables.
     source_detail_note: Mapped[str] = mapped_column(String(256), default="", server_default="")
+    # Non-contract cells are preserved as raw source metadata, not promoted to detail levels.
+    source_extensions_json: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSON, nullable=False, default=list, server_default="[]"
+    )
     entry_type: Mapped[str] = mapped_column(String(32), default="")
 
 

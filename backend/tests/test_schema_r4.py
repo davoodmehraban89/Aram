@@ -30,7 +30,7 @@ from aram_backend.services.schema import (
 )
 from conftest import make_user
 
-HEAD = "20261221_14"
+HEAD = "20261221_15"
 
 
 def _inspect(path: Path) -> dict:
@@ -95,6 +95,7 @@ def test_upgrade_to_head_on_fresh_db(tmp_path):
     assert info["version"] == HEAD
     assert "auth_sessions" in info["tables"]
     assert "source_note" in info["lb_cols"]
+    assert "source_extensions_json" in info["lb_cols"]
 
 
 # ----------------------------------------------------------- desktop init (R4)
