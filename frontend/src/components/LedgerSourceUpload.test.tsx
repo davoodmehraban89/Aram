@@ -145,7 +145,7 @@ describe('LedgerSourceUpload', () => {
     expect(confirmButton).toBeDisabled()
 
     fireEvent.click(screen.getByRole('checkbox'))
-    await user.click(confirmButton)
+    fireEvent.click(confirmButton)
     expect(await screen.findByText(/نسخه دفتر ۱/)).toBeInTheDocument()
     expect(api.confirmLedgerSource).toHaveBeenCalledWith(
       1404,
