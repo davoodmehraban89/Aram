@@ -279,7 +279,7 @@ describe('LedgerSourceUpload', () => {
   })
 
   it('clears stale preview and receipt state when the selected mapping version changes', async () => {
-    vi.mocked(api.listMappingSourceVersions).mockResolvedValueOnce([
+    vi.mocked(api.listMappingSourceVersions).mockResolvedValue([
       mappingVersion,
       { ...mappingVersion, mapping_version_id: 8, version: 2 },
     ])
@@ -294,7 +294,7 @@ describe('LedgerSourceUpload', () => {
   })
 
   it('renders persisted ledger source version history', async () => {
-    vi.mocked(api.listLedgerSourceVersions).mockResolvedValueOnce([receipt])
+    vi.mocked(api.listLedgerSourceVersions).mockResolvedValue([receipt])
     render(<LedgerSourceUpload yearId={1404} onImported={vi.fn()} />)
     expect(await screen.findByText(/نسخه ۱/)).toBeInTheDocument()
     expect(screen.getByText(/فرمول‌های حفظ‌شده: ۱/)).toBeInTheDocument()

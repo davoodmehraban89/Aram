@@ -199,3 +199,17 @@ it('sends the original ledger workbook and bound mapping version through authent
   }
   sessionStorage.clear()
 })
+
+
+it('includes optional analysis query parameters only when supplied', async () => {
+  const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) })
+  vi.stubGlobal('fetch', fetchMock)
+
+  await api.analysis(7)
+  await api.analysis(7, 'A,B', true)
+
+  expect(fetchMock.mock.calls.map((call) => call[0])).toEqual([
+    '/api/v1/years/7/analysis',
+    '/api/v1/years/7/analysis?keys=A%2CB&demo=true',
+  ])
+})
