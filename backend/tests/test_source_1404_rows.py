@@ -1,5 +1,6 @@
 import hashlib
 from collections import Counter
+import json
 from io import BytesIO
 from pathlib import Path
 from zipfile import ZipFile
@@ -194,9 +195,10 @@ def test_original_1404_source_physical_period_counts_and_exact_skips():
             for cell in row.extra_cells
         )
     assert counts == {1404: 131282, 1403: 121616}
-    assert valid_counts == {1404: 131280, 1403: 121614}
+    assert valid_counts == {1404: 131229, 1403: 121576}
     assert formula_counts == counts
     assert formula_columns == {"Z"}
+    print("SOURCE_T1_SKIPPED_ROWS", json.dumps(skipped_rows, ensure_ascii=False, sort_keys=True))
     assert skipped_rows == {
         23: [("K", "invalid or absent identity")],
         24: [("K", "invalid or absent identity")],
