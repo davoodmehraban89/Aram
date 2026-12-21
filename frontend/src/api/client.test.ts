@@ -168,3 +168,34 @@ it('sends the original mapping workbook and exact preview receipt using authenti
   }
   sessionStorage.clear()
 })
+
+it('sends the original ledger workbook and bound mapping version through authenticated multipart', async () => {
+  sessionStorage.setItem('aram.token', 'ledger-test-token')
+  const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) })
+  vi.stubGlobal('fetch', fetchMock)
+  const file = new File(['original ledger bytes'], 'source_1404.xlsx')
+  const digest = 'b'.repeat(64)
+  await api.previewLedgerSource(1404, 7, file)
+  await api.confirmLedgerSource(1404, file, 'ledger-preview', digest, 7, 'ledger-request', true)
+  await api.listLedgerSourceVersions(1404)
+  expect(fetchMock.mock.calls.map(call => call[0])).toEqual([
+    '/api/v1/years/1404/ledger-source/preview',
+    '/api/v1/years/1404/ledger-source/confirm',
+    '/api/v1/years/1404/ledger-source/versions',
+  ])
+  const previewInit = fetchMock.mock.calls[0][1]
+  const confirmInit = fetchMock.mock.calls[1][1]
+  expect(previewInit.body.get('file')).toBe(file)
+  expect(previewInit.body.get('mapping_version_id')).toBe('7')
+  expect(confirmInit.body.get('file')).toBe(file)
+  expect(confirmInit.body.get('preview_id')).toBe('ledger-preview')
+  expect(confirmInit.body.get('file_sha256')).toBe(digest)
+  expect(confirmInit.body.get('mapping_version_id')).toBe('7')
+  expect(confirmInit.body.get('request_key')).toBe('ledger-request')
+  expect(confirmInit.body.get('acknowledge_warnings')).toBe('true')
+  for (const [, init] of fetchMock.mock.calls) {
+    expect(init.headers.Authorization).toBe('Bearer ledger-test-token')
+    expect(init.headers['Content-Type']).toBeUndefined()
+  }
+  sessionStorage.clear()
+})
