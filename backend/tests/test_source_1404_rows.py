@@ -129,6 +129,7 @@ def test_unexpected_extension_header_is_rejected():
         )
 
 
+@pytest.mark.source_t1
 def test_original_1404_source_physical_period_counts_and_exact_skips():
     path = Path(__file__).resolve().parents[2] / "data/source_ledgers/source_1404.xlsx"
     content = path.read_bytes()

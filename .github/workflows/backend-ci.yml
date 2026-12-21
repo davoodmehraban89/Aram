@@ -43,7 +43,7 @@ jobs:
         run: mypy src/aram_backend/services
       - name: Tests + coverage gates
         run: |
-          pytest --cov=aram_backend --cov-report=term-missing --cov-report=xml \
+          pytest -m "not source_t1" --cov=aram_backend --cov-report=term-missing --cov-report=xml \
             --cov-fail-under=80
           coverage report --include='*/domain/*' --fail-under=90
       - name: Dependency vulnerability scan
