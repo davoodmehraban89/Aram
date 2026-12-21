@@ -1,0 +1,36 @@
+name: Aram source workflow T1 — mapping intake
+
+on:
+  pull_request:
+    branches: [source-data-cleanup]
+    paths:
+      - "backend/src/aram_backend/mapping_source_parser.py"
+      - "backend/tests/test_mapping_source_parser.py"
+      - "data/mappings/mapping_1404.xlsx"
+      - ".github/workflows/aram-source-workflow-t1.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  mapping-intake-t1:
+    name: Fresh-checkout T1 — original 1404 mapping workbook
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout exact PR head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install backend test dependencies
+        run: |
+          cd backend
+          python -m pip install -e ".[test]"
+      - name: Run mapping intake acceptance
+        run: |
+          cd backend
+          PYTHONPATH=src pytest -o addopts='' -q tests/test_mapping_source_parser.py
