@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type {
   LedgerSourcePreview,
@@ -145,7 +146,7 @@ describe('LedgerSourceUpload', () => {
     expect(confirmButton).toBeDisabled()
 
     fireEvent.click(screen.getByRole('checkbox'))
-    fireEvent.click(confirmButton)
+    await user.click(confirmButton)
     expect(await screen.findByText(/نسخه دفتر ۱/)).toBeInTheDocument()
     expect(api.confirmLedgerSource).toHaveBeenCalledWith(
       1404,
@@ -273,7 +274,8 @@ describe('LedgerSourceUpload', () => {
     await screen.findByLabelText('نتیجه پیش‌نمایش دفتر ۱۴۰۴')
     const acknowledgement = screen.getByRole('checkbox')
     await waitFor(() => expect(acknowledgement).toBeEnabled())
-    fireEvent.change(acknowledgement, { target: { checked: true } })
+    const user = userEvent.setup()
+    await user.click(acknowledgement)
     await waitFor(() => expect(acknowledgement).toBeChecked())
     const confirmButton = screen.getByRole('button', { name: 'تأیید و ثبت نسخه دفتر' })
     await waitFor(() => expect(confirmButton).toBeEnabled())
