@@ -4,11 +4,6 @@ from io import BytesIO
 from pathlib import Path
 
 import pytest
-from aram_backend.mapping_source_parser import (
-    MappingSourceParseError,
-    parse_mapping_source_1404,
-)
-
 HEADERS = (
     "کد حساب", "T1_CODE", "جاری / سرمایه ای", "T4_CODE", "T4_NAME", "نوع",
     "کد يادداشت", "شرح يادداشت", "شرح يادداشت فرعی", "formula_key_1",
@@ -51,6 +46,8 @@ def valid_row(**overrides: object) -> tuple[object, ...]:
 
 
 def test_parser_preserves_original_data_sheet_rows_and_text_formula_keys() -> None:
+    from aram_backend.mapping_source_parser import parse_mapping_source_1404
+
     result = parse_mapping_source_1404(workbook_bytes(valid_row()))
     assert result.sheet_name == "Data"
     assert result.source_row_count == 1
@@ -67,6 +64,7 @@ def test_parser_preserves_original_data_sheet_rows_and_text_formula_keys() -> No
 
 
 def test_parser_rejects_formula_cells_in_formula_key_columns_with_exact_location() -> None:
+    from aram_backend.mapping_source_parser import MappingSourceParseError, parse_mapping_source_1404
     from openpyxl import load_workbook
 
     content = workbook_bytes(valid_row())
@@ -81,6 +79,7 @@ def test_parser_rejects_formula_cells_in_formula_key_columns_with_exact_location
 
 
 def test_parser_rejects_missing_data_sheet() -> None:
+    from aram_backend.mapping_source_parser import MappingSourceParseError, parse_mapping_source_1404
     from openpyxl import Workbook
 
     workbook = Workbook()
@@ -94,6 +93,8 @@ def test_parser_rejects_missing_data_sheet() -> None:
 
 
 def test_parser_skips_blank_rows_without_changing_physical_source_row() -> None:
+    from aram_backend.mapping_source_parser import parse_mapping_source_1404
+
     result = parse_mapping_source_1404(
         workbook_bytes(tuple([None] * len(HEADERS)), valid_row())
     )
@@ -102,6 +103,8 @@ def test_parser_skips_blank_rows_without_changing_physical_source_row() -> None:
 
 
 def test_original_1404_mapping_workbook_has_497_rows_18_columns_and_no_formulas() -> None:
+    from aram_backend.mapping_source_parser import parse_mapping_source_1404
+
     root = Path(__file__).resolve().parents[2]
     content = (root / "data/mappings/mapping_1404.xlsx").read_bytes()
     result = parse_mapping_source_1404(content)
