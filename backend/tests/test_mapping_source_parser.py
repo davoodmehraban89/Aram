@@ -101,6 +101,27 @@ def test_parser_rejects_missing_data_sheet() -> None:
         parse_mapping_source_1404(stream.getvalue())
 
 
+def test_parser_rejects_a_non_1404_column_layout() -> None:
+    from openpyxl import Workbook
+
+    from aram_backend.mapping_source_parser import (
+        MappingSourceParseError,
+        parse_mapping_source_1404,
+    )
+
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "Data"
+    sheet.append([f"column_{index}" for index in range(17)])
+    sheet.append(["value"] * 17)
+    stream = BytesIO()
+    workbook.save(stream)
+    workbook.close()
+
+    with pytest.raises(MappingSourceParseError, match="exactly 18 columns"):
+        parse_mapping_source_1404(stream.getvalue())
+
+
 def test_parser_skips_blank_rows_without_changing_physical_source_row() -> None:
     from aram_backend.mapping_source_parser import parse_mapping_source_1404
 
