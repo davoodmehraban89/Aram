@@ -64,6 +64,7 @@ def upgrade() -> None:
             sa.Column("unmatched_count", sa.Integer(), nullable=False, server_default="0"),
             sa.Column("incomplete_count", sa.Integer(), nullable=False, server_default="0"),
             sa.Column("extension_cell_count", sa.Integer(), nullable=False, server_default="0"),
+        sa.Column("formula_cell_count", sa.Integer(), nullable=False, server_default="0"),
             sa.Column("created_by", sa.String(128), nullable=False, server_default=""),
             sa.Column(
                 "created_at",
@@ -233,6 +234,12 @@ def upgrade() -> None:
             nullable=False,
             server_default=sa.text("'[]'"),
         ),
+        sa.Column(
+            "source_formulas_json",
+            sa.JSON(),
+            nullable=False,
+            server_default=sa.text("'[]'"),
+        ),
     )
     for column in additions:
         if column.name not in columns:
@@ -257,6 +264,7 @@ def downgrade() -> None:
         for column in sa.inspect(op.get_bind()).get_columns("ledger_balances")
     }
     removable = (
+        "source_formulas_json",
         "source_columns_json",
         "period_turnover",
         "mapping_candidate_entry_ids_json",

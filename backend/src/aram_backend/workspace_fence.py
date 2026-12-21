@@ -50,7 +50,7 @@ def names(dialect: str | None = None) -> frozenset[str]:
     )
 
 
-def _sealed(table: str, alias: str) -> str:
+def _sealed(table: str, alias: str, existing: set[str]) -> str:
     if table in OWNERS:
         owner = OWNERS[table].format(a=alias)
         predicate = f"EXISTS (SELECT 1 FROM workspace_seals WHERE year_id = {owner})"
@@ -60,31 +60,42 @@ def _sealed(table: str, alias: str) -> str:
                 f"ON n.year_id = s.year_id WHERE n.id = {alias}.target_note_id)"
             )
         if table == "ledger_balances":
-            predicate += (
-                f" OR EXISTS (SELECT 1 FROM source_documents d WHERE d.id = {alias}.source_document_id "
-                f"AND d.year_id <> {alias}.year_id)"
-                " OR EXISTS (SELECT 1 FROM workspace_seals s JOIN source_documents d "
-                f"ON d.year_id = s.year_id WHERE d.id = {alias}.source_document_id)"
-                f" OR EXISTS (SELECT 1 FROM ledger_source_versions v WHERE v.id = {alias}.ledger_source_version_id "
-                f"AND v.year_id <> {alias}.year_id)"
-                " OR EXISTS (SELECT 1 FROM workspace_seals s JOIN ledger_source_versions v "
-                f"ON v.year_id = s.year_id WHERE v.id = {alias}.ledger_source_version_id)"
-                f" OR EXISTS (SELECT 1 FROM mapping_source_entries e JOIN mapping_source_versions m "
-                f"ON m.id = e.mapping_version_id WHERE e.id = {alias}.mapping_source_entry_id "
-                f"AND m.year_id <> {alias}.year_id)"
-            )
+            if "source_documents" in existing:
+                predicate += (
+                    f" OR EXISTS (SELECT 1 FROM source_documents d WHERE d.id = {alias}.source_document_id "
+                    f"AND d.year_id <> {alias}.year_id)"
+                    " OR EXISTS (SELECT 1 FROM workspace_seals s JOIN source_documents d "
+                    f"ON d.year_id = s.year_id WHERE d.id = {alias}.source_document_id)"
+                )
+            if "ledger_source_versions" in existing:
+                predicate += (
+                    f" OR EXISTS (SELECT 1 FROM ledger_source_versions v WHERE v.id = {alias}.ledger_source_version_id "
+                    f"AND v.year_id <> {alias}.year_id)"
+                    " OR EXISTS (SELECT 1 FROM workspace_seals s JOIN ledger_source_versions v "
+                    f"ON v.year_id = s.year_id WHERE v.id = {alias}.ledger_source_version_id)"
+                )
+            if {"mapping_source_entries", "mapping_source_versions"} <= existing:
+                predicate += (
+                    f" OR EXISTS (SELECT 1 FROM mapping_source_entries e JOIN mapping_source_versions m "
+                    f"ON m.id = e.mapping_version_id WHERE e.id = {alias}.mapping_source_entry_id "
+                    f"AND m.year_id <> {alias}.year_id)"
+                )
         if table == "ledger_source_versions":
-            predicate += (
-                f" OR EXISTS (SELECT 1 FROM source_documents d WHERE d.id = {alias}.source_document_id "
-                f"AND d.year_id <> {alias}.year_id)"
-                f" OR EXISTS (SELECT 1 FROM mapping_source_versions m WHERE m.id = {alias}.mapping_version_id "
-                f"AND m.year_id <> {alias}.year_id)"
-                " OR EXISTS (SELECT 1 FROM workspace_seals s JOIN source_documents d "
-                f"ON d.year_id = s.year_id WHERE d.id = {alias}.source_document_id)"
-                " OR EXISTS (SELECT 1 FROM workspace_seals s JOIN mapping_source_versions m "
-                f"ON m.year_id = s.year_id WHERE m.id = {alias}.mapping_version_id)"
-            )
-        if table == "ledger_source_previews":
+            if "source_documents" in existing:
+                predicate += (
+                    f" OR EXISTS (SELECT 1 FROM source_documents d WHERE d.id = {alias}.source_document_id "
+                    f"AND d.year_id <> {alias}.year_id)"
+                    " OR EXISTS (SELECT 1 FROM workspace_seals s JOIN source_documents d "
+                    f"ON d.year_id = s.year_id WHERE d.id = {alias}.source_document_id)"
+                )
+            if "mapping_source_versions" in existing:
+                predicate += (
+                    f" OR EXISTS (SELECT 1 FROM mapping_source_versions m WHERE m.id = {alias}.mapping_version_id "
+                    f"AND m.year_id <> {alias}.year_id)"
+                    " OR EXISTS (SELECT 1 FROM workspace_seals s JOIN mapping_source_versions m "
+                    f"ON m.year_id = s.year_id WHERE m.id = {alias}.mapping_version_id)"
+                )
+        if table == "ledger_source_previews" and "mapping_source_versions" in existing:
             predicate += (
                 f" OR EXISTS (SELECT 1 FROM mapping_source_versions m WHERE m.id = {alias}.mapping_version_id "
                 f"AND m.year_id <> {alias}.year_id)"
@@ -92,16 +103,20 @@ def _sealed(table: str, alias: str) -> str:
                 f"ON m.year_id = s.year_id WHERE m.id = {alias}.mapping_version_id)"
             )
         if table == "ledger_source_receipts":
-            predicate += (
-                f" OR EXISTS (SELECT 1 FROM ledger_source_previews p WHERE p.preview_id = {alias}.preview_id "
-                f"AND p.year_id <> {alias}.year_id)"
-                f" OR EXISTS (SELECT 1 FROM ledger_source_versions v WHERE v.id = {alias}.ledger_source_version_id "
-                f"AND v.year_id <> {alias}.year_id)"
-                " OR EXISTS (SELECT 1 FROM workspace_seals s JOIN ledger_source_previews p "
-                f"ON p.year_id = s.year_id WHERE p.preview_id = {alias}.preview_id)"
-                " OR EXISTS (SELECT 1 FROM workspace_seals s JOIN ledger_source_versions v "
-                f"ON v.year_id = s.year_id WHERE v.id = {alias}.ledger_source_version_id)"
-            )
+            if "ledger_source_previews" in existing:
+                predicate += (
+                    f" OR EXISTS (SELECT 1 FROM ledger_source_previews p WHERE p.preview_id = {alias}.preview_id "
+                    f"AND p.year_id <> {alias}.year_id)"
+                    " OR EXISTS (SELECT 1 FROM workspace_seals s JOIN ledger_source_previews p "
+                    f"ON p.year_id = s.year_id WHERE p.preview_id = {alias}.preview_id)"
+                )
+            if "ledger_source_versions" in existing:
+                predicate += (
+                    f" OR EXISTS (SELECT 1 FROM ledger_source_versions v WHERE v.id = {alias}.ledger_source_version_id "
+                    f"AND v.year_id <> {alias}.year_id)"
+                    " OR EXISTS (SELECT 1 FROM workspace_seals s JOIN ledger_source_versions v "
+                    f"ON v.year_id = s.year_id WHERE v.id = {alias}.ledger_source_version_id)"
+                )
         return f"({predicate})"
     if table == "companies":
         return (
@@ -114,9 +129,9 @@ def _sealed(table: str, alias: str) -> str:
     )
 
 
-def _predicate(table: str, op: str) -> str:
+def _predicate(table: str, op: str, existing: set[str]) -> str:
     aliases = ("OLD", "NEW") if op == "update" else ("OLD",) if op == "delete" else ("NEW",)
-    parts = [_sealed(table, a) for a in aliases]
+    parts = [_sealed(table, a, existing) for a in aliases]
     if op in {"insert", "update"}:
         # SQLite INSERT/UPDATE OR REPLACE does not reliably fire delete triggers. Inspect the
         # incumbent PK too, even when NEW changes ownership to an unsealed year.
@@ -128,7 +143,7 @@ def _predicate(table: str, op: str) -> str:
             conflicts += " OR (incumbent.company_id = NEW.company_id AND incumbent.year = NEW.year)"
         parts.append(
             f"EXISTS (SELECT 1 FROM {table} incumbent WHERE ({conflicts}) "
-            f"AND {_sealed(table, 'incumbent')})"
+            f"AND {_sealed(table, 'incumbent', existing)})"
         )
     return " OR ".join(parts)
 
@@ -143,7 +158,7 @@ def install(conn: Connection) -> None:
         if table not in existing:
             continue
         for op in OPS:
-            _trigger(conn, table, op, _predicate(table, op), MESSAGE, barrier=True)
+            _trigger(conn, table, op, _predicate(table, op, existing), MESSAGE, barrier=True)
     for op in OPS:
         # Seal insertion invalidates pre-existing REPEATABLE READ snapshots;
         # its validation is the internal service's responsibility.
