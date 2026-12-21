@@ -7,8 +7,13 @@ from openpyxl import Workbook
 from aram_backend.source_1404_rows import SOURCE_HEADERS, iter_source_rows
 from aram_backend.services.ledger_source_import import (
     LedgerSourceError,
+    preview_source_ledger,
     source_row_to_ledger_record,
 )
+from aram_backend.ingestion import register_source_document
+from aram_backend.models import Company, FiscalYear, LedgerSourcePreview, MappingSourceEntry, MappingSourceVersion
+from aram_backend.services.users import create_user
+
 
 
 def source_book(*rows):
@@ -82,3 +87,114 @@ def test_source_row_conversion_refuses_comparative_or_invalid_rows(row_factory):
     [row] = list(iter_source_rows(source_book(row_factory()), current_year=1404))
     with pytest.raises(LedgerSourceError):
         source_row_to_ledger_record(row)
+
+def _seed_mapping(session, year, user):
+    document = register_source_document(
+        session,
+        year_id=year.id,
+        filename="mapping_1404.xlsx",
+        document_type="mapping",
+        content=b"synthetic mapping bytes",
+    )
+    version = MappingSourceVersion(
+        year_id=year.id,
+        source_document_id=document.id,
+        file_hash="a" * 64,
+        filename="mapping_1404.xlsx",
+        version=1,
+        row_count=1,
+        column_count=12,
+        request_key="mapping-seed",
+        preview_id="00000000-0000-4000-8000-000000000010",
+        created_by=user.username,
+    )
+    session.add(version)
+    session.flush()
+    session.add(
+        MappingSourceEntry(
+            year_id=year.id,
+            mapping_version_id=version.id,
+            source_row=2,
+            account_code="008161",
+            entry_type="O",
+            cap_class="جاری",
+            t1_code="01",
+            t4_code="004",
+            note_number="12",
+            note_title="عنوان یادداشت",
+            subnote_title="شرح فرعی",
+            raw_values_json=[],
+            formula_keys_json=[],
+        )
+    )
+    session.flush()
+    return version
+
+
+def test_preview_is_bound_to_year_actor_file_and_confirmed_mapping_version(session):
+    company = Company(code="SRC", name="Synthetic source company")
+    session.add(company)
+    session.flush()
+    year = FiscalYear(company_id=company.id, year=1404)
+    session.add(year)
+    session.flush()
+    user = create_user(session, username="ledger-preview", password="synthetic-password")
+    mapping = _seed_mapping(session, year, user)
+    content = source_book(
+        source_row() + ("unlabelled AA value",),
+        source_row(year=1403),
+        source_row(account=""),
+    )
+    result = preview_source_ledger(
+        session,
+        year_id=year.id,
+        user=user,
+        filename="source_1404.xlsx",
+        content=content,
+        mapping_version_id=mapping.id,
+    )
+    assert result["can_confirm"] is True
+    assert result["target_row_count"] == 2
+    assert result["importable_row_count"] == 1
+    assert result["skipped_row_count"] == 1
+    assert result["comparative_row_count"] == 1
+    assert result["mapping_counts"] == {
+        "matched": 1,
+        "incomplete": 0,
+        "unmatched": 0,
+        "ambiguous": 0,
+    }
+    assert result["extension_cell_count"] == 1
+    assert result["requires_acknowledgement"] is True
+    assert result["issue_rows"][0]["source_row"] == 5
+    assert result["extension_samples"][0]["source_row"] == 3
+    assert result["extension_samples"][0]["column"] == "AA"
+    stored = session.get(LedgerSourcePreview, result["preview_id"])
+    assert stored is not None
+    assert stored.year_id == year.id
+    assert stored.user_id == user.id
+    assert stored.mapping_version_id == mapping.id
+    assert stored.file_hash == result["file_sha256"]
+    assert stored.preview_json["fingerprint"] == result["fingerprint"]
+
+
+def test_preview_refuses_a_mapping_version_from_another_year(session):
+    company_a = Company(code="SRA", name="Synthetic A")
+    company_b = Company(code="SRB", name="Synthetic B")
+    session.add_all([company_a, company_b])
+    session.flush()
+    year_a = FiscalYear(company_id=company_a.id, year=1404)
+    year_b = FiscalYear(company_id=company_b.id, year=1404)
+    session.add_all([year_a, year_b])
+    session.flush()
+    user = create_user(session, username="ledger-preview-cross", password="synthetic-password")
+    mapping = _seed_mapping(session, year_b, user)
+    with pytest.raises(LedgerSourceError, match="mapping version"):
+        preview_source_ledger(
+            session,
+            year_id=year_a.id,
+            user=user,
+            filename="source_1404.xlsx",
+            content=source_book(source_row()),
+            mapping_version_id=mapping.id,
+        )
