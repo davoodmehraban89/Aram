@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MappingSourcePreview, MappingSourceVersionResult } from '../api/types'
 import MappingSourceUpload from './MappingSourceUpload'
@@ -15,7 +15,7 @@ vi.mock('../api/client', async () => {
   }
 })
 
-import { api } from '../api/client'
+import { api, ApiError } from '../api/client'
 
 const preview: MappingSourcePreview = {
   preview_id: 'preview-1',
@@ -54,6 +54,28 @@ const receipt: MappingSourceVersionResult = {
   row_count: 497,
   column_count: 18,
   replayed: false,
+}
+
+function deferred<T>() {
+  let resolve!: (value: T) => void
+  let reject!: (reason: unknown) => void
+  const promise = new Promise<T>((res, rej) => { resolve = res; reject = rej })
+  return { promise, resolve, reject }
+}
+
+function chooseFile() {
+  const file = new File(['original'], 'mapping_1404.xlsx')
+  fireEvent.change(screen.getByLabelText('فایل اصلی نگاشت ۱۴۰۴'), {
+    target: { files: [file] },
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'پیش‌نمایش شیت Data' }))
+  return file
+}
+
+async function startConfirmation() {
+  chooseFile()
+  await screen.findByLabelText('نتیجه پیش‌نمایش نگاشت')
+  fireEvent.click(screen.getByRole('button', { name: 'تأیید و ثبت نسخه' }))
 }
 
 describe('MappingSourceUpload', () => {
@@ -137,5 +159,132 @@ describe('MappingSourceUpload', () => {
     expect(await screen.findByText(/ردیف ۱۷، ستون A/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'تأیید و ثبت نسخه' })).toBeDisabled()
     expect(api.confirmMappingSource).not.toHaveBeenCalled()
+  })
+
+  it('shows duplicate groups, blank dimensions, subnote fallback and retained replay history', async () => {
+    const replay = { ...receipt, replayed: true }
+    vi.mocked(api.listMappingSourceVersions).mockResolvedValue([replay])
+    vi.mocked(api.confirmMappingSource).mockResolvedValue(replay)
+    vi.mocked(api.previewMappingSource).mockResolvedValue({
+      ...preview,
+      duplicate_key_group_count: 1,
+      sample_rows: [
+        { ...preview.sample_rows[0], t1_code: '', t4_code: '', note_number: '',
+          note_title: '', subnote_title: 'فقط شرح فرعی' },
+        { ...preview.sample_rows[0], source_row: 3, note_title: '', subnote_title: '' },
+      ],
+    })
+    const onConfirmed = vi.fn()
+    render(<MappingSourceUpload yearId={1404} onConfirmed={onConfirmed} />)
+    expect(await screen.findByLabelText('نسخه‌های نگاشت ثبت‌شده')).toBeInTheDocument()
+    chooseFile()
+    expect(await screen.findByText('فقط شرح فرعی')).toBeInTheDocument()
+    expect(screen.getByText(/گروه کلید تکراری/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'تأیید و ثبت نسخه' }))
+    expect(await screen.findByText(/رسید قبلی بازیابی شد/)).toBeInTheDocument()
+    await waitFor(() => expect(onConfirmed).toHaveBeenCalledWith(replay))
+  })
+
+  it.each([new ApiError(422, 'خطای ساختار نگاشت'), 'خطای ساختار نگاشت'])(
+    'reports a preview failure and allows a new attempt (%s)', async (failure) => {
+      vi.mocked(api.previewMappingSource).mockRejectedValueOnce(failure)
+      render(<MappingSourceUpload yearId={1404} onConfirmed={vi.fn()} />)
+      chooseFile()
+      expect(await screen.findByRole('alert')).toHaveTextContent('خطای ساختار نگاشت')
+      expect(screen.getByRole('button', { name: 'تأیید و ثبت نسخه' })).toBeDisabled()
+      fireEvent.click(screen.getByRole('button', { name: 'پیش‌نمایش شیت Data' }))
+      expect(await screen.findByLabelText('نتیجه پیش‌نمایش نگاشت')).toBeInTheDocument()
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    },
+  )
+
+  it.each([new ApiError(409, 'تأیید ناموفق'), 'تأیید ناموفق'])(
+    'keeps the original idempotency key when confirmation is retried (%s)', async (failure) => {
+      vi.mocked(api.confirmMappingSource).mockRejectedValueOnce(failure)
+      const onConfirmed = vi.fn()
+      render(<MappingSourceUpload yearId={1404} onConfirmed={onConfirmed} />)
+      await startConfirmation()
+      expect(await screen.findByRole('alert')).toHaveTextContent('تأیید ناموفق')
+      expect(onConfirmed).not.toHaveBeenCalled()
+      fireEvent.click(screen.getByRole('button', { name: 'تأیید و ثبت نسخه' }))
+      await waitFor(() => expect(onConfirmed).toHaveBeenCalledWith(receipt))
+      expect(api.confirmMappingSource).toHaveBeenCalledTimes(2)
+      expect(vi.mocked(api.confirmMappingSource).mock.calls[1]).toEqual(
+        vi.mocked(api.confirmMappingSource).mock.calls[0],
+      )
+    },
+  )
+
+  it.each([new ApiError(500, 'خطای تاریخچه'), 'خطای تاریخچه'])(
+    'reports a failed version-history request (%s)', async (failure) => {
+      vi.mocked(api.listMappingSourceVersions).mockRejectedValueOnce(failure)
+      render(<MappingSourceUpload yearId={1404} onConfirmed={vi.fn()} />)
+      expect(await screen.findByRole('alert')).toHaveTextContent('خطای تاریخچه')
+    },
+  )
+
+  it.each([false, true])('discards late preview completion after a year change (reject=%s)', async (reject) => {
+    const pending = deferred<MappingSourcePreview>()
+    vi.mocked(api.previewMappingSource).mockReturnValueOnce(pending.promise)
+    const onConfirmed = vi.fn()
+    const { rerender } = render(<MappingSourceUpload yearId={1404} onConfirmed={onConfirmed} />)
+    chooseFile()
+    rerender(<MappingSourceUpload yearId={1403} onConfirmed={onConfirmed} />)
+    await act(async () => {
+      if (reject) pending.reject(new Error('old preview'))
+      else pending.resolve(preview)
+    })
+    expect(screen.queryByLabelText('نتیجه پیش‌نمایش نگاشت')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'تأیید و ثبت نسخه' })).toBeDisabled()
+  })
+
+  it.each([false, true])('discards late confirmation completion after a year change (reject=%s)', async (reject) => {
+    const pending = deferred<MappingSourceVersionResult>()
+    vi.mocked(api.confirmMappingSource).mockReturnValueOnce(pending.promise)
+    const onConfirmed = vi.fn()
+    const { rerender } = render(<MappingSourceUpload yearId={1404} onConfirmed={onConfirmed} />)
+    await startConfirmation()
+    rerender(<MappingSourceUpload yearId={1403} onConfirmed={onConfirmed} />)
+    await act(async () => {
+      if (reject) pending.reject(new Error('old confirmation'))
+      else pending.resolve(receipt)
+    })
+    expect(onConfirmed).not.toHaveBeenCalled()
+    expect(screen.queryByText(/نسخهٔ ۱/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it.each([false, true])('discards late history completion after a year change (reject=%s)', async (reject) => {
+    const pending = deferred<MappingSourceVersionResult[]>()
+    vi.mocked(api.listMappingSourceVersions).mockReturnValueOnce(pending.promise)
+    const { rerender } = render(<MappingSourceUpload yearId={1404} onConfirmed={vi.fn()} />)
+    rerender(<MappingSourceUpload yearId={1403} onConfirmed={vi.fn()} />)
+    await act(async () => {
+      if (reject) pending.reject(new Error('old history'))
+      else pending.resolve([receipt])
+    })
+    expect(screen.queryByLabelText('نسخه‌های نگاشت ثبت‌شده')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('does not refresh the previous year after the confirmation history request completes late', async () => {
+    const pending = deferred<MappingSourceVersionResult[]>()
+    vi.mocked(api.listMappingSourceVersions)
+      .mockResolvedValueOnce([]).mockReturnValueOnce(pending.promise)
+    const onConfirmed = vi.fn()
+    const { rerender } = render(<MappingSourceUpload yearId={1404} onConfirmed={onConfirmed} />)
+    await startConfirmation()
+    await waitFor(() => expect(api.listMappingSourceVersions).toHaveBeenCalledTimes(2))
+    rerender(<MappingSourceUpload yearId={1403} onConfirmed={onConfirmed} />)
+    await act(async () => pending.resolve([receipt]))
+    expect(onConfirmed).not.toHaveBeenCalled()
+    expect(screen.queryByLabelText('نسخه‌های نگاشت ثبت‌شده')).not.toBeInTheDocument()
+  })
+
+  it('disables preview after the file selection is cleared', () => {
+    render(<MappingSourceUpload yearId={1404} onConfirmed={vi.fn()} />)
+    fireEvent.change(screen.getByLabelText('فایل اصلی نگاشت ۱۴۰۴'), { target: { files: [] } })
+    expect(screen.getByRole('button', { name: 'پیش‌نمایش شیت Data' })).toBeDisabled()
   })
 })

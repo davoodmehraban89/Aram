@@ -138,3 +138,33 @@ it('fetches and exports the authenticated reference catalog', async () => {
   await api.downloadReferenceCatalog()
   expect(fetchMock.mock.calls.map(call=>call[0])).toEqual(['/api/v1/reference-catalog','/api/v1/reference-catalog/export'])
 })
+
+it('sends the original mapping workbook and exact preview receipt using authenticated multipart', async () => {
+  sessionStorage.setItem('aram.token', 'mapping-test-token')
+  const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) })
+  vi.stubGlobal('fetch', fetchMock)
+  const file = new File(['original bytes'], 'mapping_1404.xlsx')
+  const digest = 'a'.repeat(64)
+  await api.previewMappingSource(3, file)
+  await api.confirmMappingSource(3, file, 'preview-test', digest, 'request-test')
+  await api.listMappingSourceVersions(3)
+  expect(fetchMock.mock.calls.map(call => call[0])).toEqual([
+    '/api/v1/years/3/mapping-source/preview',
+    '/api/v1/years/3/mapping-source/confirm',
+    '/api/v1/years/3/mapping-source/versions',
+  ])
+  const previewInit = fetchMock.mock.calls[0][1]
+  const confirmInit = fetchMock.mock.calls[1][1]
+  expect(previewInit.method).toBe('POST')
+  expect(previewInit.body.get('file')).toBe(file)
+  expect(confirmInit.method).toBe('POST')
+  expect(confirmInit.body.get('file')).toBe(file)
+  expect(confirmInit.body.get('preview_id')).toBe('preview-test')
+  expect(confirmInit.body.get('file_sha256')).toBe(digest)
+  expect(confirmInit.body.get('request_key')).toBe('request-test')
+  for (const [, init] of fetchMock.mock.calls) {
+    expect(init.headers.Authorization).toBe('Bearer mapping-test-token')
+    expect(init.headers['Content-Type']).toBeUndefined()
+  }
+  sessionStorage.clear()
+})
