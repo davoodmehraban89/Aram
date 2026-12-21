@@ -144,6 +144,23 @@ def parse_mapping_source_1404(content: bytes) -> MappingSourceWorkbook:
                 column="A",
             )
         source_columns = tuple(_raw_value(cell.value) for cell in header_cells)
+        expected = (
+            "کد حساب",
+            "T1_CODE",
+            "جاری / سرمایه ای",
+            "T4_CODE",
+            "T4_NAME",
+            "نوع",
+            "کد یادداشت",
+            "شرح یادداشت",
+            "شرح یادداشت فرعی",
+        )
+        for index, name in enumerate(expected):
+            if " ".join(_code(source_columns[index]).split()) != name:
+                column = chr(ord("A") + index)
+                raise MappingSourceParseError(
+                    f"Data!{column}1: expected header {name}", row=1, column=column
+                )
 
         rows: list[MappingSourceRow] = []
         issues: list[MappingSourceIssue] = []
@@ -163,7 +180,7 @@ def parse_mapping_source_1404(content: bytes) -> MappingSourceWorkbook:
                         column=_column_name(cell),
                     )
 
-            if not any(_raw_text(cell.value) for cell in cells[:12]):
+            if not any(_raw_text(cell.value) for cell in cells):
                 continue
 
             values = tuple(cell.value for cell in cells)

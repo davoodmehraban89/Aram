@@ -219,6 +219,9 @@ def confirm_mapping_source(
     ):
         raise MappingSourceError("پیش‌نمایش با فایل، کاربر یا دوره انتخاب‌شده مطابقت ندارد.")
 
+    if preview.preview_json.get("can_confirm") is not True:
+        raise MappingSourceError("پیش‌نمایش قابل تأیید نیست؛ فایل خالی یا دارای خطا است.")
+
     existing_receipt = session.scalar(
         select(MappingSourceReceipt).where(
             MappingSourceReceipt.year_id == year_id,
@@ -281,7 +284,7 @@ def confirm_mapping_source(
         return _version_receipt(existing_hash, replayed=True)
 
     parsed = parse_mapping_source_1404(content)
-    if parsed.issues:
+    if parsed.issues or not parsed.rows:
         raise MappingSourceError("خطاهای ردیفی باید پیش از تأیید اصلاح شوند.")
 
     try:

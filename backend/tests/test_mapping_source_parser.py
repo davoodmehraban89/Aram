@@ -172,5 +172,5 @@ def test_original_1404_has_the_documented_order_of_mapping_headers() -> None:
     result = parse_mapping_source_1404((root / "data/mappings/mapping_1404.xlsx").read_bytes())
     normalize = str.maketrans("يك", "یک")
     assert tuple(
-        (value or "").translate(normalize).strip() for value in result.source_columns[:9]
-    ) == tuple(header.translate(normalize).strip() for header in HEADERS[:9])
+        " ".join((value or "").translate(normalize).split()) for value in result.source_columns[:9]
+    ) == tuple(" ".join(header.translate(normalize).split()) for header in HEADERS[:9])
