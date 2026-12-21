@@ -1054,4 +1054,3 @@ def get_mapping_source_versions(
     except AuthorizationError as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from exc
     return list_mapping_source_versions(session, year_id=year_id)
-
