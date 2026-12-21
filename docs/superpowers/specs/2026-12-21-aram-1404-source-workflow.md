@@ -1,7 +1,7 @@
 # Aram 1404 Source Workflow — Design
 
-**Status:** implementation brief derived from the owner's five-stage request  
-**Verified base:** `source-data-cleanup@f1018d8a53a30d5b30a89aa4683e24f8a9ab7b4c`  
+**Status:** implementation brief derived from the owner's five-stage request
+**Verified base:** `source-data-cleanup@f1018d8a53a30d5b30a89aa4683e24f8a9ab7b4c`
 **Scope:** 1404 source workbook structure only; the 1403 comparative partition may be read only from the same `source_1404.xlsx` upload.
 
 ## Authority and rulings
