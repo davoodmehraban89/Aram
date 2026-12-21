@@ -219,16 +219,17 @@ def test_postgres_old_repeatable_read_cannot_miss_seal(identity_engine):
 
 
 def test_every_source_table_raw_dml_is_fenced(identity_engine, tmp_path):
+    from datetime import UTC, datetime, timedelta
+
     from aram_backend.database import Base
-    from datetime import datetime, timedelta, timezone
 
     from aram_backend.models import (
         AccountVersion,
         LedgerBalance,
         LedgerSourcePreview,
         LedgerSourceReceipt,
-        LedgerSourceVersion,
         FinancialStatement,
+        LedgerSourceVersion,
         ManualInput,
         MappingRule,
         ReopenRequest,
@@ -321,7 +322,7 @@ def test_every_source_table_raw_dml_is_fenced(identity_engine, tmp_path):
             file_hash=source.source_file_hash,
             filename="all-writers.csv",
             preview_json={"can_confirm": True},
-            expires_at=datetime.now(timezone.utc) + timedelta(minutes=30),
+            expires_at=datetime.now(UTC) + timedelta(minutes=30),
             confirmed_version_id=ledger_version.id,
         )
         session.add(preview)

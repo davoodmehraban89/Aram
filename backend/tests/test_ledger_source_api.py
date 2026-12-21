@@ -3,12 +3,11 @@ from __future__ import annotations
 import hashlib
 from io import BytesIO
 
-import pytest
 from openpyxl import Workbook
 
-pytest_plugins = ("test_workspace_api",)
-
 from aram_backend.source_1404_rows import SOURCE_HEADERS
+
+pytest_plugins = ("test_workspace_api",)
 
 
 MAPPING_HEADERS = (

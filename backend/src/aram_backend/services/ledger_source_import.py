@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from collections import Counter
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from hashlib import sha256
 from pathlib import Path
@@ -17,12 +17,12 @@ from aram_backend.domain.mapping_resolution import MappingCandidate, MappingReso
 from aram_backend.ingestion import register_source_document
 from aram_backend.ledger_parser import LedgerRecord
 from aram_backend.models import (
-    LedgerBalance,
-    LedgerSourceReceipt,
-    LedgerSourceVersion,
     FiscalYear,
     FiscalYearStatus,
+    LedgerBalance,
     LedgerSourcePreview,
+    LedgerSourceReceipt,
+    LedgerSourceVersion,
     MappingSourceEntry,
     MappingSourceVersion,
     User,
@@ -304,7 +304,7 @@ def preview_source_ledger(
             file_hash=file_hash,
             filename=safe_name,
             preview_json=preview_json,
-            expires_at=datetime.now(timezone.utc) + PREVIEW_TTL,
+            expires_at=datetime.now(UTC) + PREVIEW_TTL,
         )
     )
     session.flush()
@@ -426,7 +426,7 @@ def confirm_source_ledger(
         raise LedgerSourceConflict("این پیش‌نمایش قبلاً تأیید شده است.")
     expires_at = preview.expires_at
     if expires_at.tzinfo is None:
-        expires_at = expires_at.replace(tzinfo=timezone.utc)
+        expires_at = expires_at.replace(tzinfo=UTC)
     if expires_at <= datetime.now(timezone.utc):
         raise LedgerSourceConflict("مهلت پیش‌نمایش پایان یافته است.")
     preview_data = preview.preview_json

@@ -156,6 +156,21 @@ def test_original_1404_source_physical_period_counts_and_exact_skips():
             (row.source_row, cell.column, cell.value, cell.formula)
             for cell in row.extra_cells
         )
+    issue_columns = Counter()
+    issue_reasons = Counter()
+    for issues in skipped_rows.values():
+        for column, reason in issues:
+            issue_columns[column] += 1
+            issue_reasons[reason] += 1
+    print(
+        "SOURCE_T1_DIAGNOSTIC",
+        {
+            "valid_counts": dict(valid_counts),
+            "issue_columns": dict(issue_columns),
+            "issue_reasons": dict(issue_reasons),
+            "issue_rows": len(skipped_rows),
+        },
+    )
     assert counts == {1404: 131282, 1403: 121616}
     assert valid_counts == {1404: 131280, 1403: 121614}
     assert skipped_rows == {

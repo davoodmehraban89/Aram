@@ -9,6 +9,8 @@ from __future__ import annotations
 import sqlalchemy as sa
 from alembic import op
 
+from aram_backend.db_triggers import install_triggers
+
 revision = "20261221_16"
 down_revision = "20261221_15"
 branch_labels = None
@@ -273,15 +275,24 @@ def downgrade() -> None:
         column["name"]
         for column in sa.inspect(op.get_bind()).get_columns("ledger_balances")
     }
-    for name in (
+    removable = (
         "source_columns_json",
         "period_turnover",
         "mapping_candidate_entry_ids_json",
         "mapping_status",
         "mapping_source_entry_id",
         "ledger_source_version_id",
-    ):
-        if name in columns:
+    )
+    present = [name for name in removable if name in columns]
+    if present and op.get_bind().dialect.name == "sqlite":
+        # SQLite cannot DROP a column that participates in a table-level FK.
+        # Batch recreation removes the new FK columns atomically while retaining
+        # every pre-existing ledger column, constraint and index.
+        with op.batch_alter_table("ledger_balances", recreate="always") as batch:
+            for name in present:
+                batch.drop_column(name)
+    else:
+        for name in present:
             op.drop_column("ledger_balances", name)
     for table, indexes in (
         ("ledger_source_receipts", ("ix_ledger_source_receipts_year_id",)),
@@ -296,3 +307,4 @@ def downgrade() -> None:
                 if _has_index(table, name):
                     op.drop_index(name, table_name=table)
             op.drop_table(table)
+    install_triggers(op.get_bind())

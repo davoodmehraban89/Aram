@@ -21,7 +21,7 @@ test.describe('full workbench workflow', () => {
     // 1. Company + fiscal year (capture the year id from the real response)
     await page.getByLabel('کد شرکت').fill(`E2E-${Date.now()}`)
     await page.getByLabel('نام شرکت').fill('شرکت آزمون')
-    await page.getByLabel('سال مالی').fill('1404')
+    await page.getByLabel('سال مالی').fill('1403')
     const [created] = await Promise.all([
       page.waitForResponse(
         (r) => r.url().includes('/api/v1/companies') && r.request().method() === 'POST',
@@ -30,7 +30,7 @@ test.describe('full workbench workflow', () => {
     ])
     const { year_id: yearId } = (await created.json()) as { year_id: number }
     await expect(page.getByText('بارگذاری دفتر کل')).toBeVisible()
-    await expect(page.getByLabel('باز کردن دورهٔ ذخیره‌شده').locator(`option[value="${yearId}"]`)).toHaveText('شرکت آزمون — 1404')
+    await expect(page.getByLabel('باز کردن دورهٔ ذخیره‌شده').locator(`option[value="${yearId}"]`)).toHaveText('شرکت آزمون — 1403')
 
     // 2. Download and preview the app-provided synthetic sample before strict import.
     const [sample] = await Promise.all([
