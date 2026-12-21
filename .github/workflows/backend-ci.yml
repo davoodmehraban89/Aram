@@ -49,6 +49,40 @@ jobs:
       - name: Dependency vulnerability scan
         run: pip-audit --progress-spinner off
 
+  source-ledger-t1:
+    name: Fresh-checkout 1404 Source T1
+    if: github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'source-data-cleanup'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - name: Verify exact head, diff hygiene and protected source trees
+        id: scope
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          git fetch origin "${GITHUB_BASE_REF}:refs/remotes/origin/${GITHUB_BASE_REF}"
+          git diff --check "origin/${GITHUB_BASE_REF}...HEAD"
+          git diff --exit-code "origin/${GITHUB_BASE_REF}...HEAD" -- data/ samples/
+          if git diff --name-only "origin/${GITHUB_BASE_REF}...HEAD" | grep -Eq '^(backend/src/aram_backend/source_1404_rows.py|backend/src/aram_backend/ledger_parser.py|backend/src/aram_backend/models.py|backend/src/aram_backend/services/ledger_import.py|backend/src/aram_backend/services/ledger_source_import.py|backend/tests/test_source_1404_rows.py|backend/tests/test_ledger_balance.py|backend/migrations/|data/source_ledgers/source_1404.xlsx|backend/pyproject.toml)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-python@v7
+        if: steps.scope.outputs.run == 'true'
+        with:
+          python-version: "3.12"
+      - name: Install fresh-checkout test dependencies
+        if: steps.scope.outputs.run == 'true'
+        working-directory: backend
+        run: python -m pip install -e '.[test]'
+      - name: Re-derive canonical workbook counts, row diagnostics and SHA-256
+        if: steps.scope.outputs.run == 'true'
+        working-directory: backend
+        run: pytest -m source_t1 tests/test_source_1404_rows.py -q
+
   migrations:
     name: Migration round-trip (${{ matrix.dialect }})
     runs-on: ubuntu-latest
