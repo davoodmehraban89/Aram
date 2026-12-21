@@ -313,6 +313,25 @@ class MappingSourcePreview(TimestampMixin, YearOwnedMixin, Base):
     )
 
 
+class MappingSourceReceipt(TimestampMixin, YearOwnedMixin, Base):
+    """Idempotency receipt bound to one exact preview, file and request key."""
+
+    __tablename__ = "mapping_source_receipts"
+    __table_args__ = (
+        UniqueConstraint("year_id", "request_key", name="uq_mapping_source_receipt_request"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    preview_id: Mapped[str] = mapped_column(
+        ForeignKey("mapping_source_previews.preview_id", ondelete="RESTRICT")
+    )
+    mapping_version_id: Mapped[int] = mapped_column(
+        ForeignKey("mapping_source_versions.id", ondelete="RESTRICT")
+    )
+    file_hash: Mapped[str] = mapped_column(String(64))
+    request_key: Mapped[str] = mapped_column(String(128))
+
+
 class AccountVersion(TimestampMixin, YearOwnedMixin, Base):
     __tablename__ = "account_versions"
     __table_args__ = (
