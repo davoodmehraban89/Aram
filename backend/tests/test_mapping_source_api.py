@@ -118,6 +118,12 @@ def test_confirm_is_bound_to_exact_preview_file_and_idempotency_key(draft_client
     assert first_receipt["version"] == 1
     assert first_receipt["replayed"] is False
 
+    from aram_backend.config import get_settings
+    from aram_backend.services.source_store import SourceStore
+
+    stored = SourceStore(get_settings().source_store_root).get(first_receipt["file_sha256"])
+    assert stored.path.read_bytes() == content
+
     replay = confirm(draft_client, year_id, content, first_preview, "mapping-request-1")
     assert replay.status_code == 200, replay.text
     assert replay.json()["mapping_version_id"] == first_receipt["mapping_version_id"]
