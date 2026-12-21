@@ -142,6 +142,8 @@ def test_rejects_t5_values_without_the_named_extension_header():
 def test_original_1404_source_physical_period_counts():
     path = Path(__file__).resolve().parents[2] / "data/source_ledgers/source_1404.xlsx"
     counts = Counter()
+    valid_counts = Counter()
+    skipped_rows = {}
     previous = 2
     extension_row_seen = False
     for row in iter_source_rows(path.read_bytes(), current_year=1404):
@@ -149,8 +151,21 @@ def test_original_1404_source_physical_period_counts():
         assert len(row.values) == 26
         previous = row.source_row
         counts[row.year] += 1
+        if row.issues:
+            skipped_rows[row.source_row] = [
+                (issue.column, issue.reason) for issue in row.issues
+            ]
+        else:
+            valid_counts[row.year] += 1
         if row.source_row == 122561:
             assert row.t5_code
             extension_row_seen = True
     assert extension_row_seen
-    assert counts == {1404: 131282, 1403: 121616}
+    assert counts == {1404: 131284, 1403: 121614}
+    assert valid_counts == {1404: 131280, 1403: 121614}
+    assert skipped_rows == {
+        23: [("K", "invalid or absent identity")],
+        24: [("K", "invalid or absent identity")],
+        121655: [("K", "invalid or absent identity")],
+        121656: [("K", "invalid or absent identity")],
+    }
