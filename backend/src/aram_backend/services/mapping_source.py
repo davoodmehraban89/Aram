@@ -224,16 +224,12 @@ def confirm_mapping_source(
             or existing_receipt.user_id != user.id
         ):
             raise MappingSourceError("کلید درخواست قبلاً به پیش‌نمایش یا فایل دیگری متصل شده است.")
-        existing_version = session.get(
-            MappingSourceVersion, existing_receipt.mapping_version_id
-        )
+        existing_version = session.get(MappingSourceVersion, existing_receipt.mapping_version_id)
         if existing_version is None:
             raise MappingSourceError("رسید ثبت نگاشت به نسخه موجود متصل نیست.")
         return _version_receipt(existing_version, replayed=True)
 
-    year = session.scalar(
-        select(FiscalYear).where(FiscalYear.id == year_id).with_for_update()
-    )
+    year = session.scalar(select(FiscalYear).where(FiscalYear.id == year_id).with_for_update())
     if year is None:
         raise MappingSourceError("دوره مالی پیدا نشد.")
     if year.status is not FiscalYearStatus.DRAFT:
