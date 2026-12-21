@@ -60,9 +60,7 @@ def upgrade() -> None:
             ),
             sa.UniqueConstraint("year_id", "version", name="uq_mapping_source_year_version"),
             sa.UniqueConstraint("year_id", "file_hash", name="uq_mapping_source_year_hash"),
-            sa.UniqueConstraint(
-                "year_id", "request_key", name="uq_mapping_source_year_request"
-            ),
+            sa.UniqueConstraint("year_id", "request_key", name="uq_mapping_source_year_request"),
         )
     if not _has_index("mapping_source_versions", "ix_mapping_source_versions_year_id"):
         op.create_index(
@@ -109,12 +107,8 @@ def upgrade() -> None:
             ),
         )
     if not _has_index("mapping_source_entries", "ix_mapping_source_entries_year_id"):
-        op.create_index(
-            "ix_mapping_source_entries_year_id", "mapping_source_entries", ["year_id"]
-        )
-    if not _has_index(
-        "mapping_source_entries", "ix_mapping_source_entries_mapping_version_id"
-    ):
+        op.create_index("ix_mapping_source_entries_year_id", "mapping_source_entries", ["year_id"])
+    if not _has_index("mapping_source_entries", "ix_mapping_source_entries_mapping_version_id"):
         op.create_index(
             "ix_mapping_source_entries_mapping_version_id",
             "mapping_source_entries",
@@ -204,9 +198,7 @@ def upgrade() -> None:
                 ["mapping_source_versions.id"],
                 ondelete="RESTRICT",
             ),
-            sa.UniqueConstraint(
-                "year_id", "request_key", name="uq_mapping_source_receipt_request"
-            ),
+            sa.UniqueConstraint("year_id", "request_key", name="uq_mapping_source_receipt_request"),
         )
     if not _has_index("mapping_source_receipts", "ix_mapping_source_receipts_year_id"):
         op.create_index(
