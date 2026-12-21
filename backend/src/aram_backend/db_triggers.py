@@ -21,6 +21,9 @@ _YEAR_TABLES: dict[str, str] = {
     "manual_inputs": "{alias}.year_id",
     "financial_statements": "{alias}.year_id",
     "source_documents": "{alias}.year_id",
+    "mapping_source_versions": "{alias}.year_id",
+    "mapping_source_entries": "{alias}.year_id",
+    "mapping_source_previews": "{alias}.year_id",
     "note_rows": ("(SELECT nd.year_id FROM note_definitions nd WHERE nd.id = {alias}.note_id)"),
     "statement_lines": (
         "(SELECT fs.year_id FROM financial_statements fs WHERE fs.id = {alias}.statement_id)"
