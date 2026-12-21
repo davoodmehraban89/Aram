@@ -17,8 +17,7 @@ depends_on = None
 
 def upgrade() -> None:
     columns = {
-        column["name"]
-        for column in sa.inspect(op.get_bind()).get_columns("ledger_balances")
+        column["name"] for column in sa.inspect(op.get_bind()).get_columns("ledger_balances")
     }
     if "source_extensions_json" not in columns:
         op.add_column(
