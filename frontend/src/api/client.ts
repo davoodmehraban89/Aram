@@ -1,6 +1,8 @@
 import type {
   DraftState, DraftCommand, DraftApply, DraftPreview, DraftEvaluation,
   LedgerPreview,
+  LedgerSourcePreview,
+  LedgerSourceVersionResult,
   MappingPreview,
   MappingSourcePreview,
   MappingSourceVersionResult,
@@ -176,6 +178,42 @@ export const api = {
 
   listMappingSourceVersions: (yearId: number) =>
     request<MappingSourceVersionResult[]>(`/years/${yearId}/mapping-source/versions`),
+
+  previewLedgerSource: (yearId: number, mappingVersionId: number, file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    form.append('mapping_version_id', String(mappingVersionId))
+    return request<LedgerSourcePreview>(`/years/${yearId}/ledger-source/preview`, {
+      method: 'POST',
+      body: form,
+    })
+  },
+
+  confirmLedgerSource: (
+    yearId: number,
+    file: File,
+    previewId: string,
+    fileSha256: string,
+    mappingVersionId: number,
+    requestKey: string,
+    acknowledgeWarnings: boolean,
+  ) => {
+    const form = new FormData()
+    form.append('file', file)
+    form.append('preview_id', previewId)
+    form.append('file_sha256', fileSha256)
+    form.append('mapping_version_id', String(mappingVersionId))
+    form.append('request_key', requestKey)
+    form.append('acknowledge_warnings', String(acknowledgeWarnings))
+    return request<LedgerSourceVersionResult>(
+      `/years/${yearId}/ledger-source/confirm`,
+      { method: 'POST', body: form },
+    )
+  },
+
+  listLedgerSourceVersions: (yearId: number) =>
+    request<LedgerSourceVersionResult[]>(`/years/${yearId}/ledger-source/versions`),
+
 
   importMappingsStrict: (yearId: number, file: File) =>
     request<MappingImportResult>(`/years/${yearId}/mappings/import-strict`, multipart(file)),

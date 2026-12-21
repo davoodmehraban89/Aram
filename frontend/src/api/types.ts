@@ -264,3 +264,79 @@ export interface DraftEvaluation {
   note_id: number | string; note_number: string; title: string
   rows: { row_identity: string; label: string; formula: string; value: string }[]
 }
+
+export interface LedgerSourceMappingCounts {
+  matched: number
+  incomplete: number
+  unmatched: number
+  ambiguous: number
+}
+
+export interface LedgerSourceIssueRow {
+  source_row: number
+  issues: { column: string; reason: string }[]
+}
+
+export interface LedgerSourceExtensionSample {
+  source_row: number
+  column: string
+  value: string | null
+  formula: string | null
+}
+
+export interface LedgerSourcePreviewSample {
+  source_row: number
+  account_code: string | null
+  account_name: string | null
+  general_code: string | null
+  detail_codes: (string | null)[]
+  detail_names: (string | null)[]
+  cap_class: string | null
+  amounts: Record<string, number | null>
+  mapping: {
+    status: 'matched' | 'incomplete' | 'unmatched' | 'ambiguous'
+    candidate_ids: number[]
+    candidate_source_rows: number[]
+    note_number: string | null
+    note_title: string | null
+    subnote_title: string | null
+  }
+}
+
+export interface LedgerSourcePreview {
+  preview_id: string
+  file_sha256: string
+  filename: string
+  mapping_version_id: number
+  mapping_version: number
+  parser_version: string
+  fingerprint: string
+  target_row_count: number
+  importable_row_count: number
+  skipped_row_count: number
+  comparative_row_count: number
+  comparative_skipped_row_count: number
+  invalid_year_row_count: number
+  mapping_counts: LedgerSourceMappingCounts
+  extension_cell_count: number
+  issue_rows: LedgerSourceIssueRow[]
+  extension_samples: LedgerSourceExtensionSample[]
+  sample_rows: LedgerSourcePreviewSample[]
+  requires_acknowledgement: boolean
+  can_confirm: boolean
+}
+
+export interface LedgerSourceVersionResult {
+  ledger_source_version_id: number
+  version: number
+  source_document_id: number
+  file_sha256: string
+  filename: string
+  row_count: number
+  comparative_row_count: number
+  skipped_row_count: number
+  mapping_counts: LedgerSourceMappingCounts
+  extension_cell_count: number
+  receipt_id?: number
+  replayed?: boolean
+}
