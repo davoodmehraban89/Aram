@@ -106,6 +106,23 @@ describe('MappingSourceUpload', () => {
     expect(api.confirmMappingSource).not.toHaveBeenCalled()
   })
 
+  it('clears a preview when the selected fiscal year changes', async () => {
+    const { container, rerender } = render(
+      <MappingSourceUpload yearId={1404} onConfirmed={vi.fn()} />,
+    )
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement
+    fireEvent.change(input, { target: { files: [new File(['year-1404'], 'mapping_1404.xlsx')] } })
+    fireEvent.click(screen.getByRole('button', { name: 'پیش‌نمایش شیت Data' }))
+    await screen.findByText(/ردیف/)
+
+    rerender(<MappingSourceUpload yearId={1403} onConfirmed={vi.fn()} />)
+    await waitFor(() => {
+      expect(screen.queryByText(/ردیف/)).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'تأیید و ثبت نسخه' })).toBeDisabled()
+    })
+    expect(api.listMappingSourceVersions).toHaveBeenLastCalledWith(1403)
+  })
+
   it('shows exact Data-sheet row and column diagnostics and blocks confirmation', async () => {
     vi.mocked(api.previewMappingSource).mockResolvedValue({
       ...preview,
