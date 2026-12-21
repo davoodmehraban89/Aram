@@ -9,6 +9,8 @@ from __future__ import annotations
 import sqlalchemy as sa
 from alembic import op
 
+from aram_backend.db_triggers import install_triggers
+
 revision = "20261221_13"
 down_revision = "20261205_12"
 branch_labels = None
@@ -123,6 +125,8 @@ def upgrade() -> None:
         sa.UniqueConstraint("year_id", "request_key", name="uq_mapping_source_receipt_request"),
     )
     op.create_index("ix_mapping_source_receipts_year_id", "mapping_source_receipts", ["year_id"])
+
+    install_triggers(op.get_bind())
 
 
 def downgrade() -> None:
