@@ -16,12 +16,25 @@ jobs:
   mapping-intake-t1:
     name: Fresh-checkout T1 — original 1404 mapping workbook
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Checkout exact PR head
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - name: Verify exact head and base
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          git fetch origin "$BASE_REF"
+          test "$(git merge-base HEAD "origin/$BASE_REF")" = "$BASE_SHA"
+      - name: Hash protected source files before tests
+        run: |
+          find data samples -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/protected-before.sha256"
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -34,3 +47,9 @@ jobs:
         run: |
           cd backend
           PYTHONPATH=src pytest -o addopts='' -q tests/test_mapping_source_parser.py tests/test_mapping_source_api.py
+      - name: Verify protected source files are unchanged
+        run: |
+          find data samples -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/protected-after.sha256"
+          cmp "$RUNNER_TEMP/protected-before.sha256" "$RUNNER_TEMP/protected-after.sha256"
+      - name: Check whitespace
+        run: git diff --check
