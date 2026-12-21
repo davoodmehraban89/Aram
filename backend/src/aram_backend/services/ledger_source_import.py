@@ -56,10 +56,16 @@ def source_row_to_ledger_record(row: SourceRow) -> LedgerRecord:
 
     values = row.values
 
-    def money(name: str, *, blank_zero: bool) -> Decimal | None:
+    def money(name: str) -> Decimal | None:
+        value = row.amounts[name]
+        return Decimal(value) if value is not None else None
+
+    def required_money(name: str) -> Decimal:
         value = row.amounts[name]
         if value is None:
-            return Decimal(0) if blank_zero else None
+            raise LedgerSourceError(
+                f"Source row {row.source_row}: required amount {name} is blank; zero is not inferred"
+            )
         return Decimal(value)
 
     return LedgerRecord(
@@ -73,15 +79,15 @@ def source_row_to_ledger_record(row: SourceRow) -> LedgerRecord:
         t2_code=values[13],
         t3_code=values[15],
         t4_code=values[17],
-        opening=money("OPENING", blank_zero=True) or Decimal(0),
-        debit=money("Debit", blank_zero=True) or Decimal(0),
-        credit=money("Credit", blank_zero=True) or Decimal(0),
-        closing=money("CLOSING", blank_zero=True) or Decimal(0),
-        statement_balance=money("مانده صورت مالی", blank_zero=False),
+        opening=required_money("OPENING"),
+        debit=required_money("Debit"),
+        credit=required_money("Credit"),
+        closing=required_money("CLOSING"),
+        statement_balance=money("مانده صورت مالی"),
         source_note=values[0] or "",
         source_detail_note=values[2] or "",
         cap_class=values[3] or "",
-        period_turnover=money("PERIODTURNOVER", blank_zero=False),
+        period_turnover=money("PERIODTURNOVER"),
         source_columns=values,
         source_formulas=tuple(
             (

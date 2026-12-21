@@ -32,7 +32,7 @@ def data_row(year=1404, debit="9007199254740993", account="008161"):
     return (
         "10", "Note", "Subnote", "جاری", account, "o", year, "07", "General", "001",
         "Account", "01", "First", "002", "Second", "03", "Third", "004", "Fourth",
-        None, debit, "3", "9007199254740990", "9007199254740990", None,
+        "0", debit, "3", "9007199254740990", "9007199254740990", None,
         "9007199254740990",
     )
 
@@ -44,11 +44,23 @@ def test_exact_rials_and_all_26_source_columns():
     assert rows[0].values[4] == "008161"
     assert rows[0].values[7] == "07"
     assert rows[0].values[11:19:2] == ("01", "002", "03", "004")
-    assert rows[0].amounts["OPENING"] is None
+    assert rows[0].amounts["OPENING"] == 0
     assert rows[0].amounts["Debit"] == 9007199254740993
     assert rows[0].amounts["CLOSING"] == 9007199254740990
     assert len(rows[0].values) == 26
     assert not rows[0].issues
+
+
+
+def test_blank_required_amount_is_reported_instead_of_zero_filled():
+    values = list(data_row())
+    values[19] = None
+    [row] = list(iter_source_rows(workbook_bytes(tuple(values)), current_year=1404))
+    assert row.amounts["OPENING"] is None
+    assert any(
+        issue.column == "T" and "zero is not inferred" in issue.reason
+        for issue in row.issues
+    )
 
 
 def test_exact_integer_from_numeric_xml_not_binary_float():

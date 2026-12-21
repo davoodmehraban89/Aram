@@ -22,6 +22,7 @@ SOURCE_HEADERS = (
     "CLOSING", "طبقه بندی", "مانده صورت مالی",
 )
 _MONEY_COLUMNS = (19, 20, 21, 22, 23, 25)
+_REQUIRED_MONEY_COLUMNS = frozenset({19, 20, 21, 23})
 _NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 _REL = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
 _PERSIAN = str.maketrans("يك۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "یک01234567890123456789")
@@ -238,6 +239,17 @@ def _data_row(
         except (InvalidOperation, ValueError):
             amounts[SOURCE_HEADERS[index]] = None
             issues.append(SourceRowIssue(column, "invalid exact rial amount"))
+        if (
+            index in _REQUIRED_MONEY_COLUMNS
+            and amounts[SOURCE_HEADERS[index]] is None
+            and values[index] in (None, "")
+        ):
+            issues.append(
+                SourceRowIssue(
+                    column,
+                    "required exact rial amount is blank; zero is not inferred",
+                )
+            )
     for column in formula_columns:
         if column != "Z":
             issues.append(
