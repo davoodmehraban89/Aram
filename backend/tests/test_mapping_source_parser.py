@@ -4,12 +4,12 @@ from io import BytesIO
 from pathlib import Path
 
 import pytest
-from openpyxl import Workbook, load_workbook
 
 from aram_backend.mapping_source_parser import (
     MappingSourceParseError,
     parse_mapping_source_1404,
 )
+from openpyxl import Workbook, load_workbook
 
 
 HEADERS = (
