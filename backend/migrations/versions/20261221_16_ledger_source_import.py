@@ -241,8 +241,15 @@ def upgrade() -> None:
             server_default=sa.text("'[]'"),
         ),
     )
-    for column in additions:
-        if column.name not in columns:
+    missing_additions = [column for column in additions if column.name not in columns]
+    if missing_additions and op.get_bind().dialect.name == "sqlite":
+        # SQLite cannot ALTER TABLE ADD COLUMN with an attached foreign key.
+        # Batch recreation preserves existing rows, constraints and indexes.
+        with op.batch_alter_table("ledger_balances", recreate="always") as batch:
+            for column in missing_additions:
+                batch.add_column(column)
+    else:
+        for column in missing_additions:
             op.add_column("ledger_balances", column)
     for name, column in (
         ("ix_ledger_balances_ledger_source_version_id", "ledger_source_version_id"),
