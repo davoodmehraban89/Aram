@@ -64,9 +64,7 @@ describe('MappingSourceUpload', () => {
     vi.mocked(api.confirmMappingSource).mockResolvedValue(receipt)
   })
 
-  it(
-    'previews the original workbook and confirms the same file against the exact preview',
-    async () => {
+  it('previews and confirms the original file against its exact preview', async () => {
     const onConfirmed = vi.fn()
     const { container } = render(<MappingSourceUpload yearId={1404} onConfirmed={onConfirmed} />)
     const input = container.querySelector('input[type="file"]') as HTMLInputElement
