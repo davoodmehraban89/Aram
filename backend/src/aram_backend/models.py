@@ -332,6 +332,85 @@ class MappingSourceReceipt(TimestampMixin, YearOwnedMixin, Base):
     request_key: Mapped[str] = mapped_column(String(128))
 
 
+class LedgerSourceVersion(TimestampMixin, YearOwnedMixin, Base):
+    """Immutable 1404 ledger import snapshot bound to one mapping version."""
+
+    __tablename__ = "ledger_source_versions"
+    __table_args__ = (
+        UniqueConstraint("year_id", "version", name="uq_ledger_source_year_version"),
+        UniqueConstraint(
+            "year_id",
+            "source_document_id",
+            "mapping_version_id",
+            "version",
+            name="uq_ledger_source_document_mapping_version",
+        ),
+        CheckConstraint("version > 0", name="positive_ledger_source_version"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    source_document_id: Mapped[int] = mapped_column(
+        ForeignKey("source_documents.id", ondelete="RESTRICT")
+    )
+    mapping_version_id: Mapped[int] = mapped_column(
+        ForeignKey("mapping_source_versions.id", ondelete="RESTRICT")
+    )
+    file_hash: Mapped[str] = mapped_column(String(64))
+    filename: Mapped[str] = mapped_column(String(512))
+    version: Mapped[int] = mapped_column(Integer)
+    row_count: Mapped[int] = mapped_column(Integer, default=0)
+    comparative_row_count: Mapped[int] = mapped_column(Integer, default=0)
+    skipped_row_count: Mapped[int] = mapped_column(Integer, default=0)
+    matched_count: Mapped[int] = mapped_column(Integer, default=0)
+    ambiguous_count: Mapped[int] = mapped_column(Integer, default=0)
+    unmatched_count: Mapped[int] = mapped_column(Integer, default=0)
+    incomplete_count: Mapped[int] = mapped_column(Integer, default=0)
+    extension_cell_count: Mapped[int] = mapped_column(Integer, default=0)
+    created_by: Mapped[str] = mapped_column(String(128), default="")
+
+
+class LedgerSourcePreview(TimestampMixin, YearOwnedMixin, Base):
+    """Short-lived exact-file preview, bound to actor, year and mapping version."""
+
+    __tablename__ = "ledger_source_previews"
+    preview_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"), index=True
+    )
+    mapping_version_id: Mapped[int] = mapped_column(
+        ForeignKey("mapping_source_versions.id", ondelete="RESTRICT")
+    )
+    file_hash: Mapped[str] = mapped_column(String(64))
+    filename: Mapped[str] = mapped_column(String(512))
+    preview_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    confirmed_version_id: Mapped[int | None] = mapped_column(
+        ForeignKey("ledger_source_versions.id", ondelete="RESTRICT"), nullable=True
+    )
+
+
+class LedgerSourceReceipt(TimestampMixin, YearOwnedMixin, Base):
+    """Idempotency receipt for one exact ledger preview and import version."""
+
+    __tablename__ = "ledger_source_receipts"
+    __table_args__ = (
+        UniqueConstraint("year_id", "request_key", name="uq_ledger_source_receipt_request"),
+        UniqueConstraint("preview_id", name="uq_ledger_source_receipt_preview"),
+        UniqueConstraint(
+            "ledger_source_version_id", name="uq_ledger_source_receipt_version"
+        ),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    preview_id: Mapped[str] = mapped_column(
+        ForeignKey("ledger_source_previews.preview_id", ondelete="RESTRICT")
+    )
+    ledger_source_version_id: Mapped[int] = mapped_column(
+        ForeignKey("ledger_source_versions.id", ondelete="RESTRICT")
+    )
+    file_hash: Mapped[str] = mapped_column(String(64))
+    request_key: Mapped[str] = mapped_column(String(128))
+
+
 class AccountVersion(TimestampMixin, YearOwnedMixin, Base):
     __tablename__ = "account_versions"
     __table_args__ = (
@@ -376,6 +455,18 @@ class LedgerBalance(TimestampMixin, YearOwnedMixin, Base):
     source_document_id: Mapped[int] = mapped_column(
         ForeignKey("source_documents.id", ondelete="RESTRICT"), index=True
     )
+    ledger_source_version_id: Mapped[int | None] = mapped_column(
+        ForeignKey("ledger_source_versions.id", ondelete="RESTRICT"), nullable=True, index=True
+    )
+    mapping_source_entry_id: Mapped[int | None] = mapped_column(
+        ForeignKey("mapping_source_entries.id", ondelete="RESTRICT"), nullable=True, index=True
+    )
+    mapping_status: Mapped[str] = mapped_column(
+        String(32), default="not_resolved", server_default="not_resolved"
+    )
+    mapping_candidate_entry_ids_json: Mapped[list[int]] = mapped_column(
+        JSON, nullable=False, default=list, server_default="[]"
+    )
     source_sheet: Mapped[str] = mapped_column(String(128))
     source_row: Mapped[int] = mapped_column(Integer)
     import_version: Mapped[int] = mapped_column(Integer, default=1)
@@ -394,6 +485,10 @@ class LedgerBalance(TimestampMixin, YearOwnedMixin, Base):
     credit: Mapped[Decimal] = mapped_column(Rial(), default=Decimal(0))
     closing: Mapped[Decimal] = mapped_column(Rial(), default=Decimal(0))
     statement_balance: Mapped[Decimal | None] = mapped_column(Rial(), nullable=True, default=None)
+    period_turnover: Mapped[Decimal | None] = mapped_column(Rial(), nullable=True, default=None)
+    source_columns_json: Mapped[list[str | None]] = mapped_column(
+        JSON, nullable=False, default=list, server_default="[]"
+    )
     # Note assigned by the source row itself (R3): one account may feed several
     # notes, so the row's own assignment must survive the import.
     source_note: Mapped[str] = mapped_column(String(32), default="", server_default="")
