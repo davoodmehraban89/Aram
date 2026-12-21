@@ -101,8 +101,33 @@ def upgrade() -> None:
     op.create_index("ix_mapping_source_previews_year_id", "mapping_source_previews", ["year_id"])
     op.create_index("ix_mapping_source_previews_user_id", "mapping_source_previews", ["user_id"])
 
+    op.create_table(
+        "mapping_source_receipts",
+        sa.Column("id", sa.Integer(), primary_key=True),
+        sa.Column("year_id", sa.Integer(), nullable=False),
+        sa.Column("user_id", sa.Integer(), nullable=False),
+        sa.Column("preview_id", sa.String(length=36), nullable=False),
+        sa.Column("mapping_version_id", sa.Integer(), nullable=False),
+        sa.Column("file_hash", sa.String(length=64), nullable=False),
+        sa.Column("request_key", sa.String(length=128), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
+        sa.ForeignKeyConstraint(["year_id"], ["fiscal_years.id"], ondelete="RESTRICT"),
+        sa.ForeignKeyConstraint(["user_id"], ["users.id"], ondelete="RESTRICT"),
+        sa.ForeignKeyConstraint(
+            ["preview_id"], ["mapping_source_previews.preview_id"], ondelete="RESTRICT"
+        ),
+        sa.ForeignKeyConstraint(
+            ["mapping_version_id"], ["mapping_source_versions.id"], ondelete="RESTRICT"
+        ),
+        sa.UniqueConstraint("year_id", "request_key", name="uq_mapping_source_receipt_request"),
+    )
+    op.create_index("ix_mapping_source_receipts_year_id", "mapping_source_receipts", ["year_id"])
+
 
 def downgrade() -> None:
+    op.drop_index("ix_mapping_source_receipts_year_id", table_name="mapping_source_receipts")
+    op.drop_table("mapping_source_receipts")
     op.drop_index("ix_mapping_source_previews_user_id", table_name="mapping_source_previews")
     op.drop_index("ix_mapping_source_previews_year_id", table_name="mapping_source_previews")
     op.drop_table("mapping_source_previews")
