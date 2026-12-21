@@ -78,6 +78,10 @@ def source_row_to_ledger_record(row: SourceRow) -> LedgerRecord:
         cap_class=values[3] or "",
         period_turnover=money("PERIODTURNOVER", blank_zero=False),
         source_columns=values,
+        source_formulas=tuple(
+            (cell.column, cell.formula, cell.cached_value)
+            for cell in row.formula_cells
+        ),
         source_extensions=tuple(
             (cell.column, cell.value, cell.formula) for cell in row.extra_cells
         ),

@@ -47,6 +47,15 @@ class SourceExtraCell:
 
 
 @dataclass(frozen=True)
+class SourceFormulaCell:
+    """A formula in a source cell, with its untrusted cached value retained."""
+
+    column: str
+    formula: str | None
+    cached_value: str | None
+
+
+@dataclass(frozen=True)
 class SourceRow:
     source_row: int
     year: int | None
@@ -55,6 +64,7 @@ class SourceRow:
     issues: tuple[SourceRowIssue, ...]
     extra_cells: tuple[SourceExtraCell, ...] = ()
     formula_columns: tuple[str, ...] = ()
+    formula_cells: tuple[SourceFormulaCell, ...] = ()
 
 
 def _normalize(value: str | None) -> str:
@@ -115,10 +125,12 @@ def _read_cells(
     tuple[str | None, ...],
     tuple[SourceExtraCell, ...],
     tuple[str, ...],
+    tuple[SourceFormulaCell, ...],
 ]:
     values: list[str | None] = [None] * len(SOURCE_HEADERS)
     extra_cells: list[SourceExtraCell] = []
     formula_columns: list[str] = []
+    formula_cells: list[SourceFormulaCell] = []
     used: set[int] = set()
     for cell in element.findall(_NS + "c"):
         ref = cell.attrib.get("r", "")
@@ -136,7 +148,8 @@ def _read_cells(
         used.add(index)
 
         formula_element = cell.find(_NS + "f")
-        formula = formula_element.text if formula_element is not None else None
+        has_formula = formula_element is not None
+        formula = formula_element.text if has_formula else None
         raw = cell.findtext(_NS + "v")
         kind = cell.attrib.get("t", "n")
         if kind == "s" and raw is not None:
@@ -148,15 +161,21 @@ def _read_cells(
             raw = "".join(t.text or "" for t in cell.iter(_NS + "t"))
 
         if index >= len(values):
-            if (raw is not None and raw != "") or formula is not None:
+            if (raw is not None and raw != "") or has_formula:
                 extra_cells.append(SourceExtraCell(letters, raw, formula))
             continue
-        if formula is not None:
+        if has_formula:
             formula_columns.append(letters)
+            formula_cells.append(SourceFormulaCell(letters, formula, raw))
             values[index] = "#FORMULA"
         else:
             values[index] = raw
-    return tuple(values), tuple(extra_cells), tuple(formula_columns)
+    return (
+        tuple(values),
+        tuple(extra_cells),
+        tuple(formula_columns),
+        tuple(formula_cells),
+    )
 
 
 def _integer(value: str | None) -> int | None:
@@ -177,6 +196,7 @@ def _data_row(
     *,
     extra_cells: tuple[SourceExtraCell, ...] = (),
     formula_columns: tuple[str, ...] = (),
+    formula_cells: tuple[SourceFormulaCell, ...] = (),
 ) -> SourceRow:
     issues: list[SourceRowIssue] = []
     amounts: dict[str, int | None] = {}
@@ -194,17 +214,23 @@ def _data_row(
         year = None
         issues.append(SourceRowIssue("G", "year is absent or not current/comparative"))
     for index in _MONEY_COLUMNS:
+        column = chr(ord("A") + index)
+        if column == "Z" and column in formula_columns:
+            # Z is the supplementary statement-balance formula in the canonical
+            # workbook. Preserve its formula and cache, but never trust the cache
+            # as a numeric input to the financial ledger.
+            amounts[SOURCE_HEADERS[index]] = None
+            continue
         try:
             amounts[SOURCE_HEADERS[index]] = _integer(values[index])
         except (InvalidOperation, ValueError):
             amounts[SOURCE_HEADERS[index]] = None
-            issues.append(
-                SourceRowIssue(chr(ord("A") + index), "invalid exact rial amount")
-            )
+            issues.append(SourceRowIssue(column, "invalid exact rial amount"))
     for column in formula_columns:
-        issues.append(
-            SourceRowIssue(column, "formula cells are not allowed in source rows")
-        )
+        if column != "Z":
+            issues.append(
+                SourceRowIssue(column, "formula cells are not allowed in source rows")
+            )
     return SourceRow(
         number,
         year,
@@ -213,6 +239,7 @@ def _data_row(
         tuple(issues),
         extra_cells,
         formula_columns,
+        formula_cells,
     )
 
 
@@ -238,7 +265,7 @@ def iter_source_rows(content: bytes, *, current_year: int) -> Iterator[SourceRow
                         )
                     previous = number
                     if number >= 2:
-                        values, extra_cells, formula_columns = _read_cells(
+                        values, extra_cells, formula_columns, formula_cells = _read_cells(
                             element, shared, number
                         )
                         if number == 2:
@@ -272,6 +299,7 @@ def iter_source_rows(content: bytes, *, current_year: int) -> Iterator[SourceRow
                                     current_year,
                                     extra_cells=extra_cells,
                                     formula_columns=formula_columns,
+                                    formula_cells=formula_cells,
                                 )
                     element.clear()
             if not header_seen:

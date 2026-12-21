@@ -365,6 +365,7 @@ class LedgerSourceVersion(TimestampMixin, YearOwnedMixin, Base):
     unmatched_count: Mapped[int] = mapped_column(Integer, default=0)
     incomplete_count: Mapped[int] = mapped_column(Integer, default=0)
     extension_cell_count: Mapped[int] = mapped_column(Integer, default=0)
+    formula_cell_count: Mapped[int] = mapped_column(Integer, default=0)
     created_by: Mapped[str] = mapped_column(String(128), default="")
 
 
@@ -487,6 +488,9 @@ class LedgerBalance(TimestampMixin, YearOwnedMixin, Base):
     statement_balance: Mapped[Decimal | None] = mapped_column(Rial(), nullable=True, default=None)
     period_turnover: Mapped[Decimal | None] = mapped_column(Rial(), nullable=True, default=None)
     source_columns_json: Mapped[list[str | None]] = mapped_column(
+        JSON, nullable=False, default=list, server_default="[]"
+    )
+    source_formulas_json: Mapped[list[dict[str, str | None]]] = mapped_column(
         JSON, nullable=False, default=list, server_default="[]"
     )
     # Note assigned by the source row itself (R3): one account may feed several
