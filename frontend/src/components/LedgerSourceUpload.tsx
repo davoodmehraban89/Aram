@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, ApiError } from '../api/client'
 import type {
   LedgerSourcePreview,
@@ -37,7 +37,7 @@ export default function LedgerSourceUpload({ yearId, onImported }: Props) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  async function refreshVersions(generation: number) {
+  const refreshVersions = useCallback(async (generation: number) => {
     try {
       const [mappings, ledgers] = await Promise.all([
         api.listMappingSourceVersions(yearId),
@@ -52,7 +52,7 @@ export default function LedgerSourceUpload({ yearId, onImported }: Props) {
         setError(err instanceof ApiError ? err.message : String(err))
       }
     }
-  }
+  }, [yearId])
 
   useEffect(() => {
     const generation = generationRef.current + 1
@@ -72,7 +72,7 @@ export default function LedgerSourceUpload({ yearId, onImported }: Props) {
     return () => {
       if (generationRef.current === generation) generationRef.current += 1
     }
-  }, [yearId])
+  }, [yearId, refreshVersions])
 
   async function inspect() {
     if (!file || mappingVersionId === '') return
