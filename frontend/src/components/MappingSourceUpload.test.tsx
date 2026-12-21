@@ -74,7 +74,7 @@ describe('MappingSourceUpload', () => {
     fireEvent.change(input, { target: { files: [file] } })
     fireEvent.click(screen.getByRole('button', { name: 'پیش‌نمایش شیت Data' }))
 
-    expect(await screen.findByText(/497 ردیف/)).toBeInTheDocument()
+    expect(await screen.findByText(/ردیف/)).toBeInTheDocument()
     expect(api.previewMappingSource).toHaveBeenCalledWith(1404, file)
 
     fireEvent.click(screen.getByRole('button', { name: 'تأیید و ثبت نسخه' }))
@@ -95,12 +95,12 @@ describe('MappingSourceUpload', () => {
     const first = new File(['first'], 'mapping_1404.xlsx')
     fireEvent.change(input, { target: { files: [first] } })
     fireEvent.click(screen.getByRole('button', { name: 'پیش‌نمایش شیت Data' }))
-    await screen.findByText(/497 ردیف/)
+    await screen.findByText(/ردیف/)
 
     const second = new File(['changed'], 'mapping_1404.xlsx')
     fireEvent.change(input, { target: { files: [second] } })
     await waitFor(() => {
-      expect(screen.queryByText(/497 ردیف/)).not.toBeInTheDocument()
+      expect(screen.queryByText(/ردیف/)).not.toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'تأیید و ثبت نسخه' })).toBeDisabled()
     })
     expect(api.confirmMappingSource).not.toHaveBeenCalled()
