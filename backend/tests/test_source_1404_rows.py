@@ -183,7 +183,7 @@ def test_original_1404_source_physical_period_counts_and_exact_skips():
         )
     assert counts == {1404: 131282, 1403: 121616}
     assert valid_counts == {1404: 131280, 1403: 121614}
-    assert sum(formula_counts.values()) == 3983
+    assert formula_counts == counts
     assert formula_columns == {"Z"}
     assert skipped_rows == {
         23: [("K", "invalid or absent identity")],
