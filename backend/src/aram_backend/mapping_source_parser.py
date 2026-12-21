@@ -128,9 +128,9 @@ def parse_mapping_source_1404(content: bytes) -> MappingSourceWorkbook:
 
         sheet = workbook["Data"]
         max_column = int(sheet.max_column or 0)
-        if max_column < 12:
+        if max_column != 18:
             raise MappingSourceParseError(
-                f"Data sheet must contain at least 12 columns; found {max_column}"
+                f"Data sheet must contain exactly 18 columns; found {max_column}"
             )
 
         header_cells = next(
