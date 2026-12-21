@@ -49,8 +49,15 @@ const preview: LedgerSourcePreview = {
   invalid_year_row_count: 0,
   mapping_counts: { matched: 1, incomplete: 0, unmatched: 0, ambiguous: 0 },
   extension_cell_count: 1,
+  formula_cell_count: 1,
   issue_rows: [{ source_row: 5, issues: [{ column: 'K', reason: 'نام حساب خالی است' }] }],
   extension_samples: [{ source_row: 3, column: 'AA', value: 'extra', formula: null }],
+  formula_samples: [{
+    source_row: 3,
+    column: 'Z',
+    formula: 'SUM(T3:T4)',
+    cached_value: '9007199254740990',
+  }],
   sample_rows: [{
     source_row: 3,
     account_code: '008161',
@@ -84,6 +91,7 @@ const receipt: LedgerSourceVersionResult = {
   skipped_row_count: 1,
   mapping_counts: { matched: 1, incomplete: 0, unmatched: 0, ambiguous: 0 },
   extension_cell_count: 1,
+  formula_cell_count: 1,
   receipt_id: 11,
   replayed: false,
 }
@@ -129,6 +137,7 @@ describe('LedgerSourceUpload', () => {
     expect(await screen.findByLabelText('نتیجه پیش‌نمایش دفتر ۱۴۰۴')).toBeInTheDocument()
     expect(api.previewLedgerSource).toHaveBeenCalledWith(1404, 7, file)
     expect(screen.getByText('۹٬۰۰۷٬۱۹۹٬۲۵۴٬۷۴۰٬۹۹۳')).toBeInTheDocument()
+    expect(screen.getByText('SUM(T3:T4)')).toBeInTheDocument()
     const confirmButton = screen.getByRole('button', { name: 'تأیید و ثبت نسخه دفتر' })
     expect(confirmButton).toBeDisabled()
 

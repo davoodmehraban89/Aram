@@ -212,7 +212,8 @@ export default function LedgerSourceUpload({ yearId, refreshKey = 0, onImported 
             {faNumber(preview.mapping_counts.incomplete)}؛ بدون مقصد:{' '}
             {faNumber(preview.mapping_counts.unmatched)}؛ چندمقصدی:{' '}
             {faNumber(preview.mapping_counts.ambiguous)}؛ سلول‌های افزوده خارج از
-            ۲۶ ستون: {faNumber(preview.extension_cell_count)}.
+            ۲۶ ستون: {faNumber(preview.extension_cell_count)}؛ فرمول‌های حفظ‌شده در ستون‌های اصلی:{' '}
+            {faNumber(preview.formula_cell_count)}.
           </p>
           <p><small>SHA-256 فایل: {preview.file_sha256}</small></p>
           {!preview.can_confirm && (
@@ -230,7 +231,9 @@ export default function LedgerSourceUpload({ yearId, refreshKey = 0, onImported 
                 onChange={(event) => setAcknowledged(event.target.checked)}
               />
               ردیف‌های حذف‌شده، اطلاعات مقایسه‌ای ۱۴۰۳، موارد بدون تطبیق یا چندتطبیقی
-              و سلول‌های خارج از ساختار را بررسی کردم و ثبت همین نسخه را تأیید می‌کنم.
+              فرمول‌های ستون Z را بررسی کردم (مقدار ذخیره‌شده آن‌ها عدد قطعی تلقی نمی‌شود)،
+              ردیف‌های حذف‌شده، اطلاعات مقایسه‌ای، موارد بدون تطبیق یا چندتطبیقی و
+              سلول‌های خارج از ساختار را بررسی کردم و ثبت همین نسخه را تأیید می‌کنم.
             </label>
           )}
 
@@ -295,6 +298,36 @@ export default function LedgerSourceUpload({ yearId, refreshKey = 0, onImported 
             </>
           )}
 
+          {preview.formula_samples.length > 0 && (
+            <>
+              <h4>فرمول‌های حفظ‌شده در ستون‌های اصلی</h4>
+              <p>
+                متن فرمول و مقدار ذخیره‌شده در فایل نگهداری می‌شوند؛ مقدار ذخیره‌شده
+                فرمول برای محاسبه مالی استفاده نشده است.
+              </p>
+              <table>
+                <thead>
+                  <tr><th>ردیف</th><th>ستون</th><th>فرمول</th><th>مقدار ذخیره‌شده، غیرقطعی</th></tr>
+                </thead>
+                <tbody>
+                  {preview.formula_samples.map((item, index) => (
+                    <tr key={item.source_row + '-' + item.column + '-' + index}>
+                      <td>{faNumber(item.source_row)}</td>
+                      <td>{item.column}</td>
+                      <td>{item.formula || '—'}</td>
+                      <td>{item.cached_value || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {preview.formula_cell_count > preview.formula_samples.length && (
+                <p><small>
+                  نمونهٔ حداکثر ۱۰۰ فرمول از {faNumber(preview.formula_cell_count)} فرمول ثبت شده است.
+                </small></p>
+              )}
+            </>
+          )}
+
           {preview.extension_samples.length > 0 && (
             <>
               <h4>سلول‌های خارج از ۲۶ ستون اصلی — بدون تفسیر به‌عنوان تفصیل پنجم</h4>
@@ -319,6 +352,9 @@ export default function LedgerSourceUpload({ yearId, refreshKey = 0, onImported 
       {receipt && (
         <p className="ok" role="status">
           نسخه دفتر {faNumber(receipt.version)} با {faNumber(receipt.row_count)} ردیف ثبت شد.
+          {receipt.formula_cell_count > 0
+            ? ' · فرمول‌های حفظ‌شده: ' + faNumber(receipt.formula_cell_count)
+            : ''}
           {receipt.replayed ? ' رسید قبلی بازیابی شد و نسخه تکراری ساخته نشد.' : ''}
         </p>
       )}
@@ -331,6 +367,7 @@ export default function LedgerSourceUpload({ yearId, refreshKey = 0, onImported 
               <li key={item.ledger_source_version_id}>
                 نسخه {faNumber(item.version)} — {faNumber(item.row_count)} ردیف ۱۴۰۴ —
                 {faNumber(item.comparative_row_count)} ردیف مقایسه‌ای —
+                فرمول‌های حفظ‌شده: {faNumber(item.formula_cell_count)} —
                 <small> {item.file_sha256}</small>
               </li>
             ))}

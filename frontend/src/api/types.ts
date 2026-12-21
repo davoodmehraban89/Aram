@@ -284,6 +284,13 @@ export interface LedgerSourceExtensionSample {
   formula: string | null
 }
 
+export interface LedgerSourceFormulaSample {
+  source_row: number
+  column: string
+  formula: string | null
+  cached_value: string | null
+}
+
 export interface LedgerSourcePreviewSample {
   source_row: number
   account_code: string | null
@@ -319,8 +326,10 @@ export interface LedgerSourcePreview {
   invalid_year_row_count: number
   mapping_counts: LedgerSourceMappingCounts
   extension_cell_count: number
+  formula_cell_count: number
   issue_rows: LedgerSourceIssueRow[]
   extension_samples: LedgerSourceExtensionSample[]
+  formula_samples: LedgerSourceFormulaSample[]
   sample_rows: LedgerSourcePreviewSample[]
   requires_acknowledgement: boolean
   can_confirm: boolean
@@ -337,6 +346,7 @@ export interface LedgerSourceVersionResult {
   skipped_row_count: number
   mapping_counts: LedgerSourceMappingCounts
   extension_cell_count: number
+  formula_cell_count: number
   receipt_id?: number
   replayed?: boolean
 }
