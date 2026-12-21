@@ -2,6 +2,8 @@ import type {
   DraftState, DraftCommand, DraftApply, DraftPreview, DraftEvaluation,
   LedgerPreview,
   MappingPreview,
+  MappingSourcePreview,
+  MappingSourceVersionResult,
   ReferenceCatalogData,
   AnalysisResult,
   ApproveResult,
@@ -150,6 +152,30 @@ export const api = {
 
   previewMappings: (yearId: number, file: File) =>
     request<MappingPreview>(`/years/${yearId}/mappings/preview`, multipart(file)),
+
+  previewMappingSource: (yearId: number, file: File) =>
+    request<MappingSourcePreview>(`/years/${yearId}/mapping-source/preview`, multipart(file)),
+
+  confirmMappingSource: (
+    yearId: number,
+    file: File,
+    previewId: string,
+    fileSha256: string,
+    requestKey: string,
+  ) => {
+    const form = new FormData()
+    form.append('file', file)
+    form.append('preview_id', previewId)
+    form.append('file_sha256', fileSha256)
+    form.append('request_key', requestKey)
+    return request<MappingSourceVersionResult>(
+      `/years/${yearId}/mapping-source/confirm`,
+      { method: 'POST', body: form },
+    )
+  },
+
+  listMappingSourceVersions: (yearId: number) =>
+    request<MappingSourceVersionResult[]>(`/years/${yearId}/mapping-source/versions`),
 
   importMappingsStrict: (yearId: number, file: File) =>
     request<MappingImportResult>(`/years/${yearId}/mappings/import-strict`, multipart(file)),
