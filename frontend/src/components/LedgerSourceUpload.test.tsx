@@ -1,0 +1,151 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type {
+  LedgerSourcePreview,
+  LedgerSourceVersionResult,
+  MappingSourceVersionResult,
+} from '../api/types'
+import LedgerSourceUpload from './LedgerSourceUpload'
+
+vi.mock('../api/client', async () => {
+  const actual = await vi.importActual<typeof import('../api/client')>('../api/client')
+  return {
+    ...actual,
+    api: {
+      previewLedgerSource: vi.fn(),
+      confirmLedgerSource: vi.fn(),
+      listMappingSourceVersions: vi.fn().mockResolvedValue([]),
+      listLedgerSourceVersions: vi.fn().mockResolvedValue([]),
+    },
+  }
+})
+
+import { api } from '../api/client'
+
+const mappingVersion: MappingSourceVersionResult = {
+  mapping_version_id: 7,
+  version: 1,
+  source_document_id: 8,
+  file_sha256: 'a'.repeat(64),
+  filename: 'mapping_1404.xlsx',
+  row_count: 497,
+  column_count: 18,
+  replayed: false,
+}
+
+const preview: LedgerSourcePreview = {
+  preview_id: 'ledger-preview-1',
+  file_sha256: 'b'.repeat(64),
+  filename: 'source_1404.xlsx',
+  mapping_version_id: 7,
+  mapping_version: 1,
+  parser_version: '1404-source-v1',
+  fingerprint: 'c'.repeat(64),
+  target_row_count: 2,
+  importable_row_count: 1,
+  skipped_row_count: 1,
+  comparative_row_count: 1,
+  comparative_skipped_row_count: 0,
+  invalid_year_row_count: 0,
+  mapping_counts: { matched: 1, incomplete: 0, unmatched: 0, ambiguous: 0 },
+  extension_cell_count: 1,
+  issue_rows: [{ source_row: 5, issues: [{ column: 'K', reason: 'نام حساب خالی است' }] }],
+  extension_samples: [{ source_row: 3, column: 'AA', value: 'extra', formula: null }],
+  sample_rows: [{
+    source_row: 3,
+    account_code: '008161',
+    account_name: 'حساب آزمایشی',
+    general_code: '07',
+    detail_codes: ['01', '002', '03', '004'],
+    detail_names: ['اول', 'دوم', 'سوم', 'چهارم'],
+    cap_class: 'جاری',
+    amounts: { Debit: '9007199254740993', CLOSING: '9007199254740990' },
+    mapping: {
+      status: 'matched',
+      candidate_ids: [12],
+      candidate_source_rows: [2],
+      note_number: '12',
+      note_title: 'عنوان',
+      subnote_title: 'شرح فرعی',
+    },
+  }],
+  requires_acknowledgement: true,
+  can_confirm: true,
+}
+
+const receipt: LedgerSourceVersionResult = {
+  ledger_source_version_id: 9,
+  version: 1,
+  source_document_id: 10,
+  file_sha256: 'b'.repeat(64),
+  filename: 'source_1404.xlsx',
+  row_count: 1,
+  comparative_row_count: 1,
+  skipped_row_count: 1,
+  mapping_counts: { matched: 1, incomplete: 0, unmatched: 0, ambiguous: 0 },
+  extension_cell_count: 1,
+  receipt_id: 11,
+  replayed: false,
+}
+
+describe('LedgerSourceUpload', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(api.listMappingSourceVersions).mockResolvedValue([mappingVersion])
+    vi.mocked(api.listLedgerSourceVersions).mockResolvedValue([])
+    vi.mocked(api.previewLedgerSource).mockResolvedValue(preview)
+    vi.mocked(api.confirmLedgerSource).mockResolvedValue(receipt)
+  })
+
+  it('previews the original workbook and requires warning acknowledgement before exact confirmation', async () => {
+    const onImported = vi.fn()
+    const { container } = render(<LedgerSourceUpload yearId={1404} onImported={onImported} />)
+    const input = screen.getByLabelText('فایل اصلی دفتر ۱۴۰۴') as HTMLInputElement
+    const file = new File(['original-xlsx-bytes'], 'source_1404.xlsx')
+    fireEvent.change(input, { target: { files: [file] } })
+    fireEvent.click(screen.getByRole('button', { name: 'پیش‌نمایش کل دفتر' }))
+
+    expect(await screen.findByLabelText('نتیجه پیش‌نمایش دفتر ۱۴۰۴')).toBeInTheDocument()
+    expect(api.previewLedgerSource).toHaveBeenCalledWith(1404, 7, file)
+    expect(screen.getByText('9007199254740993')).toBeInTheDocument()
+    const confirmButton = screen.getByRole('button', { name: 'تأیید و ثبت نسخه دفتر' })
+    expect(confirmButton).toBeDisabled()
+
+    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(confirmButton)
+    expect(await screen.findByText(/نسخه دفتر ۱/)).toBeInTheDocument()
+    expect(api.confirmLedgerSource).toHaveBeenCalledWith(
+      1404,
+      file,
+      'ledger-preview-1',
+      'b'.repeat(64),
+      7,
+      expect.any(String),
+      true,
+    )
+    await waitFor(() => expect(onImported).toHaveBeenCalledWith(receipt))
+  })
+
+  it('clears the preview when the selected original file changes', async () => {
+    render(<LedgerSourceUpload yearId={1404} onImported={vi.fn()} />)
+    const input = screen.getByLabelText('فایل اصلی دفتر ۱۴۰۴') as HTMLInputElement
+    fireEvent.change(input, { target: { files: [new File(['first'], 'source_1404.xlsx')] } })
+    fireEvent.click(screen.getByRole('button', { name: 'پیش‌نمایش کل دفتر' }))
+    await screen.findByLabelText('نتیجه پیش‌نمایش دفتر ۱۴۰۴')
+
+    fireEvent.change(input, { target: { files: [new File(['second'], 'source_1404.xlsx')] } })
+    await waitFor(() => {
+      expect(screen.queryByLabelText('نتیجه پیش‌نمایش دفتر ۱۴۰۴')).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'تأیید و ثبت نسخه دفتر' })).toBeDisabled()
+    })
+    expect(api.confirmLedgerSource).not.toHaveBeenCalled()
+  })
+
+  it('loads mapping versions for the new year and discards prior preview state', async () => {
+    const { rerender } = render(<LedgerSourceUpload yearId={1404} onImported={vi.fn()} />)
+    expect(await screen.findByLabelText('نسخه نگاشت مبنای ورود دفتر')).toHaveValue('7')
+    rerender(<LedgerSourceUpload yearId={1405} onImported={vi.fn()} />)
+    await waitFor(() => expect(api.listMappingSourceVersions).toHaveBeenLastCalledWith(1405))
+    expect(screen.queryByLabelText('نتیجه پیش‌نمایش دفتر ۱۴۰۴')).not.toBeInTheDocument()
+  })
+})
