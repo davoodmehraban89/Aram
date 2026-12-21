@@ -9,6 +9,7 @@ import { faNumber, formatRial } from '../lib/format'
 
 interface Props {
   yearId: number
+  refreshKey?: number
   onImported: (result: LedgerSourceVersionResult) => void
 }
 
@@ -23,7 +24,7 @@ const mappingStatusLabels: Record<string, string> = {
   ambiguous: 'چند مقصد محتمل',
 }
 
-export default function LedgerSourceUpload({ yearId, onImported }: Props) {
+export default function LedgerSourceUpload({ yearId, refreshKey = 0, onImported }: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
   const generationRef = useRef(0)
   const [mappingVersions, setMappingVersions] = useState<MappingSourceVersionResult[]>([])
@@ -72,7 +73,7 @@ export default function LedgerSourceUpload({ yearId, onImported }: Props) {
     return () => {
       if (generationRef.current === generation) generationRef.current += 1
     }
-  }, [yearId, refreshVersions])
+  }, [yearId, refreshKey, refreshVersions])
 
   async function inspect() {
     if (!file || mappingVersionId === '') return

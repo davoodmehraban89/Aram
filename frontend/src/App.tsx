@@ -107,6 +107,7 @@ export default function App() {
               <QuickGuide topic="دفتر" />
               <LedgerSourceUpload
                 yearId={company.year_id}
+                refreshKey={statementRefresh}
                 onImported={() => setStatementRefresh((k) => k + 1)}
               />
             </>

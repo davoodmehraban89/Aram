@@ -97,6 +97,26 @@ describe('LedgerSourceUpload', () => {
     vi.mocked(api.confirmLedgerSource).mockResolvedValue(receipt)
   })
 
+  it('reloads mapping versions after the mapping source is confirmed', async () => {
+    vi.mocked(api.listMappingSourceVersions)
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([mappingVersion])
+    const onImported = vi.fn()
+    const { rerender } = render(
+      <LedgerSourceUpload yearId={1404} refreshKey={0} onImported={onImported} />,
+    )
+    await waitFor(() =>
+      expect(screen.getByLabelText('نسخه نگاشت مبنای ورود دفتر')).toHaveValue(''),
+    )
+    rerender(
+      <LedgerSourceUpload yearId={1404} refreshKey={1} onImported={onImported} />,
+    )
+    await waitFor(() =>
+      expect(screen.getByLabelText('نسخه نگاشت مبنای ورود دفتر')).toHaveValue('7'),
+    )
+    expect(api.listMappingSourceVersions).toHaveBeenCalledTimes(2)
+  })
+
   it('previews the original workbook and requires warning acknowledgement before exact confirmation', async () => {
     const onImported = vi.fn()
     render(<LedgerSourceUpload yearId={1404} onImported={onImported} />)
