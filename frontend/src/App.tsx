@@ -112,7 +112,7 @@ export default function App() {
               <LedgerSourceUpload
                 yearId={company.year_id}
                 refreshKey={mappingRefresh}
-                onImported={() => setStatementRefresh((k) => k + 1)
+                onImported={() => setStatementRefresh((k) => k + 1)}
               />
             </>
           ) : (
