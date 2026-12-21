@@ -59,9 +59,10 @@ def test_app_downloaded_xlsx_mime_persists_exactly(draft_client: TestClient, mon
 
 def test_populated_mime_upgrade_preserves_existing_metadata(identity_engine):
     from alembic import command
+    from alembic.migration import MigrationContext
     from sqlalchemy import text
 
-    from aram_backend.services.schema import alembic_config, current_revision, upgrade_to_head
+    from aram_backend.services.schema import alembic_config, upgrade_to_head
 
     engine = identity_engine
     url = engine.url.render_as_string(hide_password=False).replace("%3D", "=")
@@ -79,9 +80,13 @@ def test_populated_mime_upgrade_preserves_existing_metadata(identity_engine):
             connection.execute(
                 text("ALTER TABLE source_files ALTER COLUMN content_type TYPE VARCHAR(64)")
             )
-    assert current_revision(url) == "20261203_20"
-    assert upgrade_to_head(url) == "20261203_22"
-    assert upgrade_to_head(url) == "20261203_22"
+    with engine.connect() as connection:
+        assert set(MigrationContext.configure(connection).get_current_heads()) == {
+            "20261203_20",
+            "20261221_13",
+        }
+    assert upgrade_to_head(url) == "20261221_14"
+    assert upgrade_to_head(url) == "20261221_14"
     with Session(engine) as fresh:
         old = fresh.get(SourceFile, "a" * 64)
         assert (old.size, old.content_type, old.stored_path) == (3, "text/csv", "synthetic/old.csv")
@@ -100,6 +105,10 @@ def test_populated_mime_upgrade_preserves_existing_metadata(identity_engine):
 
     with pytest.raises(RuntimeError, match="long source MIME"):
         command.downgrade(cfg, "20261203_20")
-    assert current_revision(url) == "20261203_21"
+    with engine.connect() as connection:
+        assert set(MigrationContext.configure(connection).get_current_heads()) == {
+            "20261203_21",
+            "20261221_13",
+        }
     with Session(engine) as fresh:
         assert fresh.get(SourceFile, "a" * 64).content_type.endswith(".sheet")

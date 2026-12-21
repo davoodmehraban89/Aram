@@ -156,7 +156,7 @@ def test_t5_upgrade_preserves_existing_rows_and_nonempty_downgrade_refuses(
         assert connection.execute(
             text("SELECT closing, source_row, entry_type FROM ledger_balances")
         ).all() == [(1, 2, "O")]
-    assert upgrade_to_head(url) == "20261203_22"
+    assert upgrade_to_head(url) == "20261221_14"
     import_pilot_v02(
         identity_engine,
         company_id=company,

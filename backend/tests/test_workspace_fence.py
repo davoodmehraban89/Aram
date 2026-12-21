@@ -271,6 +271,29 @@ def test_every_source_table_raw_dml_is_fenced(identity_engine, tmp_path):
             )
         )
         assert source.source_file_hash
+        from aram_backend.services.mapping_source import (
+            confirm_mapping_source,
+            preview_mapping_source,
+        )
+        from aram_backend.services.users import create_user
+        from test_mapping_source_api import mapping_bytes
+
+        user = create_user(session, username="fence-mapping", password="synthetic-fence-password")
+        content = mapping_bytes()
+        preview = preview_mapping_source(
+            session, year_id=year, user=user, filename="mapping_1404.xlsx", content=content
+        )
+        confirm_mapping_source(
+            session,
+            year_id=year,
+            user=user,
+            preview_id=preview["preview_id"],
+            file_sha256=preview["file_sha256"],
+            request_key="fence-test",
+            filename="mapping_1404.xlsx",
+            content=content,
+            store=SourceStore(tmp_path / "all-writers"),
+        )
         session.commit()
     receipt = capture(engine, year)
     _seal(engine, year, receipt)

@@ -74,7 +74,7 @@ describe('MappingSourceUpload', () => {
     fireEvent.change(input, { target: { files: [file] } })
     fireEvent.click(screen.getByRole('button', { name: 'پیش‌نمایش شیت Data' }))
 
-    expect(await screen.findByText(/ردیف/)).toBeInTheDocument()
+    expect(await screen.findByLabelText('نتیجه پیش‌نمایش نگاشت')).toBeInTheDocument()
     expect(api.previewMappingSource).toHaveBeenCalledWith(1404, file)
 
     fireEvent.click(screen.getByRole('button', { name: 'تأیید و ثبت نسخه' }))
@@ -86,7 +86,7 @@ describe('MappingSourceUpload', () => {
       'a'.repeat(64),
       expect.any(String),
     )
-    expect(onConfirmed).toHaveBeenCalledWith(receipt)
+    await waitFor(() => expect(onConfirmed).toHaveBeenCalledWith(receipt))
   })
 
   it('clears the previous preview when the selected file changes', async () => {
@@ -95,12 +95,12 @@ describe('MappingSourceUpload', () => {
     const first = new File(['first'], 'mapping_1404.xlsx')
     fireEvent.change(input, { target: { files: [first] } })
     fireEvent.click(screen.getByRole('button', { name: 'پیش‌نمایش شیت Data' }))
-    await screen.findByText(/ردیف/)
+    await screen.findByLabelText('نتیجه پیش‌نمایش نگاشت')
 
     const second = new File(['changed'], 'mapping_1404.xlsx')
     fireEvent.change(input, { target: { files: [second] } })
     await waitFor(() => {
-      expect(screen.queryByText(/ردیف/)).not.toBeInTheDocument()
+      expect(screen.queryByLabelText('نتیجه پیش‌نمایش نگاشت')).not.toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'تأیید و ثبت نسخه' })).toBeDisabled()
     })
     expect(api.confirmMappingSource).not.toHaveBeenCalled()
@@ -113,11 +113,11 @@ describe('MappingSourceUpload', () => {
     const input = container.querySelector('input[type="file"]') as HTMLInputElement
     fireEvent.change(input, { target: { files: [new File(['year-1404'], 'mapping_1404.xlsx')] } })
     fireEvent.click(screen.getByRole('button', { name: 'پیش‌نمایش شیت Data' }))
-    await screen.findByText(/ردیف/)
+    await screen.findByLabelText('نتیجه پیش‌نمایش نگاشت')
 
     rerender(<MappingSourceUpload yearId={1403} onConfirmed={vi.fn()} />)
     await waitFor(() => {
-      expect(screen.queryByText(/ردیف/)).not.toBeInTheDocument()
+      expect(screen.queryByLabelText('نتیجه پیش‌نمایش نگاشت')).not.toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'تأیید و ثبت نسخه' })).toBeDisabled()
     })
     expect(api.listMappingSourceVersions).toHaveBeenLastCalledWith(1403)
