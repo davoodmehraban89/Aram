@@ -85,8 +85,8 @@ def test_populated_mime_upgrade_preserves_existing_metadata(identity_engine):
             "20261203_20",
             "20261221_13",
         }
-    assert upgrade_to_head(url) == "20261221_15"
-    assert upgrade_to_head(url) == "20261221_15"
+    assert upgrade_to_head(url) == "20261221_16"
+    assert upgrade_to_head(url) == "20261221_16"
     with Session(engine) as fresh:
         old = fresh.get(SourceFile, "a" * 64)
         assert (old.size, old.content_type, old.stored_path) == (3, "text/csv", "synthetic/old.csv")

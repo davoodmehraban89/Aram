@@ -122,6 +122,8 @@ class TestLedgerBalanceImport:
         record = replace(
             record,
             source_extensions=(("AA", "unlabelled source value", None),),
+            source_columns=("10", "note", "subnote"),
+            period_turnover=Decimal("9007199254740993"),
         )
         import_ledger_balances(
             session,
@@ -136,6 +138,8 @@ class TestLedgerBalanceImport:
         ]
         assert balance.detail5_code == ""
         assert balance.detail5_name == ""
+        assert balance.source_columns_json == ["10", "note", "subnote"]
+        assert balance.period_turnover == Decimal("9007199254740993")
 
     def test_large_rial_no_silent_rounding(self, session):
         # Insert via the ORM (bypassing Excel's own float64 cell storage, which

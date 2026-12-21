@@ -30,7 +30,7 @@ from aram_backend.services.schema import (
 )
 from conftest import make_user
 
-HEAD = "20261221_15"
+HEAD = "20261221_16"
 
 
 def _inspect(path: Path) -> dict:
@@ -96,6 +96,19 @@ def test_upgrade_to_head_on_fresh_db(tmp_path):
     assert "auth_sessions" in info["tables"]
     assert "source_note" in info["lb_cols"]
     assert "source_extensions_json" in info["lb_cols"]
+    assert {
+        "ledger_source_version_id",
+        "mapping_source_entry_id",
+        "mapping_status",
+        "mapping_candidate_entry_ids_json",
+        "period_turnover",
+        "source_columns_json",
+    } <= info["lb_cols"]
+    assert {
+        "ledger_source_versions",
+        "ledger_source_previews",
+        "ledger_source_receipts",
+    } <= info["tables"]
 
 
 # ----------------------------------------------------------- desktop init (R4)
