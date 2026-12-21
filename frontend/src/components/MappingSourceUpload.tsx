@@ -14,6 +14,7 @@ function requestKey(): string {
 
 export default function MappingSourceUpload({ yearId, onConfirmed }: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
+  const generationRef = useRef(0)
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState<MappingSourcePreview | null>(null)
   const [versions, setVersions] = useState<MappingSourceVersionResult[]>([])
@@ -22,45 +23,58 @@ export default function MappingSourceUpload({ yearId, onConfirmed }: Props) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  async function refreshVersions() {
+  async function refreshVersions(generation: number) {
     try {
-      setVersions(await api.listMappingSourceVersions(yearId))
+      const result = await api.listMappingSourceVersions(yearId)
+      if (generationRef.current === generation) setVersions(result)
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : String(err))
+      if (generationRef.current === generation) {
+        setError(err instanceof ApiError ? err.message : String(err))
+      }
     }
   }
 
   useEffect(() => {
+    const generation = generationRef.current + 1
+    generationRef.current = generation
     setFile(null)
     setPreview(null)
     setReceipt(null)
     setVersions([])
+    setBusy(false)
     setError(null)
     setKey(requestKey())
     if (inputRef.current) inputRef.current.value = ''
-    void api.listMappingSourceVersions(yearId).then(setVersions).catch((err: unknown) => {
-      setError(err instanceof ApiError ? err.message : String(err))
-    })
+    void refreshVersions(generation)
+    return () => {
+      if (generationRef.current === generation) generationRef.current += 1
+    }
   }, [yearId])
 
   async function inspect() {
     if (!file) return
+    const generation = generationRef.current
     setBusy(true)
     setError(null)
     setPreview(null)
     setReceipt(null)
     try {
-      setPreview(await api.previewMappingSource(yearId, file))
+      const result = await api.previewMappingSource(yearId, file)
+      if (generationRef.current !== generation) return
+      setPreview(result)
       setKey(requestKey())
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : String(err))
+      if (generationRef.current === generation) {
+        setError(err instanceof ApiError ? err.message : String(err))
+      }
     } finally {
-      setBusy(false)
+      if (generationRef.current === generation) setBusy(false)
     }
   }
 
   async function confirm() {
     if (!file || !preview?.can_confirm) return
+    const generation = generationRef.current
     setBusy(true)
     setError(null)
     try {
@@ -71,13 +85,16 @@ export default function MappingSourceUpload({ yearId, onConfirmed }: Props) {
         preview.file_sha256,
         key,
       )
+      if (generationRef.current !== generation) return
       setReceipt(result)
-      await refreshVersions()
-      onConfirmed(result)
+      await refreshVersions(generation)
+      if (generationRef.current === generation) onConfirmed(result)
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : String(err))
+      if (generationRef.current === generation) {
+        setError(err instanceof ApiError ? err.message : String(err))
+      }
     } finally {
-      setBusy(false)
+      if (generationRef.current === generation) setBusy(false)
     }
   }
 
@@ -107,7 +124,11 @@ export default function MappingSourceUpload({ yearId, onConfirmed }: Props) {
         <button type="button" disabled={busy || !file} onClick={() => void inspect()}>
           {busy ? 'در حال بررسی…' : 'پیش‌نمایش شیت Data'}
         </button>
-        <button type="button" disabled={busy || !preview?.can_confirm || !file} onClick={() => void confirm()}>
+        <button
+          type="button"
+          disabled={busy || !preview?.can_confirm || !file}
+          onClick={() => void confirm()}
+        >
           {busy ? 'در حال ثبت…' : 'تأیید و ثبت نسخه'}
         </button>
       </div>
@@ -135,7 +156,13 @@ export default function MappingSourceUpload({ yearId, onConfirmed }: Props) {
           <table>
             <thead>
               <tr>
-                <th>ردیف منبع</th><th>حساب</th><th>نوع</th><th>T1</th><th>T4</th><th>یادداشت</th><th>عنوان</th>
+                <th>ردیف منبع</th>
+                <th>حساب</th>
+                <th>نوع</th>
+                <th>T1</th>
+                <th>T4</th>
+                <th>یادداشت</th>
+                <th>عنوان</th>
               </tr>
             </thead>
             <tbody>
