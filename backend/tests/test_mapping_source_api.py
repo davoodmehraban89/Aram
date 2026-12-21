@@ -156,9 +156,6 @@ def test_preview_reports_exact_row_and_column_and_blocks_bad_confirmation(draft_
     sheet = workbook.active
     sheet.title = "Data"
     sheet.append(HEADERS)
-    row = list(HEADERS)
-    values = list(mapping_bytes())
-    del values
     sheet.append(
         (
             None,
