@@ -271,7 +271,9 @@ def confirm_mapping_source(
         session.flush()
         return _version_receipt(existing_hash, replayed=True)
 
-    year = session.get(FiscalYear, year_id)
+    year = session.scalar(
+        select(FiscalYear).where(FiscalYear.id == year_id).with_for_update()
+    )
     if year is None:
         raise MappingSourceError("دوره مالی پیدا نشد.")
     if year.status is not FiscalYearStatus.DRAFT:
