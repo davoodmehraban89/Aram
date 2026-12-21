@@ -22,6 +22,7 @@ from aram_backend.models import (
     FiscalYearStatus,
     MappingSourceEntry,
     MappingSourcePreview,
+    MappingSourceReceipt,
     MappingSourceVersion,
     User,
     utc_now,
@@ -200,17 +201,6 @@ def confirm_mapping_source(
     if actual_hash != file_sha256:
         raise MappingSourceError("فایل پس از پیش‌نمایش تغییر کرده است؛ پیش‌نمایش تازه بسازید.")
 
-    existing_request = session.scalar(
-        select(MappingSourceVersion).where(
-            MappingSourceVersion.year_id == year_id,
-            MappingSourceVersion.request_key == request_key,
-        )
-    )
-    if existing_request is not None:
-        if existing_request.file_hash != actual_hash:
-            raise MappingSourceError("این کلید درخواست قبلاً برای فایل دیگری استفاده شده است.")
-        return _version_receipt(existing_request, replayed=True)
-
     preview = session.get(MappingSourcePreview, preview_id)
     if (
         preview is None
@@ -220,13 +210,45 @@ def confirm_mapping_source(
         or preview.filename != safe_name
     ):
         raise MappingSourceError("پیش‌نمایش با فایل، کاربر یا دوره انتخاب‌شده مطابقت ندارد.")
-    if _aware(preview.expires_at) <= utc_now():
-        raise MappingSourceError("پیش‌نمایش منقضی شده است؛ دوباره پیش‌نمایش بگیرید.")
+
+    existing_receipt = session.scalar(
+        select(MappingSourceReceipt).where(
+            MappingSourceReceipt.year_id == year_id,
+            MappingSourceReceipt.request_key == request_key,
+        )
+    )
+    if existing_receipt is not None:
+        if (
+            existing_receipt.preview_id != preview_id
+            or existing_receipt.file_hash != actual_hash
+            or existing_receipt.user_id != user.id
+        ):
+            raise MappingSourceError("کلید درخواست قبلاً به پیش‌نمایش یا فایل دیگری متصل شده است.")
+        existing_version = session.get(
+            MappingSourceVersion, existing_receipt.mapping_version_id
+        )
+        if existing_version is None:
+            raise MappingSourceError("رسید ثبت نگاشت به نسخه موجود متصل نیست.")
+        return _version_receipt(existing_version, replayed=True)
 
     if preview.confirmed_version_id is not None:
         confirmed = session.get(MappingSourceVersion, preview.confirmed_version_id)
         if confirmed is not None and confirmed.file_hash == actual_hash:
+            session.add(
+                MappingSourceReceipt(
+                    year_id=year_id,
+                    user_id=user.id,
+                    preview_id=preview_id,
+                    mapping_version_id=confirmed.id,
+                    file_hash=actual_hash,
+                    request_key=request_key,
+                )
+            )
+            session.flush()
             return _version_receipt(confirmed, replayed=True)
+
+    if _aware(preview.expires_at) <= utc_now():
+        raise MappingSourceError("پیش‌نمایش منقضی شده است؛ دوباره پیش‌نمایش بگیرید.")
 
     existing_hash = session.scalar(
         select(MappingSourceVersion).where(
@@ -236,6 +258,16 @@ def confirm_mapping_source(
     )
     if existing_hash is not None:
         preview.confirmed_version_id = existing_hash.id
+        session.add(
+            MappingSourceReceipt(
+                year_id=year_id,
+                user_id=user.id,
+                preview_id=preview_id,
+                mapping_version_id=existing_hash.id,
+                file_hash=actual_hash,
+                request_key=request_key,
+            )
+        )
         session.flush()
         return _version_receipt(existing_hash, replayed=True)
 
@@ -305,6 +337,16 @@ def confirm_mapping_source(
         ]
     )
     preview.confirmed_version_id = version.id
+    session.add(
+        MappingSourceReceipt(
+            year_id=year_id,
+            user_id=user.id,
+            preview_id=preview_id,
+            mapping_version_id=version.id,
+            file_hash=actual_hash,
+            request_key=request_key,
+        )
+    )
     append_entry(
         session,
         action="mapping_source.confirmed",
