@@ -18,7 +18,6 @@ from typing import Any
 from openpyxl import load_workbook
 from openpyxl.cell.read_only import ReadOnlyCell
 
-
 _DIGITS_AND_ARABIC_LETTERS = str.maketrans(
     "۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩يك",
     "01234567890123456789یک",
