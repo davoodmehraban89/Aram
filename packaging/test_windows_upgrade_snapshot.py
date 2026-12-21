@@ -8,7 +8,18 @@ import unittest
 from contextlib import closing
 from pathlib import Path
 
-from windows_upgrade_snapshot import TABLES, assert_retained, snapshot
+from windows_upgrade_snapshot import (
+    LEDGER_ADDITIVE_COLUMNS,
+    TABLES,
+    assert_retained,
+    snapshot,
+)
+
+NEW_TABLES = {
+    "ledger_source_previews",
+    "ledger_source_versions",
+    "ledger_source_receipts",
+}
 
 
 class SnapshotTests(unittest.TestCase):
@@ -44,7 +55,6 @@ class SnapshotTests(unittest.TestCase):
             root = Path(temporary)
             with closing(sqlite3.connect(root / "aram.db")) as db, db:
                 for table in TABLES:
-                    # Source files deliberately have no integer id column.
                     db.execute(
                         f'CREATE TABLE "{table}" (key TEXT PRIMARY KEY, value TEXT)'
                     )
@@ -84,16 +94,57 @@ class SnapshotTests(unittest.TestCase):
             assert_retained(before, migrated)
             with closing(sqlite3.connect(root / "aram.db")) as db, db:
                 db.execute("UPDATE ledger_balances SET detail5_code = '01'")
-            with self.assertRaisesRegex(AssertionError, "populated T5"):
+            with self.assertRaisesRegex(AssertionError, "detail5"):
                 assert_retained(before, snapshot(root))
-            with self.assertRaisesRegex(AssertionError, "T5 values changed"):
+            with self.assertRaisesRegex(AssertionError, "detail5"):
                 assert_retained(migrated, snapshot(root))
             with closing(sqlite3.connect(root / "aram.db")) as db, db:
                 db.execute(
                     "UPDATE ledger_balances SET value = 'changed', detail5_code = ''"
                 )
-            with self.assertRaisesRegex(AssertionError, "Retained tables changed"):
+            with self.assertRaisesRegex(AssertionError, "Retained table ledger_balances"):
                 assert_retained(before, snapshot(root))
+
+    def test_additive_source_metadata_and_new_tables_must_be_empty_for_old_rows(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            legacy_tables = [table for table in TABLES if table not in NEW_TABLES]
+            with closing(sqlite3.connect(root / "aram.db")) as db, db:
+                for table in legacy_tables:
+                    db.execute(f'CREATE TABLE "{table}" (value TEXT)')
+                    db.execute(f'INSERT INTO "{table}" VALUES (?)', ("original",))
+            before = snapshot(root)
+            with closing(sqlite3.connect(root / "aram.db")) as db, db:
+                db.execute(
+                    "ALTER TABLE ledger_balances "
+                    "ADD COLUMN source_extensions_json TEXT NOT NULL DEFAULT '[]'"
+                )
+                for table in NEW_TABLES:
+                    db.execute(f'CREATE TABLE "{table}" (id INTEGER PRIMARY KEY)')
+            migrated = snapshot(root)
+            assert_retained(before, migrated)
+
+            with closing(sqlite3.connect(root / "aram.db")) as db, db:
+                db.execute(
+                    "UPDATE ledger_balances SET source_extensions_json='[{""column"":""AA""}]'"
+                )
+            with self.assertRaisesRegex(AssertionError, "source_extensions"):
+                assert_retained(before, snapshot(root))
+
+            with closing(sqlite3.connect(root / "aram.db")) as db, db:
+                db.execute("UPDATE ledger_balances SET source_extensions_json='[]'")
+                db.execute("INSERT INTO ledger_source_versions DEFAULT VALUES")
+            with self.assertRaisesRegex(AssertionError, "ledger_source_versions"):
+                assert_retained(before, snapshot(root))
+
+    def test_every_declared_additive_group_has_an_explicit_default(self):
+        self.assertEqual(LEDGER_ADDITIVE_COLUMNS["detail5"], {
+            "detail5_code": "",
+            "detail5_name": "",
+        })
+        self.assertEqual(LEDGER_ADDITIVE_COLUMNS["source_extensions"], {
+            "source_extensions_json": [],
+        })
 
 
 if __name__ == "__main__":
