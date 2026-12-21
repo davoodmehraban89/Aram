@@ -6,12 +6,24 @@ from openpyxl import Workbook
 
 from aram_backend.source_1404_rows import SOURCE_HEADERS, iter_source_rows
 from aram_backend.services.ledger_source_import import (
+    LedgerSourceConflict,
     LedgerSourceError,
+    confirm_source_ledger,
     preview_source_ledger,
     source_row_to_ledger_record,
 )
 from aram_backend.ingestion import register_source_document
-from aram_backend.models import Company, FiscalYear, LedgerSourcePreview, MappingSourceEntry, MappingSourceVersion
+from aram_backend.models import (
+    Company,
+    FiscalYear,
+    LedgerBalance,
+    LedgerSourcePreview,
+    LedgerSourceReceipt,
+    LedgerSourceVersion,
+    MappingSourceEntry,
+    MappingSourceVersion,
+)
+from aram_backend.services.source_store import SourceStore
 from aram_backend.services.users import create_user
 
 
@@ -198,3 +210,132 @@ def test_preview_refuses_a_mapping_version_from_another_year(session):
             content=source_book(source_row()),
             mapping_version_id=mapping.id,
         )
+
+def test_confirm_imports_only_valid_1404_rows_and_replays_exact_receipt(session, tmp_path):
+    company = Company(code="SRC-C", name="Synthetic confirmation company")
+    session.add(company)
+    session.flush()
+    year = FiscalYear(company_id=company.id, year=1404)
+    session.add(year)
+    session.flush()
+    user = create_user(session, username="ledger-confirm", password="synthetic-password")
+    mapping = _seed_mapping(session, year, user)
+    content = source_book(
+        source_row() + ("unlabelled AA value",),
+        source_row(year=1403),
+        source_row(account=""),
+    )
+    preview = preview_source_ledger(
+        session,
+        year_id=year.id,
+        user=user,
+        filename="source_1404.xlsx",
+        content=content,
+        mapping_version_id=mapping.id,
+    )
+    store = SourceStore(tmp_path / "source-store")
+    result = confirm_source_ledger(
+        session,
+        year_id=year.id,
+        user=user,
+        filename="source_1404.xlsx",
+        content=content,
+        preview_id=preview["preview_id"],
+        file_sha256=preview["file_sha256"],
+        mapping_version_id=mapping.id,
+        request_key="ledger-confirm-once",
+        acknowledge_warnings=True,
+        store=store,
+    )
+    assert result["version"] == 1
+    assert result["row_count"] == 1
+    assert result["comparative_row_count"] == 1
+    assert result["skipped_row_count"] == 1
+    assert result["mapping_counts"] == {
+        "matched": 1,
+        "incomplete": 0,
+        "unmatched": 0,
+        "ambiguous": 0,
+    }
+    assert result["extension_cell_count"] == 1
+    assert result["replayed"] is False
+    version = session.get(LedgerSourceVersion, result["ledger_source_version_id"])
+    assert version is not None
+    receipt = session.get(LedgerSourceReceipt, result["receipt_id"])
+    assert receipt is not None
+    assert receipt.request_key == "ledger-confirm-once"
+    assert store.get(result["file_sha256"]) == content
+    rows = session.query(LedgerBalance).filter_by(year_id=year.id).all()
+    assert len(rows) == 1
+    row = rows[0]
+    assert row.source_row == 3
+    assert row.source_sheet == "Source"
+    assert row.import_version == 1
+    assert row.ledger_source_version_id == version.id
+    assert row.mapping_source_entry_id is not None
+    assert row.mapping_status == "matched"
+    assert row.mapping_candidate_entry_ids_json == [row.mapping_source_entry_id]
+    assert row.period_turnover == Decimal("9007199254740990")
+    assert len(row.source_columns_json) == 26
+    assert row.source_extensions_json == [
+        {"column": "AA", "value": "unlabelled AA value", "formula": None}
+    ]
+    replay = confirm_source_ledger(
+        session,
+        year_id=year.id,
+        user=user,
+        filename="source_1404.xlsx",
+        content=content,
+        preview_id=preview["preview_id"],
+        file_sha256=preview["file_sha256"],
+        mapping_version_id=mapping.id,
+        request_key="ledger-confirm-once",
+        acknowledge_warnings=True,
+        store=store,
+    )
+    assert replay["replayed"] is True
+    assert replay["ledger_source_version_id"] == version.id
+    assert session.query(LedgerBalance).filter_by(year_id=year.id).count() == 1
+
+
+def test_confirm_requires_acknowledgement_and_rejects_changed_file(session, tmp_path):
+    company = Company(code="SRC-A", name="Synthetic acknowledgement company")
+    session.add(company)
+    session.flush()
+    year = FiscalYear(company_id=company.id, year=1404)
+    session.add(year)
+    session.flush()
+    user = create_user(session, username="ledger-ack", password="synthetic-password")
+    mapping = _seed_mapping(session, year, user)
+    content = source_book(source_row(), source_row(year=1403))
+    preview = preview_source_ledger(
+        session,
+        year_id=year.id,
+        user=user,
+        filename="source_1404.xlsx",
+        content=content,
+        mapping_version_id=mapping.id,
+    )
+    store = SourceStore(tmp_path / "source-store")
+    args = {
+        "year_id": year.id,
+        "user": user,
+        "filename": "source_1404.xlsx",
+        "content": content,
+        "preview_id": preview["preview_id"],
+        "file_sha256": preview["file_sha256"],
+        "mapping_version_id": mapping.id,
+        "request_key": "ledger-ack-key",
+        "store": store,
+    }
+    with pytest.raises(LedgerSourceError, match="هشدارها"):
+        confirm_source_ledger(
+            session, **args, acknowledge_warnings=False
+        )
+    with pytest.raises(LedgerSourceConflict, match="یکسان نیست"):
+        confirm_source_ledger(
+            session,
+            **{**args, "content": content + b"changed"},
+            acknowledge_warnings=True,
+        )
+    assert session.query(LedgerBalance).filter_by(year_id=year.id).count() == 0
