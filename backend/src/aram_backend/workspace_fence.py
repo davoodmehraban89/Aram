@@ -21,6 +21,9 @@ OWNERS = {
     "mapping_source_entries": "{a}.year_id",
     "mapping_source_previews": "{a}.year_id",
     "mapping_source_receipts": "{a}.year_id",
+    "ledger_source_versions": "{a}.year_id",
+    "ledger_source_previews": "{a}.year_id",
+    "ledger_source_receipts": "{a}.year_id",
     "reopen_requests": "{a}.year_id",
     "fiscal_years": "{a}.id",
     "note_rows": "(SELECT year_id FROM note_definitions WHERE id = {a}.note_id)",
@@ -79,7 +82,7 @@ def _predicate(table: str, op: str) -> str:
     if op in {"insert", "update"}:
         # SQLite INSERT/UPDATE OR REPLACE does not reliably fire delete triggers. Inspect the
         # incumbent PK too, even when NEW changes ownership to an unsealed year.
-        pk = {"source_files": "sha256", "mapping_source_previews": "preview_id"}.get(table, "id")
+        pk = {"source_files": "sha256", "mapping_source_previews": "preview_id", "ledger_source_previews": "preview_id"}.get(table, "id")
         conflicts = f"incumbent.{pk} = NEW.{pk}"
         if table == "companies":
             conflicts += " OR incumbent.code = NEW.code"
