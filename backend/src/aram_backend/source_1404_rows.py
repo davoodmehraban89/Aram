@@ -40,6 +40,7 @@ class SourceRow:
     values: tuple[str | None, ...]
     amounts: dict[str, int | None]
     issues: tuple[SourceRowIssue, ...]
+    t5_code: str | None = None
 
 
 def _normalize(value: str | None) -> str:
@@ -86,8 +87,11 @@ def _shared_strings(archive: ZipFile, path: str | None) -> list[str]:
     return values
 
 
-def _read_cells(element: ET.Element, shared: list[str], row_number: int) -> tuple[str | None, ...]:
+def _read_cells(
+    element: ET.Element, shared: list[str], row_number: int
+) -> tuple[tuple[str | None, ...], tuple[str | None, ...]]:
     values: list[str | None] = [None] * len(SOURCE_HEADERS)
+    extensions: list[str | None] = [None] * len(SOURCE_EXTENSION_HEADERS)
     used: set[int] = set()
     for cell in element.findall(_NS + "c"):
         ref = cell.attrib.get("r", "")
@@ -115,11 +119,14 @@ def _read_cells(element: ET.Element, shared: list[str], row_number: int) -> tupl
         if raw is None and cell.find(_NS + "f") is not None:
             raw = "#NO_CACHED_VALUE"
         if index >= len(values):
-            if raw is not None and raw != "":
-                raise SourceLayoutError(f"Source!{ref}: unexpected data outside the 26-column layout")
+            extension_index = index - len(values)
+            if extension_index < len(extensions):
+                extensions[extension_index] = raw
+            elif raw is not None and raw != "":
+                raise SourceLayoutError(f"Source!{ref}: unexpected data outside the declared source extensions")
             continue
         values[index] = raw
-    return tuple(values)
+    return tuple(values), tuple(extensions)
 
 
 def _integer(value: str | None) -> int | None:
@@ -133,7 +140,13 @@ def _integer(value: str | None) -> int | None:
     return int(decimal)
 
 
-def _data_row(number: int, values: tuple[str | None, ...], current_year: int) -> SourceRow:
+def _data_row(
+    number: int,
+    values: tuple[str | None, ...],
+    current_year: int,
+    *,
+    t5_code: str | None = None,
+) -> SourceRow:
     issues: list[SourceRowIssue] = []
     amounts: dict[str, int | None] = {}
     for index in (4, 5, 7, 10):
@@ -153,7 +166,9 @@ def _data_row(number: int, values: tuple[str | None, ...], current_year: int) ->
         except (InvalidOperation, ValueError):
             amounts[SOURCE_HEADERS[index]] = None
             issues.append(SourceRowIssue(chr(ord("A") + index), "invalid exact rial amount"))
-    return SourceRow(number, year, values, amounts, tuple(issues))
+    if t5_code == "#NO_CACHED_VALUE":
+        issues.append(SourceRowIssue("AA", "T5_CODE formula has no cached value"))
+    return SourceRow(number, year, values, amounts, tuple(issues), t5_code)
 
 
 def iter_source_rows(content: bytes, *, current_year: int) -> Iterator[SourceRow]:
@@ -167,6 +182,7 @@ def iter_source_rows(content: bytes, *, current_year: int) -> Iterator[SourceRow
             shared = _shared_strings(archive, strings_path)
             previous = 0
             header_seen = False
+            t5_header_seen = False
             with archive.open(path) as stream:
                 for _, element in ET.iterparse(stream, events=("end",)):
                     if element.tag != _NS + "row":
@@ -176,19 +192,29 @@ def iter_source_rows(content: bytes, *, current_year: int) -> Iterator[SourceRow
                         raise SourceLayoutError("Source physical row order is not strictly increasing")
                     previous = number
                     if number >= 2:
-                        values = _read_cells(element, shared, number)
+                        values, extensions = _read_cells(element, shared, number)
                         if number == 2:
                             for index, expected in enumerate(SOURCE_HEADERS):
                                 if _normalize(values[index]) != _normalize(expected):
                                     raise SourceLayoutError(
                                         f"Source!{chr(ord('A') + index)}2: expected {expected}"
                                     )
+                            extension_header = extensions[0] if extensions else None
+                            if extension_header is not None and _normalize(extension_header) != "T5_CODE":
+                                raise SourceLayoutError("Source!AA2: expected T5_CODE extension header")
+                            t5_header_seen = extension_header is not None
                             header_seen = True
                         else:
                             if not header_seen:
                                 raise SourceLayoutError("Source header row 2 is missing")
-                            if any(value is not None and value != "" for value in values):
-                                yield _data_row(number, values, current_year)
+                            t5_code = extensions[0] if extensions else None
+                            if t5_code is not None and not t5_header_seen:
+                                raise SourceLayoutError("Source!AA: populated extension has no T5_CODE header")
+                            if any(value is not None and value != "" for value in values) or t5_code is not None:
+                                yield _data_row(
+                                    number, values, current_year,
+                                    t5_code=t5_code if t5_header_seen else None,
+                                )
                     element.clear()
             if not header_seen:
                 raise SourceLayoutError("Source header row 2 is missing")

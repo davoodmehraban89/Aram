@@ -133,13 +133,39 @@ def test_original_1404_source_labels_populated_aa_column_as_t5_code():
         workbook.close()
 
 
+def test_rejects_nonempty_cells_after_the_declared_t5_extension():
+    headers = SOURCE_HEADERS + ("T5_CODE", "UNEXPECTED")
+    with pytest.raises(SourceLayoutError, match="Source!AB3"):
+        list(
+            iter_source_rows(
+                workbook_bytes(data_row() + ("0005", "must-not-be-dropped"), headers=headers),
+                current_year=1404,
+            )
+        )
+
+
+def test_rejects_t5_values_without_the_named_extension_header():
+    with pytest.raises(SourceLayoutError, match="Source!AA"):
+        list(
+            iter_source_rows(
+                workbook_bytes(data_row() + ("0005",)),
+                current_year=1404,
+            )
+        )
+
+
 def test_original_1404_source_physical_period_counts():
     path = Path(__file__).resolve().parents[2] / "data/source_ledgers/source_1404.xlsx"
     counts = Counter()
     previous = 2
+    extension_row_seen = False
     for row in iter_source_rows(path.read_bytes(), current_year=1404):
         assert row.source_row > previous
         assert len(row.values) == 26
         previous = row.source_row
         counts[row.year] += 1
+        if row.source_row == 122561:
+            assert row.t5_code is not None
+            extension_row_seen = True
+    assert extension_row_seen
     assert counts == {1404: 131282, 1403: 121616}
