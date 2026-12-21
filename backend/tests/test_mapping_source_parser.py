@@ -9,7 +9,6 @@ from aram_backend.mapping_source_parser import (
     parse_mapping_source_1404,
 )
 
-
 HEADERS = (
     "کد حساب", "T1_CODE", "جاری / سرمایه ای", "T4_CODE", "T4_NAME", "نوع",
     "کد يادداشت", "شرح يادداشت", "شرح يادداشت فرعی", "formula_key_1",
