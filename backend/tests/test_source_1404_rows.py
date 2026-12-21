@@ -51,7 +51,6 @@ def test_exact_rials_and_all_26_source_columns():
     assert not rows[0].issues
 
 
-
 def test_blank_required_amount_is_reported_instead_of_zero_filled():
     values = list(data_row())
     values[19] = None
@@ -172,6 +171,7 @@ def test_original_1404_source_physical_period_counts_and_exact_skips():
     counts = Counter()
     valid_counts = Counter()
     skipped_rows = {}
+    skipped_by_year = Counter()
     previous = 2
     extension_cells = []
     formula_counts = Counter()
@@ -184,6 +184,7 @@ def test_original_1404_source_physical_period_counts_and_exact_skips():
         formula_counts[row.year] += len(row.formula_cells)
         formula_columns.update(cell.column for cell in row.formula_cells)
         if row.issues:
+            skipped_by_year[row.year] += 1
             skipped_rows[row.source_row] = [
                 (issue.column, issue.reason) for issue in row.issues
             ]
