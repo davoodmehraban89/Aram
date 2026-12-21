@@ -99,7 +99,8 @@ describe('LedgerSourceUpload', () => {
 
   it('previews the original workbook and requires warning acknowledgement before exact confirmation', async () => {
     const onImported = vi.fn()
-    const { container } = render(<LedgerSourceUpload yearId={1404} onImported={onImported} />)
+    render(<LedgerSourceUpload yearId={1404} onImported={onImported} />)
+    await waitFor(() => expect(screen.getByLabelText('نسخه نگاشت مبنای ورود دفتر')).toHaveValue('7'))
     const input = screen.getByLabelText('فایل اصلی دفتر ۱۴۰۴') as HTMLInputElement
     const file = new File(['original-xlsx-bytes'], 'source_1404.xlsx')
     fireEvent.change(input, { target: { files: [file] } })
@@ -107,7 +108,7 @@ describe('LedgerSourceUpload', () => {
 
     expect(await screen.findByLabelText('نتیجه پیش‌نمایش دفتر ۱۴۰۴')).toBeInTheDocument()
     expect(api.previewLedgerSource).toHaveBeenCalledWith(1404, 7, file)
-    expect(screen.getByText('9007199254740993')).toBeInTheDocument()
+    expect(screen.getByText('۹٬۰۰۷٬۱۹۹٬۲۵۴٬۷۴۰٬۹۹۳')).toBeInTheDocument()
     const confirmButton = screen.getByRole('button', { name: 'تأیید و ثبت نسخه دفتر' })
     expect(confirmButton).toBeDisabled()
 
@@ -128,6 +129,7 @@ describe('LedgerSourceUpload', () => {
 
   it('clears the preview when the selected original file changes', async () => {
     render(<LedgerSourceUpload yearId={1404} onImported={vi.fn()} />)
+    await waitFor(() => expect(screen.getByLabelText('نسخه نگاشت مبنای ورود دفتر')).toHaveValue('7'))
     const input = screen.getByLabelText('فایل اصلی دفتر ۱۴۰۴') as HTMLInputElement
     fireEvent.change(input, { target: { files: [new File(['first'], 'source_1404.xlsx')] } })
     fireEvent.click(screen.getByRole('button', { name: 'پیش‌نمایش کل دفتر' }))
