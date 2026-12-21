@@ -262,4 +262,42 @@ describe('LedgerSourceUpload', () => {
     await waitFor(() => expect(api.listMappingSourceVersions).toHaveBeenLastCalledWith(1405))
     expect(screen.queryByLabelText('نتیجه پیش‌نمایش دفتر ۱۴۰۴')).not.toBeInTheDocument()
   })
+
+  it('surfaces confirmation failures and leaves the preview available for retry', async () => {
+    vi.mocked(api.confirmLedgerSource).mockRejectedValueOnce(new Error('confirm unavailable'))
+    render(<LedgerSourceUpload yearId={1404} onImported={vi.fn()} />)
+    await waitFor(() => expect(screen.getByLabelText('نسخه نگاشت مبنای ورود دفتر')).toHaveValue('7'))
+    const file = new File(['source-xlsx'], 'source_1404.xlsx')
+    fireEvent.change(screen.getByLabelText('فایل اصلی دفتر ۱۴۰۴'), { target: { files: [file] } })
+    fireEvent.click(screen.getByRole('button', { name: 'پیش‌نمایش کل دفتر' }))
+    await screen.findByLabelText('نتیجه پیش‌نمایش دفتر ۱۴۰۴')
+    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(screen.getByRole('button', { name: 'تأیید و ثبت نسخه دفتر' }))
+    expect(await screen.findByText('confirm unavailable')).toBeInTheDocument()
+    expect(screen.getByLabelText('نتیجه پیش‌نمایش دفتر ۱۴۰۴')).toBeInTheDocument()
+    expect(api.confirmLedgerSource).toHaveBeenCalledTimes(1)
+  })
+
+  it('clears stale preview and receipt state when the selected mapping version changes', async () => {
+    vi.mocked(api.listMappingSourceVersions).mockResolvedValueOnce([
+      mappingVersion,
+      { ...mappingVersion, mapping_version_id: 8, version: 2 },
+    ])
+    render(<LedgerSourceUpload yearId={1404} onImported={vi.fn()} />)
+    const selector = await screen.findByLabelText('نسخه نگاشت مبنای ورود دفتر')
+    expect(selector).toHaveValue('7')
+    fireEvent.change(selector, { target: { value: '8' } })
+    expect(selector).toHaveValue('8')
+    fireEvent.change(selector, { target: { value: '' } })
+    expect(selector).toHaveValue('')
+    expect(screen.queryByLabelText('نتیجه پیش‌نمایش دفتر ۱۴۰۴')).not.toBeInTheDocument()
+  })
+
+  it('renders persisted ledger source version history', async () => {
+    vi.mocked(api.listLedgerSourceVersions).mockResolvedValueOnce([receipt])
+    render(<LedgerSourceUpload yearId={1404} onImported={vi.fn()} />)
+    expect(await screen.findByText(/نسخه ۱/)).toBeInTheDocument()
+    expect(screen.getByText(/فرمول‌های حفظ‌شده: ۱/)).toBeInTheDocument()
+  })
+
 })

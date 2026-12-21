@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from collections import Counter
+from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from hashlib import sha256
@@ -13,7 +14,7 @@ from uuid import uuid4
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from aram_backend.domain.mapping_resolution import MappingCandidate, MappingResolver
+from aram_backend.domain.mapping_resolution import MappingCandidate, MappingResolution, MappingResolver
 from aram_backend.ingestion import register_source_document
 from aram_backend.ledger_parser import LedgerRecord
 from aram_backend.models import (
@@ -225,27 +226,27 @@ def preview_source_ledger(
             mapping_counts[str(mapping["status"])] += 1
             extension_cell_count += len(row.extra_cells)
             formula_cell_count += len(row.formula_cells)
-            for cell in row.formula_cells:
+            for formula_cell in row.formula_cells:
                 if len(formula_samples) < 100:
                     formula_samples.append(
                         {
                             "source_row": row.source_row,
-                            "column": cell.column,
-                            "formula": cell.formula,
-                            "cached_value": cell.cached_value,
-                            "formula_type": cell.formula_type,
-                            "shared_index": cell.shared_index,
-                            "reference": cell.reference,
+                            "column": formula_cell.column,
+                            "formula": formula_cell.formula,
+                            "cached_value": formula_cell.cached_value,
+                            "formula_type": formula_formula_cell.formula_type,
+                            "shared_index": formula_cell.shared_index,
+                            "reference": formula_cell.reference,
                         }
                     )
-            for cell in row.extra_cells:
+            for extra_cell in row.extra_cells:
                 if len(extension_samples) < 100:
                     extension_samples.append(
                         {
                             "source_row": row.source_row,
-                            "column": cell.column,
-                            "value": cell.value,
-                            "formula": cell.formula,
+                            "column": extra_cell.column,
+                            "value": extra_cell.value,
+                            "formula": extra_cell.formula,
                         }
                     )
             if len(sample_rows) < 20:
@@ -367,7 +368,7 @@ class _CountingMappingResolver(MappingResolver):
         t1_code: str | None,
         t4_code: str | None,
         cap_class: str | None,
-    ):
+    ) -> MappingResolution:
         result = self._resolver.resolve(
             account_code=account_code,
             entry_type=entry_type,
@@ -543,7 +544,7 @@ def confirm_source_ledger(
     counting_resolver = _CountingMappingResolver(resolver)
     stats: Counter[str] = Counter()
 
-    def records():
+    def records() -> Iterator[LedgerRecord]:
         for row in iter_source_rows(content, current_year=1404):
             if row.year == 1404:
                 stats["target_row_count"] += 1
