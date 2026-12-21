@@ -10,11 +10,16 @@ from hashlib import sha256
 from pathlib import Path
 from uuid import uuid4
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from aram_backend.domain.mapping_resolution import MappingCandidate, MappingResolver
+from aram_backend.ingestion import register_source_document
+from aram_backend.ledger_parser import LedgerRecord
 from aram_backend.models import (
+    LedgerBalance,
+    LedgerSourceReceipt,
+    LedgerSourceVersion,
     FiscalYear,
     FiscalYearStatus,
     LedgerSourcePreview,
@@ -22,13 +27,16 @@ from aram_backend.models import (
     MappingSourceVersion,
     User,
 )
-
-from aram_backend.ledger_parser import LedgerRecord
+from aram_backend.services.source_store import SourceStore
 from aram_backend.source_1404_rows import SourceRow, iter_source_rows
 
 
 class LedgerSourceError(ValueError):
     """The source ledger cannot be safely previewed or imported."""
+
+
+class LedgerSourceConflict(LedgerSourceError):
+    """A stale preview or idempotency key conflicts with an existing import."""
 
 
 def source_row_to_ledger_record(row: SourceRow) -> LedgerRecord:
@@ -82,7 +90,7 @@ PREVIEW_TTL = timedelta(minutes=30)
 
 
 def _safe_filename(filename: str) -> str:
-    name = Path(filename or "").name.strip()
+    name = (filename or "").replace("\\", "/").rsplit("/", 1)[-1].strip()
     if not name or Path(name).suffix.lower() != ".xlsx" or len(name) > 512:
         raise LedgerSourceError("فایل دفتر باید یک فایل XLSX معتبر باشد.")
     return name
@@ -305,3 +313,251 @@ def preview_source_ledger(
         "mapping_version": mapping_version.version,
         **preview_json,
     }
+
+
+class _CountingMappingResolver(MappingResolver):
+    def __init__(self, resolver: MappingResolver) -> None:
+        self._resolver = resolver
+        self.counts: Counter[str] = Counter()
+
+    def resolve(
+        self,
+        *,
+        account_code: str | None,
+        entry_type: str | None,
+        t1_code: str | None,
+        t4_code: str | None,
+        cap_class: str | None,
+    ):
+        result = self._resolver.resolve(
+            account_code=account_code,
+            entry_type=entry_type,
+            t1_code=t1_code,
+            t4_code=t4_code,
+            cap_class=cap_class,
+        )
+        self.counts[result.status.value] += 1
+        return result
+
+
+def _version_summary(version: LedgerSourceVersion) -> dict[str, object]:
+    return {
+        "ledger_source_version_id": version.id,
+        "version": version.version,
+        "source_document_id": version.source_document_id,
+        "file_sha256": version.file_hash,
+        "filename": version.filename,
+        "row_count": version.row_count,
+        "comparative_row_count": version.comparative_row_count,
+        "skipped_row_count": version.skipped_row_count,
+        "mapping_counts": {
+            "matched": version.matched_count,
+            "incomplete": version.incomplete_count,
+            "unmatched": version.unmatched_count,
+            "ambiguous": version.ambiguous_count,
+        },
+        "extension_cell_count": version.extension_cell_count,
+    }
+
+
+def confirm_source_ledger(
+    session: Session,
+    *,
+    year_id: int,
+    user: User,
+    filename: str,
+    content: bytes,
+    preview_id: str,
+    file_sha256: str,
+    mapping_version_id: int,
+    request_key: str,
+    acknowledge_warnings: bool,
+    store: SourceStore,
+) -> dict[str, object]:
+    """Atomically register the original file, immutable version, receipt and 1404 rows."""
+    if not request_key or len(request_key) > 128:
+        raise LedgerSourceError("کلید درخواست تأیید نامعتبر است.")
+    if not content or len(content) > MAX_SOURCE_LEDGER_BYTES:
+        raise LedgerSourceError("اندازه فایل دفتر خالی یا بیش از حد مجاز است.")
+    safe_name = _safe_filename(filename)
+    actual_hash = sha256(content).hexdigest()
+    if actual_hash != file_sha256:
+        raise LedgerSourceConflict("محتوای فایل با پیش‌نمایش تأییدشده یکسان نیست.")
+
+    existing = session.scalar(
+        select(LedgerSourceReceipt).where(
+            LedgerSourceReceipt.year_id == year_id,
+            LedgerSourceReceipt.request_key == request_key,
+        )
+    )
+    if existing is not None:
+        if (
+            existing.user_id != user.id
+            or existing.preview_id != preview_id
+            or existing.file_hash != actual_hash
+        ):
+            raise LedgerSourceConflict("کلید درخواست قبلاً برای فایل یا پیش‌نمایش دیگری مصرف شده است.")
+        version = session.get(LedgerSourceVersion, existing.ledger_source_version_id)
+        if version is None:
+            raise LedgerSourceConflict("رسید قبلی به نسخه دفتر موجود متصل نیست.")
+        return {**_version_summary(version), "receipt_id": existing.id, "replayed": True}
+
+    preview = session.scalar(
+        select(LedgerSourcePreview)
+        .where(
+            LedgerSourcePreview.preview_id == preview_id,
+            LedgerSourcePreview.year_id == year_id,
+        )
+        .with_for_update()
+    )
+    if preview is None:
+        raise LedgerSourceError("پیش‌نمایش دفتر پیدا نشد یا متعلق به این دوره نیست.")
+    if (
+        preview.user_id != user.id
+        or preview.file_hash != actual_hash
+        or preview.filename != safe_name
+        or preview.mapping_version_id != mapping_version_id
+    ):
+        raise LedgerSourceConflict("پیش‌نمایش به کاربر، فایل یا نسخه نگاشت دیگری تعلق دارد.")
+    if preview.confirmed_version_id is not None:
+        raise LedgerSourceConflict("این پیش‌نمایش قبلاً تأیید شده است.")
+    expires_at = preview.expires_at
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    if expires_at <= datetime.now(timezone.utc):
+        raise LedgerSourceConflict("مهلت پیش‌نمایش پایان یافته است.")
+    preview_data = preview.preview_json
+    if preview_data.get("parser_version") != SOURCE_PARSER_VERSION:
+        raise LedgerSourceConflict("نسخه تحلیل فایل تغییر کرده است؛ پیش‌نمایش تازه بگیرید.")
+    if preview_data.get("can_confirm") is not True:
+        raise LedgerSourceError("این فایل با خطای ساختاری یا دوره مالی نامعتبر قابل تأیید نیست.")
+    if preview_data.get("requires_acknowledgement") and not acknowledge_warnings:
+        raise LedgerSourceError("برای ثبت فایل، هشدارها و ردیف‌های خارج از دوره را تأیید کنید.")
+
+    year = session.scalar(select(FiscalYear).where(FiscalYear.id == year_id))
+    if year is None or year.year != 1404:
+        raise LedgerSourceError("دوره مالی مقصد معتبر نیست.")
+    if year.status is not FiscalYearStatus.DRAFT:
+        raise LedgerSourceConflict("ثبت دفتر فقط در دوره پیش‌نویس مجاز است.")
+    _, resolver = _resolver_for_version(
+        session, year_id=year_id, mapping_version_id=mapping_version_id
+    )
+
+    source_document = register_source_document(
+        session,
+        year_id=year_id,
+        filename=safe_name,
+        document_type="general_ledger",
+        content=content,
+        store=store,
+    )
+    latest_ledger_import = session.scalar(
+        select(func.max(LedgerBalance.import_version)).where(
+            LedgerBalance.year_id == year_id
+        )
+    ) or 0
+    latest_source_version = session.scalar(
+        select(func.max(LedgerSourceVersion.version)).where(
+            LedgerSourceVersion.year_id == year_id
+        )
+    ) or 0
+    version_number = max(latest_ledger_import, latest_source_version) + 1
+    mapping_counts = preview_data["mapping_counts"]
+    version = LedgerSourceVersion(
+        year_id=year_id,
+        source_document_id=source_document.id,
+        mapping_version_id=mapping_version_id,
+        file_hash=actual_hash,
+        filename=safe_name,
+        version=version_number,
+        row_count=int(preview_data["importable_row_count"]),
+        comparative_row_count=int(preview_data["comparative_row_count"]),
+        skipped_row_count=int(preview_data["skipped_row_count"]),
+        matched_count=int(mapping_counts["matched"]),
+        incomplete_count=int(mapping_counts["incomplete"]),
+        unmatched_count=int(mapping_counts["unmatched"]),
+        ambiguous_count=int(mapping_counts["ambiguous"]),
+        extension_cell_count=int(preview_data["extension_cell_count"]),
+        created_by=user.username,
+    )
+    session.add(version)
+    session.flush()
+    receipt = LedgerSourceReceipt(
+        year_id=year_id,
+        user_id=user.id,
+        preview_id=preview_id,
+        ledger_source_version_id=version.id,
+        file_hash=actual_hash,
+        request_key=request_key,
+    )
+    session.add(receipt)
+    preview.confirmed_version_id = version.id
+
+    counting_resolver = _CountingMappingResolver(resolver)
+    stats: Counter[str] = Counter()
+
+    def records():
+        for row in iter_source_rows(content, current_year=1404):
+            if row.year == 1404:
+                stats["target_row_count"] += 1
+                if row.issues:
+                    stats["skipped_row_count"] += 1
+                    continue
+                stats["importable_row_count"] += 1
+                stats["extension_cell_count"] += len(row.extra_cells)
+                yield source_row_to_ledger_record(row)
+            elif row.year == 1403:
+                stats["comparative_row_count"] += 1
+                if row.issues:
+                    stats["comparative_skipped_row_count"] += 1
+            else:
+                stats["invalid_year_row_count"] += 1
+
+    from aram_backend.services.ledger_import import import_ledger_balances
+
+    imported = import_ledger_balances(
+        session,
+        year_id=year_id,
+        source_document_id=source_document.id,
+        records=records(),
+        source_sheet="Source",
+        import_version=version_number,
+        ledger_source_version_id=version.id,
+        mapping_resolver=counting_resolver,
+    )
+    expected_keys = (
+        "target_row_count",
+        "importable_row_count",
+        "skipped_row_count",
+        "comparative_row_count",
+        "comparative_skipped_row_count",
+        "invalid_year_row_count",
+        "extension_cell_count",
+    )
+    if imported != int(preview_data["importable_row_count"]) or any(
+        stats[key] != int(preview_data[key]) for key in expected_keys
+    ):
+        raise LedgerSourceConflict("شمار ردیف‌ها هنگام تأیید با پیش‌نمایش یکسان نیست.")
+    actual_mapping_counts = {
+        key: counting_resolver.counts[key]
+        for key in ("matched", "incomplete", "unmatched", "ambiguous")
+    }
+    if actual_mapping_counts != mapping_counts:
+        raise LedgerSourceConflict("نتیجه تطبیق نگاشت هنگام تأیید با پیش‌نمایش یکسان نیست.")
+    session.flush()
+    return {
+        **_version_summary(version),
+        "receipt_id": receipt.id,
+        "replayed": False,
+    }
+
+
+def list_ledger_source_versions(
+    session: Session, *, year_id: int
+) -> list[dict[str, object]]:
+    versions = session.scalars(
+        select(LedgerSourceVersion)
+        .where(LedgerSourceVersion.year_id == year_id)
+        .order_by(LedgerSourceVersion.version.desc())
+    ).all()
+    return [_version_summary(version) for version in versions]
