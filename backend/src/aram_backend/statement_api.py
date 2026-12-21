@@ -52,6 +52,15 @@ from aram_backend.services.mapping_source import (
     list_mapping_source_versions,
     preview_mapping_source,
 )
+from aram_backend.services.ledger_source_import import (
+    MAX_SOURCE_LEDGER_BYTES,
+    LedgerSourceConflict,
+    LedgerSourceError,
+    confirm_source_ledger,
+    list_ledger_source_versions,
+    preview_source_ledger,
+)
+from aram_backend.source_1404_rows import SourceLayoutError
 from aram_backend.services.mapping_workflow import (
     CarryForwardError,
     carry_forward_mappings,
@@ -1040,6 +1049,105 @@ def confirm_mapping_source_upload(
     except MappingSourceError as exc:
         session.rollback()
         raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@router.post("/years/{year_id}/ledger-source/preview")
+def preview_ledger_source_upload(
+    year_id: int,
+    mapping_version_id: int = Form(...),
+    file: UploadFile = File(...),
+    session: Session = Depends(get_session),
+    user: User = Depends(current_user),
+) -> dict:
+    _year_or_404(session, year_id)
+    try:
+        ensure_role(user, {UserRole.ADMIN, UserRole.PREPARER})
+    except AuthorizationError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    content = file.file.read(MAX_SOURCE_LEDGER_BYTES + 1)
+    if len(content) > MAX_SOURCE_LEDGER_BYTES:
+        raise HTTPException(status_code=413, detail="ledger workbook exceeds the upload limit")
+    try:
+        result = preview_source_ledger(
+            session,
+            year_id=year_id,
+            user=user,
+            filename=file.filename or "",
+            content=content,
+            mapping_version_id=mapping_version_id,
+        )
+        session.commit()
+        return result
+    except SourceLayoutError as exc:
+        session.rollback()
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except LedgerSourceError as exc:
+        session.rollback()
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/years/{year_id}/ledger-source/confirm")
+def confirm_ledger_source_upload(
+    year_id: int,
+    file: UploadFile = File(...),
+    preview_id: str = Form(...),
+    file_sha256: str = Form(...),
+    mapping_version_id: int = Form(...),
+    request_key: str = Form(...),
+    acknowledge_warnings: bool = Form(False),
+    session: Session = Depends(get_session),
+    user: User = Depends(current_user),
+) -> dict:
+    _year_or_404(session, year_id)
+    try:
+        ensure_role(user, {UserRole.ADMIN, UserRole.PREPARER})
+    except AuthorizationError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    content = file.file.read(MAX_SOURCE_LEDGER_BYTES + 1)
+    if len(content) > MAX_SOURCE_LEDGER_BYTES:
+        raise HTTPException(status_code=413, detail="ledger workbook exceeds the upload limit")
+    try:
+        result = confirm_source_ledger(
+            session,
+            year_id=year_id,
+            user=user,
+            filename=file.filename or "",
+            content=content,
+            preview_id=preview_id,
+            file_sha256=file_sha256,
+            mapping_version_id=mapping_version_id,
+            request_key=request_key,
+            acknowledge_warnings=acknowledge_warnings,
+            store=SourceStore(get_settings().source_store_root),
+        )
+        session.commit()
+        return result
+    except SourceLayoutError as exc:
+        session.rollback()
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except LedgerSourceConflict as exc:
+        session.rollback()
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except LedgerSourceError as exc:
+        session.rollback()
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except SourceRegistrationError as exc:
+        session.rollback()
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.get("/years/{year_id}/ledger-source/versions")
+def get_ledger_source_versions(
+    year_id: int,
+    session: Session = Depends(get_session),
+    user: User = Depends(current_user),
+) -> list[dict]:
+    _year_or_404(session, year_id)
+    try:
+        ensure_role(user, {UserRole.ADMIN, UserRole.PREPARER, UserRole.REVIEWER})
+    except AuthorizationError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    return list_ledger_source_versions(session, year_id=year_id)
 
 
 @router.get("/years/{year_id}/mapping-source/versions")
