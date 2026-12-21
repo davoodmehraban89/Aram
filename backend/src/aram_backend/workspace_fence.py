@@ -61,8 +61,46 @@ def _sealed(table: str, alias: str) -> str:
             )
         if table == "ledger_balances":
             predicate += (
+                f" OR EXISTS (SELECT 1 FROM source_documents d WHERE d.id = {alias}.source_document_id "
+                f"AND d.year_id <> {alias}.year_id)"
                 " OR EXISTS (SELECT 1 FROM workspace_seals s JOIN source_documents d "
                 f"ON d.year_id = s.year_id WHERE d.id = {alias}.source_document_id)"
+                f" OR EXISTS (SELECT 1 FROM ledger_source_versions v WHERE v.id = {alias}.ledger_source_version_id "
+                f"AND v.year_id <> {alias}.year_id)"
+                " OR EXISTS (SELECT 1 FROM workspace_seals s JOIN ledger_source_versions v "
+                f"ON v.year_id = s.year_id WHERE v.id = {alias}.ledger_source_version_id)"
+                f" OR EXISTS (SELECT 1 FROM mapping_source_entries e JOIN mapping_source_versions m "
+                f"ON m.id = e.mapping_version_id WHERE e.id = {alias}.mapping_source_entry_id "
+                f"AND m.year_id <> {alias}.year_id)"
+            )
+        if table == "ledger_source_versions":
+            predicate += (
+                f" OR EXISTS (SELECT 1 FROM source_documents d WHERE d.id = {alias}.source_document_id "
+                f"AND d.year_id <> {alias}.year_id)"
+                f" OR EXISTS (SELECT 1 FROM mapping_source_versions m WHERE m.id = {alias}.mapping_version_id "
+                f"AND m.year_id <> {alias}.year_id)"
+                " OR EXISTS (SELECT 1 FROM workspace_seals s JOIN source_documents d "
+                f"ON d.year_id = s.year_id WHERE d.id = {alias}.source_document_id)"
+                " OR EXISTS (SELECT 1 FROM workspace_seals s JOIN mapping_source_versions m "
+                f"ON m.year_id = s.year_id WHERE m.id = {alias}.mapping_version_id)"
+            )
+        if table == "ledger_source_previews":
+            predicate += (
+                f" OR EXISTS (SELECT 1 FROM mapping_source_versions m WHERE m.id = {alias}.mapping_version_id "
+                f"AND m.year_id <> {alias}.year_id)"
+                " OR EXISTS (SELECT 1 FROM workspace_seals s JOIN mapping_source_versions m "
+                f"ON m.year_id = s.year_id WHERE m.id = {alias}.mapping_version_id)"
+            )
+        if table == "ledger_source_receipts":
+            predicate += (
+                f" OR EXISTS (SELECT 1 FROM ledger_source_previews p WHERE p.preview_id = {alias}.preview_id "
+                f"AND p.year_id <> {alias}.year_id)"
+                f" OR EXISTS (SELECT 1 FROM ledger_source_versions v WHERE v.id = {alias}.ledger_source_version_id "
+                f"AND v.year_id <> {alias}.year_id)"
+                " OR EXISTS (SELECT 1 FROM workspace_seals s JOIN ledger_source_previews p "
+                f"ON p.year_id = s.year_id WHERE p.preview_id = {alias}.preview_id)"
+                " OR EXISTS (SELECT 1 FROM workspace_seals s JOIN ledger_source_versions v "
+                f"ON v.year_id = s.year_id WHERE v.id = {alias}.ledger_source_version_id)"
             )
         return f"({predicate})"
     if table == "companies":
