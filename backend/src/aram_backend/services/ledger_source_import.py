@@ -14,7 +14,11 @@ from uuid import uuid4
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from aram_backend.domain.mapping_resolution import MappingCandidate, MappingResolution, MappingResolver
+from aram_backend.domain.mapping_resolution import (
+    MappingCandidate,
+    MappingResolution,
+    MappingResolver,
+)
 from aram_backend.ingestion import register_source_document
 from aram_backend.ledger_parser import LedgerRecord
 from aram_backend.models import (
@@ -234,7 +238,7 @@ def preview_source_ledger(
                             "column": formula_cell.column,
                             "formula": formula_cell.formula,
                             "cached_value": formula_cell.cached_value,
-                            "formula_type": formula_formula_cell.formula_type,
+                            "formula_type": formula_cell.formula_type,
                             "shared_index": formula_cell.shared_index,
                             "reference": formula_cell.reference,
                         }
