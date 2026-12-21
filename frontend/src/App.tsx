@@ -7,6 +7,7 @@ import ApprovalPanel from './components/ApprovalPanel'
 import QuickGuide from './components/QuickGuide'
 import CompanySetup from './components/CompanySetup'
 import LedgerUpload from './components/LedgerUpload'
+import MappingSourceUpload from './components/MappingSourceUpload'
 import LoginPanel from './components/LoginPanel'
 import MappingPanel from './components/MappingPanel'
 import NotesManager from './components/NotesManager'
@@ -95,9 +96,14 @@ export default function App() {
 
       {company && (
         <>
+          <QuickGuide topic="نگاشت مبنا" />
+          <MappingSourceUpload
+            yearId={company.year_id}
+            onConfirmed={() => setStatementRefresh((k) => k + 1)}
+          />
           <QuickGuide topic="دفتر" />
           <LedgerUpload yearId={company.year_id} onImported={() => setStatementRefresh((k) => k + 1)} />
-          <QuickGuide topic="نگاشت" />
+          <QuickGuide topic="نگاشت حساب" />
           <MappingPanel yearId={company.year_id} refreshKey={statementRefresh} />
           <QuickGuide topic="یادداشت" />
           <NotesManager yearId={company.year_id} refreshKey={statementRefresh} />
