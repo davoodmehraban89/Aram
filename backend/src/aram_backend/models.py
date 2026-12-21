@@ -244,6 +244,75 @@ class SourceDocument(TimestampMixin, YearOwnedMixin, Base):
     )
 
 
+class MappingSourceVersion(TimestampMixin, YearOwnedMixin, Base):
+    """Immutable version of the original mapping workbook for one company/year."""
+
+    __tablename__ = "mapping_source_versions"
+    __table_args__ = (
+        UniqueConstraint("year_id", "version", name="uq_mapping_source_year_version"),
+        UniqueConstraint("year_id", "file_hash", name="uq_mapping_source_year_hash"),
+        UniqueConstraint("year_id", "request_key", name="uq_mapping_source_year_request"),
+        CheckConstraint("version > 0", name="positive_mapping_source_version"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    source_document_id: Mapped[int] = mapped_column(
+        ForeignKey("source_documents.id", ondelete="RESTRICT")
+    )
+    file_hash: Mapped[str] = mapped_column(String(64))
+    filename: Mapped[str] = mapped_column(String(512))
+    version: Mapped[int] = mapped_column(Integer)
+    row_count: Mapped[int] = mapped_column(Integer)
+    column_count: Mapped[int] = mapped_column(Integer)
+    request_key: Mapped[str] = mapped_column(String(128))
+    preview_id: Mapped[str] = mapped_column(String(36))
+    created_by: Mapped[str] = mapped_column(String(128), default="")
+
+
+class MappingSourceEntry(YearOwnedMixin, Base):
+    """Parsed, row-preserving fields from one immutable mapping-source version."""
+
+    __tablename__ = "mapping_source_entries"
+    __table_args__ = (
+        UniqueConstraint(
+            "mapping_version_id", "source_row", name="uq_mapping_source_version_row"
+        ),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    mapping_version_id: Mapped[int] = mapped_column(
+        ForeignKey("mapping_source_versions.id", ondelete="RESTRICT"), index=True
+    )
+    source_row: Mapped[int] = mapped_column(Integer)
+    account_code: Mapped[str] = mapped_column(String(64), default="", index=True)
+    t1_code: Mapped[str] = mapped_column(String(64), default="")
+    cap_class: Mapped[str] = mapped_column(String(128), default="")
+    t4_code: Mapped[str] = mapped_column(String(64), default="")
+    t4_name: Mapped[str] = mapped_column(String(512), default="")
+    entry_type: Mapped[str] = mapped_column(String(32), default="")
+    note_raw: Mapped[str] = mapped_column(String(64), default="")
+    note_number: Mapped[str] = mapped_column(String(64), default="")
+    note_title: Mapped[str] = mapped_column(String(512), default="")
+    subnote_title: Mapped[str] = mapped_column(String(512), default="")
+    formula_keys_json: Mapped[list[str]] = mapped_column(JSON, default=list)
+    raw_values_json: Mapped[list[str | None]] = mapped_column(JSON, default=list)
+
+
+class MappingSourcePreview(TimestampMixin, YearOwnedMixin, Base):
+    """Short-lived, actor/year/file-bound preview; confirmation re-uploads bytes."""
+
+    __tablename__ = "mapping_source_previews"
+    preview_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"), index=True
+    )
+    file_hash: Mapped[str] = mapped_column(String(64))
+    filename: Mapped[str] = mapped_column(String(512))
+    preview_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    confirmed_version_id: Mapped[int | None] = mapped_column(
+        ForeignKey("mapping_source_versions.id", ondelete="RESTRICT"), nullable=True
+    )
+
+
 class AccountVersion(TimestampMixin, YearOwnedMixin, Base):
     __tablename__ = "account_versions"
     __table_args__ = (
