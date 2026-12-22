@@ -47,6 +47,7 @@ class MappingSourceIssue:
     row: int
     column: str
     reason: str
+    blocking: bool = True
 
 
 @dataclass(frozen=True)
@@ -128,9 +129,9 @@ def parse_mapping_source_1404(content: bytes) -> MappingSourceWorkbook:
 
         sheet = workbook["Data"]
         max_column = int(sheet.max_column or 0)
-        if max_column != 18:
+        if max_column < 12 or max_column > 64:
             raise MappingSourceParseError(
-                f"Data sheet must contain exactly 18 columns; found {max_column}"
+                f"Data sheet must contain 12 required columns (A:L), at most 64 total; found {max_column}"
             )
 
         header_cells = next(
@@ -154,6 +155,9 @@ def parse_mapping_source_1404(content: bytes) -> MappingSourceWorkbook:
             "کد یادداشت",
             "شرح یادداشت",
             "شرح یادداشت فرعی",
+            "فرمول جاری عمرانی",
+            "فرمول یادداشت اصلی",
+            "فرمول یادداشت فرعی",
         )
         for index, name in enumerate(expected):
             if " ".join(_code(source_columns[index]).split()) != name:
@@ -215,6 +219,17 @@ def parse_mapping_source_1404(content: bytes) -> MappingSourceWorkbook:
                         row=source_row,
                         column="F",
                         reason="نوع ثبت خالی است.",
+                    )
+                )
+
+            if subnote_title == "#N/A":
+                issues.append(
+                    MappingSourceIssue(
+                        sheet="Data",
+                        row=source_row,
+                        column="I",
+                        reason="زیریادداشت #N/A است؛ این مقصد برای تخصیص معتبر نیست.",
+                        blocking=False,
                     )
                 )
 

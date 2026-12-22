@@ -12,8 +12,8 @@ pytest_plugins = ("test_workspace_api",)
 
 MAPPING_HEADERS = (
     "کد حساب", "T1_CODE", "جاری / سرمایه ای", "T4_CODE", "T4_NAME", "نوع",
-    "کد يادداشت", "شرح يادداشت", "شرح يادداشت فرعی", "formula_key_1",
-    "formula_key_2", "formula_key_3",
+    "کد يادداشت", "شرح يادداشت", "شرح يادداشت فرعی", "فرمول جاری عمرانی",
+    "فرمول یادداشت اصلی", "فرمول یادداشت فرعی",
 ) + tuple(f"unused_{index}" for index in range(6))
 
 

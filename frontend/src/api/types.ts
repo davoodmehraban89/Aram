@@ -169,6 +169,7 @@ export interface AnalysisResult {
 export interface LedgerPreview { rows_for_year: number; can_import: boolean; errors: { row: number; reason: string }[]; rows: { row: number; account: string; name: string; closing: string }[] }
 
 export interface MappingSourceIssue {
+  blocking?: boolean
   sheet: string
   row: number
   column: string
