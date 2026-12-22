@@ -7,7 +7,7 @@ year-isolated and subject to the D-07 immutability guards.
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
@@ -45,6 +45,7 @@ from aram_backend.services.ledger_source_import import (
     LedgerSourceConflict,
     LedgerSourceError,
     confirm_source_ledger,
+    list_ledger_source_rows,
     list_ledger_source_versions,
     preview_source_ledger,
 )
@@ -1162,3 +1163,28 @@ def get_mapping_source_versions(
     except AuthorizationError as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from exc
     return list_mapping_source_versions(session, year_id=year_id)
+
+
+@router.get("/years/{year_id}/ledger-source/versions/{version_id}/rows")
+def get_ledger_source_rows(
+    year_id: int,
+    version_id: int,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=200),
+    account: str = Query("", max_length=128),
+    status: str = Query("", pattern="^(|matched|incomplete|unmatched|ambiguous)$"),
+    session: Session = Depends(get_session),
+    user: User = Depends(current_user),
+) -> dict:
+    _year_or_404(session, year_id)
+    try:
+        ensure_role(user, {UserRole.ADMIN, UserRole.PREPARER, UserRole.REVIEWER})
+    except AuthorizationError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    try:
+        return list_ledger_source_rows(
+            session, year_id=year_id, version_id=version_id, offset=offset, limit=limit,
+            account=account, status=status,
+        )
+    except LedgerSourceError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc

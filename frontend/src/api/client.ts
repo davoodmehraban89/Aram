@@ -2,6 +2,7 @@ import type {
   DraftState, DraftCommand, DraftApply, DraftPreview, DraftEvaluation,
   LedgerPreview,
   LedgerSourcePreview,
+  LedgerSourceRowsPage,
   LedgerSourceVersionResult,
   MappingPreview,
   MappingSourcePreview,
@@ -213,6 +214,11 @@ export const api = {
 
   listLedgerSourceVersions: (yearId: number) =>
     request<LedgerSourceVersionResult[]>(`/years/${yearId}/ledger-source/versions`),
+
+  listLedgerSourceRows: (yearId: number, versionId: number, account: string, status: string, offset: number) => {
+    const params = new URLSearchParams({ account, status, offset: String(offset), limit: '50' })
+    return request<LedgerSourceRowsPage>(`/years/${yearId}/ledger-source/versions/${versionId}/rows?${params}`)
+  },
 
 
   importMappingsStrict: (yearId: number, file: File) =>

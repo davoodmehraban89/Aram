@@ -11,14 +11,16 @@ from hashlib import sha256
 from pathlib import Path
 from uuid import uuid4
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
+from sqlalchemy.sql.elements import ColumnElement
 
 from aram_backend.domain.mapping_resolution import (
     MappingCandidate,
     MappingResolution,
     MappingResolver,
 )
+from aram_backend.domain.normalization import normalize_fa
 from aram_backend.ingestion import register_source_document
 from aram_backend.ledger_parser import LedgerRecord
 from aram_backend.models import (
@@ -621,3 +623,98 @@ def list_ledger_source_versions(session: Session, *, year_id: int) -> list[dict[
         .order_by(LedgerSourceVersion.version.desc())
     ).all()
     return [_version_summary(version) for version in versions]
+
+
+def list_ledger_source_rows(
+    session: Session,
+    *,
+    year_id: int,
+    version_id: int,
+    offset: int,
+    limit: int,
+    account: str = "",
+    status: str = "",
+) -> dict[str, object]:
+    """Read a bounded page of one immutable import, with every candidate destination."""
+    version = session.scalar(
+        select(LedgerSourceVersion).where(
+            LedgerSourceVersion.id == version_id, LedgerSourceVersion.year_id == year_id
+        )
+    )
+    if version is None:
+        raise LedgerSourceError("نسخه دفتر متعلق به این دوره نیست.")
+    if offset < 0 or not 1 <= limit <= 200:
+        raise LedgerSourceError("محدوده نمایش ردیف‌ها معتبر نیست.")
+    if status not in {"", "matched", "incomplete", "unmatched", "ambiguous"}:
+        raise LedgerSourceError("وضعیت نگاشت نامعتبر است.")
+    filters: list[ColumnElement[bool]] = [
+        LedgerBalance.year_id == year_id,
+        LedgerBalance.ledger_source_version_id == version_id,
+    ]
+    code = normalize_fa(account)
+    if code:
+        filters.append(
+            or_(LedgerBalance.subsidiary_code == code, LedgerBalance.account_full_code == code)
+        )
+    if status:
+        filters.append(LedgerBalance.mapping_status == status)
+    total = session.scalar(select(func.count()).select_from(LedgerBalance).where(*filters))
+    rows = session.scalars(
+        select(LedgerBalance)
+        .where(*filters)
+        .order_by(LedgerBalance.source_row)
+        .offset(offset)
+        .limit(limit)
+    ).all()
+    ids = {candidate for row in rows for candidate in row.mapping_candidate_entry_ids_json}
+    candidates = {
+        entry.id: entry
+        for entry in session.scalars(
+            select(MappingSourceEntry).where(
+                MappingSourceEntry.year_id == year_id,
+                MappingSourceEntry.mapping_version_id == version.mapping_version_id,
+                MappingSourceEntry.id.in_(ids),
+            )
+        )
+    }
+    return {
+        "version_id": version.id,
+        "mapping_version_id": version.mapping_version_id,
+        "source_document_id": version.source_document_id,
+        "filename": version.filename,
+        "file_sha256": version.file_hash,
+        "total": int(total or 0),
+        "offset": offset,
+        "limit": limit,
+        "rows": [
+            {
+                "id": row.id,
+                "source_row": row.source_row,
+                "source_sheet": row.source_sheet,
+                "account_code": row.subsidiary_code,
+                "account_full_code": row.account_full_code,
+                "account_name": row.account_name,
+                "detail_codes": [
+                    row.detail1_code, row.detail2_code, row.detail3_code, row.detail4_code
+                ],
+                "opening": str(row.opening),
+                "debit": str(row.debit),
+                "credit": str(row.credit),
+                "closing": str(row.closing),
+                "mapping_status": row.mapping_status,
+                "mapping_source_entry_id": row.mapping_source_entry_id,
+                "candidates": [
+                    {
+                        "id": candidates[identifier].id,
+                        "source_row": candidates[identifier].source_row,
+                        "note_number": candidates[identifier].note_number,
+                        "note_title": candidates[identifier].note_title,
+                        "subnote_title": candidates[identifier].subnote_title,
+                    }
+                    for identifier in row.mapping_candidate_entry_ids_json
+                    if identifier in candidates
+                ],
+            }
+            for row in rows
+        ],
+    }

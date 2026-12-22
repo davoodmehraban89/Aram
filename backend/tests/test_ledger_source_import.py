@@ -20,6 +20,7 @@ from aram_backend.services.ledger_source_import import (
     LedgerSourceConflict,
     LedgerSourceError,
     confirm_source_ledger,
+    list_ledger_source_rows,
     preview_source_ledger,
     source_row_to_ledger_record,
 )
@@ -459,3 +460,13 @@ def test_ambiguous_100_rial_balance_is_persisted_once_without_a_destination(sess
     assert row.mapping_source_entry_id is None
     assert len(row.mapping_candidate_entry_ids_json) == 2
     assert row.ledger_source_version_id == result["ledger_source_version_id"]
+    page = list_ledger_source_rows(
+        session, year_id=year.id, version_id=result["ledger_source_version_id"],
+        offset=0, limit=20, status="ambiguous",
+    )
+    assert page["total"] == 1
+    [visible] = page["rows"]
+    assert visible["closing"] == "100"
+    assert [item["note_number"] for item in visible["candidates"]] == ["12", "13"]
+    assert visible["mapping_source_entry_id"] is None
+    assert page["source_document_id"] == row.source_document_id

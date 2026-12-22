@@ -16,6 +16,7 @@ vi.mock('../api/client', async () => {
       confirmLedgerSource: vi.fn(),
       listMappingSourceVersions: vi.fn().mockResolvedValue([]),
       listLedgerSourceVersions: vi.fn().mockResolvedValue([]),
+      listLedgerSourceRows: vi.fn(),
     },
   }
 })
@@ -301,6 +302,13 @@ describe('LedgerSourceUpload', () => {
     const history = await screen.findByLabelText('نسخه‌های دفتر ثبت‌شده')
     expect(history).toHaveTextContent('نسخه ۱')
     expect(history).toHaveTextContent('فرمول‌های حفظ‌شده: ۱')
+    vi.mocked(api.listLedgerSourceRows).mockResolvedValueOnce({
+      version_id: 9, mapping_version_id: 7, source_document_id: 10,
+      filename: 'source_1404.xlsx', file_sha256: 'b'.repeat(64), total: 0, offset: 0, limit: 50, rows: [],
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'مشاهده ردیف‌ها' }))
+    expect(await screen.findByText('ردیفی با این فیلتر پیدا نشد.')).toBeInTheDocument()
+    expect(api.listLedgerSourceRows).toHaveBeenCalledWith(1404, 9, '', '', 0)
   })
 
 })

@@ -6,6 +6,7 @@ import type {
   MappingSourceVersionResult,
 } from '../api/types'
 import { faNumber, formatRial } from '../lib/format'
+import LedgerSourceBrowser from './LedgerSourceBrowser'
 
 interface Props {
   yearId: number
@@ -29,6 +30,7 @@ export default function LedgerSourceUpload({ yearId, refreshKey = 0, onImported 
   const generationRef = useRef(0)
   const [mappingVersions, setMappingVersions] = useState<MappingSourceVersionResult[]>([])
   const [ledgerVersions, setLedgerVersions] = useState<LedgerSourceVersionResult[]>([])
+  const [browseVersionId, setBrowseVersionId] = useState<number | null>(null)
   const [mappingVersionId, setMappingVersionId] = useState<number | ''>('')
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState<LedgerSourcePreview | null>(null)
@@ -60,6 +62,7 @@ export default function LedgerSourceUpload({ yearId, refreshKey = 0, onImported 
     generationRef.current = generation
     setMappingVersions([])
     setLedgerVersions([])
+    setBrowseVersionId(null)
     setMappingVersionId('')
     setFile(null)
     setPreview(null)
@@ -366,11 +369,17 @@ export default function LedgerSourceUpload({ yearId, refreshKey = 0, onImported 
                 نسخه {faNumber(item.version)} — {faNumber(item.row_count)} ردیف ۱۴۰۴ —
                 {faNumber(item.comparative_row_count)} ردیف مقایسه‌ای —
                 فرمول‌های حفظ‌شده: {faNumber(item.formula_cell_count)} —
-                <small> {item.file_sha256}</small>
+                <small> {item.file_sha256}</small>{' '}
+                <button type="button" onClick={() => setBrowseVersionId(item.ledger_source_version_id)}>
+                  مشاهده ردیف‌ها
+                </button>
               </li>
             ))}
           </ul>
         </div>
+      )}
+      {browseVersionId !== null && (
+        <LedgerSourceBrowser key={yearId + ':' + browseVersionId} yearId={yearId} versionId={browseVersionId} />
       )}
       {error && <p className="error" role="alert">{error}</p>}
     </section>

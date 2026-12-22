@@ -135,6 +135,17 @@ def test_normal_api_previews_and_imports_exact_original_1404_workbook(draft_clie
     )
     assert versions.status_code == 200, versions.text
     assert [item["version"] for item in versions.json()] == [1]
+    path = f"/api/v1/years/{year_id}/ledger-source/versions/{receipt['ledger_source_version_id']}/rows"
+    page = draft_client.get(path, params={"account": "008161", "limit": 1, "status": "matched"})
+    assert page.status_code == 200, page.text
+    assert page.json()["total"] == 1
+    [visible] = page.json()["rows"]
+    assert visible["source_row"] == 3
+    assert visible["debit"] == "9007199254740993"
+    assert visible["candidates"][0]["subnote_title"] == "شرح فرعی"
+    assert draft_client.get(path, params={"status": "ambiguous"}).json()["rows"] == []
+    assert draft_client.get(path, params={"offset": 1}).json()["rows"] == []
+    assert draft_client.get(path, params={"limit": 201}).status_code == 422
 
 
 def test_normal_api_rejects_changed_file_after_preview(draft_client):

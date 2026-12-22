@@ -353,3 +353,30 @@ export interface LedgerSourceVersionResult {
   receipt_id?: number
   replayed?: boolean
 }
+
+export interface LedgerSourceRowsPage {
+  version_id: number
+  mapping_version_id: number
+  source_document_id: number
+  filename: string
+  file_sha256: string
+  total: number
+  offset: number
+  limit: number
+  rows: {
+    id: number
+    source_row: number
+    source_sheet: string
+    account_code: string
+    account_full_code: string
+    account_name: string
+    detail_codes: string[]
+    opening: string
+    debit: string
+    credit: string
+    closing: string
+    mapping_status: string
+    mapping_source_entry_id: number | null
+    candidates: { id: number; source_row: number; note_number: string; note_title: string; subnote_title: string }[]
+  }[]
+}
