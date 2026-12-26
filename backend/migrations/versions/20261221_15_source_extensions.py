@@ -35,5 +35,16 @@ def downgrade() -> None:
     columns = {
         column["name"] for column in sa.inspect(op.get_bind()).get_columns("ledger_balances")
     }
-    if "source_extensions_json" in columns:
-        op.drop_column("ledger_balances", "source_extensions_json")
+    if "source_extensions_json" not in columns:
+        return
+    populated = op.get_bind().execute(
+        sa.text(
+            "SELECT 1 FROM ledger_balances "
+            "WHERE COALESCE(CAST(source_extensions_json AS TEXT), '[]') <> '[]' LIMIT 1"
+        )
+    ).first()
+    if populated is not None:
+        raise RuntimeError(
+            "cannot downgrade source-extension schema while ledger source extension metadata is populated"
+        )
+    op.drop_column("ledger_balances", "source_extensions_json")
