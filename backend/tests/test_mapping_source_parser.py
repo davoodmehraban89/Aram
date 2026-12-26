@@ -185,7 +185,7 @@ def test_twelve_headers_without_trailing_columns_and_subnote_warning():
     sheet = workbook.active
     sheet.title = "Data"
     sheet.append(HEADERS[:12])
-    sheet.append(valid_row(**{"شرح یادداشت فرعی": "#N/A"})[:12])
+    sheet.append(valid_row(**{"شرح يادداشت فرعی": "#N/A"})[:12])
     stream = BytesIO()
     workbook.save(stream)
     workbook.close()
