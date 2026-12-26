@@ -1,8 +1,9 @@
 import hashlib
 from collections import Counter
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from io import BytesIO
 from pathlib import Path
+from uuid import uuid4
 from zipfile import ZipFile
 
 import pytest
@@ -657,8 +658,10 @@ def test_late_import_failure_rolls_back_and_same_preview_can_be_retried(
     ).count() == 1
 
 
-def _independent_mapping_counts(mapping_content: bytes, ledger_content: bytes) -> dict[str, int]:
-    """Independent workbook-cell matching oracle; deliberately does not call MappingResolver."""
+def _independent_source_oracle(
+    mapping_content: bytes, ledger_content: bytes
+) -> tuple[dict[str, int], dict[str, Decimal], dict[str, int]]:
+    """Independent OpenPyXL mapping and amount oracle; never calls production resolver/parser."""
     translation = {
         ord("ي"): ord("ی"),
         ord("ك"): ord("ک"),
@@ -683,10 +686,12 @@ def _independent_mapping_counts(mapping_content: bytes, ledger_content: bytes) -
     def normal_text(value: object) -> str:
         return " ".join(normal(value).split()).casefold()
 
-    workbook = load_workbook(BytesIO(mapping_content), read_only=True, data_only=True)
+    mapping_book = load_workbook(
+        BytesIO(mapping_content), read_only=True, data_only=True
+    )
     by_account_type: dict[tuple[str, str], list[dict[str, str]]] = {}
     try:
-        sheet = workbook["Data"]
+        sheet = mapping_book["Data"]
         for values in sheet.iter_rows(min_row=2, max_col=12, values_only=True):
             if not any(value is not None and str(value).strip() for value in values):
                 continue
@@ -705,41 +710,99 @@ def _independent_mapping_counts(mapping_content: bytes, ledger_content: bytes) -
                 }
             )
     finally:
-        workbook.close()
+        mapping_book.close()
 
     counts: Counter[str] = Counter()
-    for row in iter_source_rows(ledger_content, current_year=1404):
-        if row.year != 1404 or row.issues:
-            continue
-        key = (normal(row.values[4]), normal(row.values[5]).upper())
-        matches = []
-        for candidate in by_account_type.get(key, []):
-            if candidate["t1"] and candidate["t1"] != normal(row.values[11]):
+    totals = {
+        "OPENING": Decimal(0),
+        "Debit": Decimal(0),
+        "Credit": Decimal(0),
+        "PERIODTURNOVER": Decimal(0),
+        "CLOSING": Decimal(0),
+    }
+    row_counts = {"read": 0, "valid": 0, "rejected": 0}
+    ledger_book = load_workbook(
+        BytesIO(ledger_content), read_only=True, data_only=True, keep_links=False
+    )
+    try:
+        sheet = ledger_book["Source"]
+        for values in sheet.iter_rows(min_row=3, max_col=26, values_only=True):
+            if all(value is None or value == "" for value in values):
                 continue
-            if candidate["t4"] and candidate["t4"] != normal(row.values[17]):
+            if int(values[6]) != 1404:
                 continue
-            if candidate["cap_class"] and candidate["cap_class"] != normal_text(row.values[3]):
+            row_counts["read"] += 1
+            bad = False
+            for index in (4, 5, 7, 10):
+                value = values[index]
+                if value is None or not str(value).strip() or str(value).startswith("#"):
+                    bad = True
+            amount_values: dict[int, Decimal] = {}
+            for index in (19, 20, 21, 22, 23):
+                value = values[index]
+                if value is None or str(value).strip() == "":
+                    if index != 22:
+                        bad = True
+                    continue
+                try:
+                    amount = Decimal(str(value))
+                    if not amount.is_finite() or amount != amount.to_integral_value():
+                        bad = True
+                    else:
+                        amount_values[index] = amount
+                except (InvalidOperation, ValueError):
+                    bad = True
+            if bad:
+                row_counts["rejected"] += 1
                 continue
-            matches.append(candidate)
-        if not matches:
-            status = "unmatched"
-        elif len(matches) > 1:
-            status = "ambiguous"
-        else:
-            candidate = matches[0]
-            if not candidate["note_number"] or any(
-                normal(value).startswith("#")
-                for value in (
-                    candidate["note_number"],
-                    candidate["note_title"],
-                    candidate["subnote_title"],
-                )
+            row_counts["valid"] += 1
+            for index, name in (
+                (19, "OPENING"),
+                (20, "Debit"),
+                (21, "Credit"),
+                (22, "PERIODTURNOVER"),
+                (23, "CLOSING"),
             ):
-                status = "incomplete"
+                if index in amount_values:
+                    totals[name] += amount_values[index]
+
+            key = (normal(values[4]), normal(values[5]).upper())
+            matches = []
+            for candidate in by_account_type.get(key, []):
+                if candidate["t1"] and candidate["t1"] != normal(values[11]):
+                    continue
+                if candidate["t4"] and candidate["t4"] != normal(values[17]):
+                    continue
+                if candidate["cap_class"] and candidate["cap_class"] != normal_text(values[3]):
+                    continue
+                matches.append(candidate)
+            if not matches:
+                status = "unmatched"
+            elif len(matches) > 1:
+                status = "ambiguous"
             else:
-                status = "matched"
-        counts[status] += 1
-    return {key: counts[key] for key in ("matched", "incomplete", "unmatched", "ambiguous")}
+                candidate = matches[0]
+                if not candidate["note_number"] or any(
+                    normal(value).startswith("#")
+                    for value in (
+                        candidate["note_number"],
+                        candidate["note_title"],
+                        candidate["subnote_title"],
+                    )
+                ):
+                    status = "incomplete"
+                else:
+                    status = "matched"
+            counts[status] += 1
+    finally:
+        ledger_book.close()
+
+    mapping_counts = {
+        key: counts[key] for key in ("matched", "incomplete", "unmatched", "ambiguous")
+    }
+    return mapping_counts, totals, row_counts
+
+
 
 
 @pytest.mark.source_t1
@@ -792,7 +855,10 @@ def test_original_1404_mapping_and_full_source_import_matches_independent_oracle
     assert mapping_receipt["row_count"] == 497
     assert mapping_receipt["column_count"] == 18
 
-    independent_counts = _independent_mapping_counts(mapping_content, ledger_content)
+    independent_counts, independent_totals, independent_rows = _independent_source_oracle(
+        mapping_content, ledger_content
+    )
+    assert independent_rows == {"read": 131282, "valid": 131229, "rejected": 53}
     source_preview = preview_source_ledger(
         session,
         year_id=year.id,
@@ -802,15 +868,16 @@ def test_original_1404_mapping_and_full_source_import_matches_independent_oracle
         mapping_version_id=mapping_version_id,
     )
     assert source_preview["can_confirm"] is True
-    assert source_preview["target_row_count"] == 131282
-    assert source_preview["importable_row_count"] == 131229
-    assert source_preview["skipped_row_count"] == 53
+    assert source_preview["target_row_count"] == independent_rows["read"]
+    assert source_preview["importable_row_count"] == independent_rows["valid"]
+    assert source_preview["skipped_row_count"] == independent_rows["rejected"]
     assert source_preview["comparative_row_count"] == 121616
     assert source_preview["comparative_skipped_row_count"] == 40
     assert source_preview["invalid_year_row_count"] == 0
     assert source_preview["mapping_counts"] == independent_counts
     assert source_preview["requires_acknowledgement"] is True
     print("Independent full-file 1404 mapping statuses:", independent_counts)
+    print("Independent full-file 1404 exact amount totals:", {key: str(value) for key, value in independent_totals.items()})
     print(
         "Unresolved 1404 rows:",
         independent_counts["incomplete"]
@@ -845,6 +912,30 @@ def test_original_1404_mapping_and_full_source_import_matches_independent_oracle
         year_id=year.id, ledger_source_version_id=version.id
     )
     assert imported.count() == 131229
+    database_totals = {
+        "OPENING": session.query(func.sum(LedgerBalance.opening)).filter_by(
+            year_id=year.id, ledger_source_version_id=version.id
+        ).scalar(),
+        "Debit": session.query(func.sum(LedgerBalance.debit)).filter_by(
+            year_id=year.id, ledger_source_version_id=version.id
+        ).scalar(),
+        "Credit": session.query(func.sum(LedgerBalance.credit)).filter_by(
+            year_id=year.id, ledger_source_version_id=version.id
+        ).scalar(),
+        "PERIODTURNOVER": session.query(func.sum(LedgerBalance.period_turnover)).filter_by(
+            year_id=year.id, ledger_source_version_id=version.id
+        ).scalar(),
+        "CLOSING": session.query(func.sum(LedgerBalance.closing)).filter_by(
+            year_id=year.id, ledger_source_version_id=version.id
+        ).scalar(),
+    }
+    assert {key: Decimal(str(value or 0)) for key, value in database_totals.items()} == independent_totals
+    sample = imported.order_by(LedgerBalance.source_row).first()
+    assert sample is not None
+    assert len(sample.source_columns_json) == 26
+    assert sample.source_formulas_json
+    assert sample.statement_balance is None
+    assert imported.filter(LedgerBalance.statement_balance.is_not(None)).count() == 0
     assert session.query(
         func.count(func.distinct(LedgerBalance.source_row))
     ).filter_by(year_id=year.id, ledger_source_version_id=version.id).scalar() == 131229
@@ -900,3 +991,69 @@ def test_original_1404_mapping_and_full_source_import_matches_independent_oracle
     assert replay["replayed"] is True
     assert replay["ledger_source_version_id"] == version.id
     assert imported.count() == 131229
+
+
+def test_postgres_exact_rial_source_import_replay(postgres_session, tmp_path):
+    session = postgres_session
+    company = Company(code=f"PG{uuid4().hex[:8]}", name="Synthetic PostgreSQL source")
+    session.add(company)
+    session.flush()
+    year = FiscalYear(company_id=company.id, year=1404)
+    session.add(year)
+    session.flush()
+    user = create_user(
+        session,
+        username=f"pg-source-{uuid4().hex[:8]}",
+        password="synthetic-password",
+    )
+    mapping = _seed_mapping(session, year, user)
+    content = source_book(source_row())
+    preview = preview_source_ledger(
+        session,
+        year_id=year.id,
+        user=user,
+        filename="postgres-source.xlsx",
+        content=content,
+        mapping_version_id=mapping.id,
+    )
+    store = SourceStore(tmp_path / "postgres-source-store")
+    args = {
+        "year_id": year.id,
+        "user": user,
+        "filename": "postgres-source.xlsx",
+        "content": content,
+        "preview_id": preview["preview_id"],
+        "file_sha256": preview["file_sha256"],
+        "mapping_version_id": mapping.id,
+        "request_key": "postgres-exact-rial-replay",
+        "acknowledge_warnings": False,
+        "store": store,
+    }
+    result = confirm_source_ledger(session, **args)
+    session.commit()
+
+    [row] = session.query(LedgerBalance).filter_by(
+        year_id=year.id, ledger_source_version_id=result["ledger_source_version_id"]
+    ).all()
+    assert row.debit == Decimal("9007199254740993")
+    assert row.credit == Decimal("3")
+    assert row.closing == Decimal("9007199254740990")
+    assert row.mapping_status == "matched"
+    page = list_ledger_source_rows(
+        session,
+        year_id=year.id,
+        version_id=result["ledger_source_version_id"],
+        offset=0,
+        limit=10,
+        status="matched",
+    )
+    assert page["rows"][0]["debit"] == "9007199254740993"
+    assert page["rows"][0]["candidates"][0]["note_number"] == "12"
+
+    replay = confirm_source_ledger(session, **args)
+    session.commit()
+    assert replay["replayed"] is True
+    assert replay["ledger_source_version_id"] == result["ledger_source_version_id"]
+    assert session.query(LedgerBalance).filter_by(
+        year_id=year.id, ledger_source_version_id=result["ledger_source_version_id"]
+    ).count() == 1
