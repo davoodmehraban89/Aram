@@ -292,3 +292,9 @@ Live base0a8b2a590e5a34435515c234a2a028340c4a7f26, no openPR; postmergeCI4830432
 - To serialize the shared `.github/workflows/backend-ci.yml` file, the temporary audit exception and its tests are incorporated into the existing Stage 2A PR #221 instead of maintaining a second active PR on the same workflow.
 - GitHub-reviewed advisory GHSA-rr9w-vmjp-9cg9 currently lists no patched PyPI version for Pillow 13.0.0. The ImageMath operation implicated by CVE-2026-137940 has no direct repository call path. The temporary CI wrapper runs the installed-environment pip-audit and accepts only this exact one CVE/package/version with empty `fix_versions`; it fails closed for every other result and forces cleanup once the advisory is fixed or disappears.
 - Added ADR-054, script-level unit tests, Ruff lint/format checks, and status/log evidence. No runtime dependency/version, application behavior, canonical data, source workbook, database or protected sample changed. Exact-head Backend CI, Source T1, Repo Hygiene, Windows trial and independent review must rerun on the consolidated head. The separate PR #225 is superseded by this serialized integration.
+
+
+## 2026-12-26 — Independent review correction to pip-audit JSON envelope
+
+- Codex review identified that pip-audit 2.10.1 emits a JSON object with `dependencies` and `fixes` arrays, not a top-level dependency list. Corrected the ADR-054 gate and fixtures to validate the actual supported output envelope and fail closed for malformed/list roots.
+- Added an explicit regression for the wrong top-level list shape. Exact-head Backend CI and repeat independent review are pending. No runtime dependency or application code changed.

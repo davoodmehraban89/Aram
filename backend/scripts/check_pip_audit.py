@@ -21,10 +21,14 @@ EXPECTED_CVE = "CVE-2026-137940"
 
 def assess_report(report: Any) -> tuple[bool, str]:
     """Accept only the one documented advisory while it has no fix version."""
-    # pip-audit's documented JSON format is a top-level list of dependencies.
-    if not isinstance(report, list):
-        return False, "pip-audit JSON root is not a dependency list; fail closed"
-    dependencies = report
+    # pip-audit JSON is an envelope object with dependencies and fixes arrays.
+    if not isinstance(report, dict):
+        return False, "pip-audit JSON root is not an object; fail closed"
+    dependencies = report.get("dependencies")
+    if not isinstance(dependencies, list):
+        return False, "pip-audit JSON has no dependencies list; fail closed"
+    if not isinstance(report.get("fixes"), list):
+        return False, "pip-audit JSON has no fixes list; fail closed"
 
     findings: list[tuple[dict[str, Any], dict[str, Any]]] = []
     for dependency in dependencies:

@@ -14,19 +14,22 @@ assess_source_tree = _module.assess_source_tree
 
 
 def report(*, version="13.0.0", cve="CVE-2026-137940", fix_versions=None):
-    return [
-        {
-            "name": "Pillow",
-            "version": version,
-            "vulns": [
-                {
-                    "id": cve,
-                    "fix_versions": [] if fix_versions is None else fix_versions,
-                    "aliases": ["GHSA-rr9w-vmjp-9cg9"],
-                }
-            ],
-        }
-    ]
+    return {
+        "dependencies": [
+            {
+                "name": "Pillow",
+                "version": version,
+                "vulns": [
+                    {
+                        "id": cve,
+                        "fix_versions": [] if fix_versions is None else fix_versions,
+                        "aliases": ["GHSA-rr9w-vmjp-9cg9"],
+                    }
+                ],
+            }
+        ],
+        "fixes": [],
+    }
 
 
 def test_only_the_unfixed_pillow_advisory_is_temporarily_accepted():
@@ -36,7 +39,7 @@ def test_only_the_unfixed_pillow_advisory_is_temporarily_accepted():
 
 
 def test_gate_fails_when_advisory_disappears():
-    accepted, message = assess_report([])
+    accepted, message = assess_report({"dependencies": [], "fixes": []})
     assert not accepted
     assert "stale" in message
 
@@ -70,7 +73,7 @@ def test_gate_fails_if_any_second_vulnerability_is_present():
 
 
 def test_gate_fails_closed_for_malformed_audit_output():
-    accepted, message = assess_report({"dependencies": []})
+    accepted, message = assess_report({"dependencies": [], "fixes": []})
     assert not accepted
     assert "fail closed" in message
 
@@ -97,3 +100,9 @@ def test_current_runtime_backend_has_no_imagemath_reference():
     source_root = Path(__file__).resolve().parents[1] / "src" / "aram_backend"
     accepted, message = assess_source_tree(source_root)
     assert accepted, message
+
+
+def test_gate_rejects_a_top_level_dependency_list():
+    accepted, message = assess_report([])
+    assert not accepted
+    assert "root is not an object" in message
