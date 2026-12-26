@@ -72,6 +72,34 @@ def test_gate_fails_if_any_second_vulnerability_is_present():
     assert "count" in message
 
 
+def test_gate_rejects_skipped_dependencies_even_with_the_allowed_cve():
+    candidate = report()
+    candidate["dependencies"].append(
+        {"name": "unresolved-package", "skip_reason": "dependency metadata unavailable"}
+    )
+    accepted, message = assess_report(candidate)
+    assert not accepted
+    assert "skipped dependency unresolved-package" in message
+
+
+def test_gate_rejects_unexpected_fix_actions():
+    candidate = report()
+    candidate["fixes"].append(
+        {"name": "pillow", "old_version": "13.0.0", "new_version": "13.1.0"}
+    )
+    accepted, message = assess_report(candidate)
+    assert not accepted
+    assert "unexpected fix actions" in message
+
+
+def test_gate_rejects_dependencies_without_a_vulnerability_list():
+    candidate = report()
+    candidate["dependencies"].append({"name": "unresolved-package", "version": "1.0"})
+    accepted, message = assess_report(candidate)
+    assert not accepted
+    assert "malformed vulnerability list" in message
+
+
 def test_gate_fails_closed_for_malformed_audit_output():
     accepted, message = assess_report({})
     assert not accepted
