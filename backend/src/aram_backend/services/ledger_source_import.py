@@ -398,6 +398,8 @@ def _version_summary(version: LedgerSourceVersion) -> dict[str, object]:
         "ledger_source_version_id": version.id,
         "version": version.version,
         "source_document_id": version.source_document_id,
+        "mapping_version_id": version.mapping_version_id,
+        "created_by": version.created_by,
         "file_sha256": version.file_hash,
         "filename": version.filename,
         "row_count": version.row_count,
@@ -731,10 +733,24 @@ def list_ledger_source_rows(
                     row.detail3_code,
                     row.detail4_code,
                 ],
+                "detail5_code": row.detail5_code,
+                "detail5_name": row.detail5_name,
+                "entry_type": row.entry_type,
+                "source_note": row.source_note,
+                "source_detail_note": row.source_detail_note,
                 "opening": str(row.opening),
                 "debit": str(row.debit),
                 "credit": str(row.credit),
                 "closing": str(row.closing),
+                "statement_balance": (
+                    str(row.statement_balance) if row.statement_balance is not None else None
+                ),
+                "period_turnover": (
+                    str(row.period_turnover) if row.period_turnover is not None else None
+                ),
+                "source_values": row.source_columns_json,
+                "source_formulas": row.source_formulas_json,
+                "source_extensions": row.source_extensions_json,
                 "mapping_status": row.mapping_status,
                 "mapping_source_entry_id": row.mapping_source_entry_id,
                 "candidates": [

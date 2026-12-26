@@ -407,6 +407,22 @@ def test_confirm_imports_only_valid_1404_rows_and_replays_exact_receipt(session,
     assert row.source_extensions_json == [
         {"column": "AA", "value": "unlabelled AA value", "formula": None}
     ]
+    page = list_ledger_source_rows(
+        session,
+        year_id=year.id,
+        version_id=version.id,
+        offset=0,
+        limit=10,
+    )
+    assert page["mapping_version_id"] == mapping.id
+    [visible] = page["rows"]
+    assert visible["source_values"] == row.source_columns_json
+    assert visible["source_formulas"] == row.source_formulas_json
+    assert visible["source_extensions"] == row.source_extensions_json
+    assert visible["source_note"] == row.source_note
+    assert visible["source_detail_note"] == row.source_detail_note
+    assert visible["period_turnover"] == "9007199254740990"
+    assert visible["statement_balance"] is None
     replay = confirm_source_ledger(
         session,
         year_id=year.id,
