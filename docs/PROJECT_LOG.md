@@ -255,3 +255,8 @@ Live base0a8b2a590e5a34435515c234a2a028340c4a7f26, no openPR; postmergeCI4830432
 - No ledger rows, mapping assignments, financial values, canonical `data/` or `samples/` files are changed by this stage.
 - First fresh T1 run verified the real workbook parser and exposed a test-harness mismatch: `SourceStore.get()` returns the stored bytes directly, not an object with `.path`. The test is being corrected; T1 and exact-head CI remain pending. A later T1 test also requires the canonical filename and exact 18-column 1404 layout before acceptance.
 - Stage 1 is not accepted or merged yet. Stages 2–5 remain unstarted; financial acceptance and Setup evidence are separate gates.
+
+## 2026-12-26 — Audit remediation A03: single-destination statement allocation
+
+- Base `0d03ae6551733a35e4ec92772954fc306e0897f8`; independent product-code scope from Draft #221. Reproduced the previous selection branch with synthetic 100 rial: absent or unmatched source note selected two targets (200 total), unique source note selected one (100 total).
+- Add strict target selection by existing note identity, deduplicate repeated rules for the same identity, refuse unresolved multi-target builds before persistence, and capture only selected contributor rows in statement lineage. Nine isolated resolver tests pass locally; persisted SQLite/PG integration, full CI, historical compatibility, and independent T1 are not yet verified. A synthetic 700/300 two-row allocation regression is not implementation of partial transfer. No protected files, financial values, releases or accepted branch changes.

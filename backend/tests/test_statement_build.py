@@ -7,12 +7,14 @@ from pathlib import Path
 
 import pytest
 from openpyxl import load_workbook
+from sqlalchemy import select
 
 from aram_backend.domain.normalization import decimal_from_cell, normalize_code
 from aram_backend.ingestion import register_source_document
 from aram_backend.ledger_parser import LedgerRecord
 from aram_backend.models import (
     Company,
+    FinancialStatement,
     FiscalYear,
     LedgerBalance,
     MappingRule,
@@ -165,6 +167,76 @@ class TestStatementBuild:
         result = build_statements(session, year.id)
         session.commit()
         assert "148348" in result.unmapped_accounts
+
+    @pytest.mark.parametrize("source_note", [None, "999"])
+    @pytest.mark.parametrize("closing", [100, -100])
+    def test_conflicting_mapping_refuses_build_without_partial_statements(
+        self, session, source_note, closing
+    ):
+        year, source = _setup(session)
+        _balance(session, year, source, "241001", closing, 3)
+        first = _note(session, year, "19-1", "الف", "BS", "Liabilities")
+        second = _note(session, year, "19-2", "ب", "BS", "Liabilities")
+        _map(session, year, "241001", first)
+        _map(session, year, "241001", second)
+        session.flush()
+        balance = session.scalar(select(LedgerBalance).where(LedgerBalance.year_id == year.id))
+        balance.source_note = source_note
+        session.flush()
+        with pytest.raises(StatementBuildError, match="مقصد یکتا") as exc:
+            build_statements(session, year.id)
+        assert "241001" in str(exc.value)
+        assert "Source!3" in str(exc.value)
+        assert session.scalar(
+            select(FinancialStatement).where(FinancialStatement.year_id == year.id)
+        ) is None
+        assert balance.closing == Decimal(closing)
+
+    def test_resolved_rows_have_disjoint_lineage_and_conserve_liability(self, session):
+        year, source = _setup(session)
+        _balance(session, year, source, "241001", -700, 3)
+        _balance(session, year, source, "241001", -300, 4)
+        first = _note(session, year, "19-1", "الف", "BS", "Liabilities")
+        second = _note(session, year, "19-2", "ب", "BS", "Liabilities")
+        _map(session, year, "241001", first)
+        _map(session, year, "241001", second)
+        session.flush()
+        raw = list(session.scalars(
+            select(LedgerBalance).where(LedgerBalance.year_id == year.id)
+            .order_by(LedgerBalance.source_row)
+        ))
+        raw[0].source_note = "19-1"
+        raw[1].source_note = "19-2"
+        session.flush()
+        result = build_statements(session, year.id)
+        bs = next(s for s in result.statements if s.statement_type == StatementType.BALANCE_SHEET)
+        lines = {line.target_note_id: line for line in bs.lines}
+        assert lines[first.id].mapped_total == Decimal(700)
+        assert lines[second.id].mapped_total == Decimal(300)
+        assert sum(line.mapped_total for line in lines.values()) == Decimal(1000)
+        assert [row["source"]["row"] for row in drill_down(session, lines[first.id].id)["accounts"]] == [3]
+        assert [row["source"]["row"] for row in drill_down(session, lines[second.id].id)["accounts"]] == [4]
+        assert [row.closing for row in raw] == [Decimal(-700), Decimal(-300)]
+
+    def test_repeated_rule_versions_for_same_note_do_not_duplicate_amount(self, session):
+        year, source = _setup(session)
+        _balance(session, year, source, "241001", -100, 3)
+        note = _note(session, year, "19", "پرداختنی", "BS", "Liabilities")
+        _map(session, year, "241001", note)
+        session.add(MappingRule(
+            year_id=year.id,
+            rule_key=f"241001->{note.id}",
+            version=2,
+            account_code="241001",
+            target_note_id=note.id,
+            mapping_type="closing",
+        ))
+        session.flush()
+        result = build_statements(session, year.id)
+        bs = next(s for s in result.statements if s.statement_type == StatementType.BALANCE_SHEET)
+        line = next(line for line in bs.lines if line.target_note_id == note.id)
+        assert line.mapped_total == Decimal(100)
+        assert len(drill_down(session, line.id)["accounts"]) == 1
 
     def test_unknown_statement_type_raises(self, session):
         year, _ = _seed_full(session)

@@ -23,6 +23,10 @@ from aram_backend.domain.display_group import (
     parse_display_grouping,
 )
 from aram_backend.domain.money import round_half_up
+from aram_backend.domain.statement_allocation import (
+    AmbiguousStatementTarget,
+    resolve_statement_target,
+)
 from aram_backend.models import (
     FinancialStatement,
     FiscalYear,
@@ -178,6 +182,8 @@ def build_statements(
     for rule in rules:
         account_to_notes.setdefault(rule.account_code, []).append(rule.target_note_id)
 
+    note_numbers = {note_id: str(note.note_number) for note_id, note in notes.items()}
+
     # Per-note display sign (ADR-013, corrected by ADR-032). Measurement on the
     # real 1404 ledger shows statement_balance is debit-positive like CLOSING,
     # NOT pre-signed: applying the section sign to it reproduces the official
@@ -232,6 +238,7 @@ def build_statements(
     has_statement_balances = any(b.statement_balance is not None for b in balances)
 
     note_totals: dict[int, Decimal] = {}
+    contributors: dict[int, list[LedgerBalance]] = {}
     # For "row"-unit notes: the running sum of per-row rounded million-rial
     # display lines (K-2). Kept separate from the exact rial sum so drill-down
     # lineage still reports the unrounded source figures.
@@ -247,35 +254,34 @@ def build_statements(
                 unmapped.append(balance.account_full_code)
             continue
         figure = (balance.statement_balance or _ZERO) if has_statement_balances else balance.closing
-        # An explicit mapping is authoritative. The source's own per-row note
-        # only disambiguates an account mapped to several notes, so one account
-        # feeding two notes is not double-counted (ADR-032).
-        scoped = targets
-        if balance.source_note and len(targets) > 1:
-            matching = [
-                nid
-                for nid in targets
-                if notes.get(nid) is not None and str(notes[nid].note_number) == balance.source_note
-            ]
-            if matching:
-                scoped = matching
-        for note_id in scoped:
-            contribution = note_sign.get(note_id, 1) * figure
-            note_totals[note_id] = note_totals.get(note_id, _ZERO) + contribution
-            if note_rounding.get(note_id) == "row":
-                grouping = note_grouping.get(note_id)
-                if grouping is not None:
-                    # Accumulate exact rial per display-line key; round once per
-                    # group after the scan (ADR-045), not per raw ledger row.
-                    code = getattr(balance, LEVEL_ATTR[grouping.level])
-                    key = grouping.key(code)
-                    groups = note_group_totals.setdefault(note_id, {})
-                    groups[key] = groups.get(key, _ZERO) + contribution
-                else:
-                    # Round this display line half-up to million rial, then sum (K-2).
-                    note_display_mr[note_id] = note_display_mr.get(note_id, 0) + int(
-                        round_half_up(contribution / _MILLION, 0)
-                    )
+        # A conflicting mapping must never send one amount to several notes.
+        # Fail before any FinancialStatement or StatementLine has been created.
+        try:
+            note_id = resolve_statement_target(targets, note_numbers, balance.source_note)
+        except AmbiguousStatementTarget as exc:
+            raise StatementBuildError(
+                f"حساب {balance.account_full_code}، "
+                f"{balance.source_sheet}!{balance.source_row}: "
+                "مقصد یکتا و معتبر مشخص نشده است؛ نگاشت حساب را بررسی کنید."
+            ) from exc
+        assert note_id is not None
+        contributors.setdefault(note_id, []).append(balance)
+        contribution = note_sign.get(note_id, 1) * figure
+        note_totals[note_id] = note_totals.get(note_id, _ZERO) + contribution
+        if note_rounding.get(note_id) == "row":
+            grouping = note_grouping.get(note_id)
+            if grouping is not None:
+                # Accumulate exact rial per display-line key; round once per
+                # group after the scan (ADR-045), not per raw ledger row.
+                code = getattr(balance, LEVEL_ATTR[grouping.level])
+                key = grouping.key(code)
+                groups = note_group_totals.setdefault(note_id, {})
+                groups[key] = groups.get(key, _ZERO) + contribution
+            else:
+                # Round this display line half-up to million rial, then sum (K-2).
+                note_display_mr[note_id] = note_display_mr.get(note_id, 0) + int(
+                    round_half_up(contribution / _MILLION, 0)
+                )
 
     # Grouped row-unit notes: each display line is its group's exact rial sum
     # rounded half-up once; the note total is the sum of those rounded lines.
@@ -363,7 +369,7 @@ def build_statements(
     for statement in built:
         for line in statement.lines:
             assert line.target_note_id is not None  # every built line has a target note
-            evidence = _capture_lineage(session, line)
+            evidence = _capture_lineage(session, line, contributors.get(line.target_note_id, []))
             evidence["lineage_status"] = "captured"
             evidence["build_context"] = {
                 "schema": 1,
@@ -372,7 +378,7 @@ def build_statements(
                 "year_id": year_id,
                 "statement_id": statement.id,
                 "statement_version": statement.version,
-                "import_version": _latest_import_version(session, year_id),
+                "import_version": balances[0].import_version if balances else None,
                 "note_configuration": deepcopy(notes[line.target_note_id].configuration_json),
                 "mapping_rules": [
                     {
@@ -434,26 +440,13 @@ def drill_down(session: Session, statement_line_id: int) -> dict[str, object]:
     }
 
 
-def _capture_lineage(session: Session, line: StatementLine) -> dict[str, object]:
-    """Internal build-time collector; not a fallback for unsnapshotted lines."""
+def _capture_lineage(
+    session: Session, line: StatementLine, balances: list[LedgerBalance]
+) -> dict[str, object]:
+    """Capture only the rows actually selected for this note during this build."""
     note = line.target_note
     if note is None:
         return {"line_id": line.id, "note": None, "accounts": []}
-
-    rules = session.scalars(select(MappingRule).where(MappingRule.target_note_id == note.id)).all()
-    codes = sorted({r.account_code for r in rules})
-    version = _latest_import_version(session, note.year_id)
-    balances = (
-        session.scalars(
-            select(LedgerBalance).where(
-                LedgerBalance.year_id == note.year_id,
-                LedgerBalance.import_version == version,
-                LedgerBalance.account_full_code.in_(codes),
-            )
-        ).all()
-        if version is not None and codes
-        else []
-    )
 
     accounts = []
     for balance in balances:
