@@ -46,6 +46,8 @@ jobs:
           pytest -m "not source_t1" --cov=aram_backend --cov-report=term-missing --cov-report=xml \
             --cov-fail-under=80
           coverage report --include='*/domain/*' --fail-under=90
+      # Do not suppress CVE-2026-137940: Pillow 13.1.0 carries the upstream fix,
+      # but it is not released yet. Keep this gate red until a patched release is available.
       - name: Dependency vulnerability scan
         run: pip-audit --progress-spinner off
 
