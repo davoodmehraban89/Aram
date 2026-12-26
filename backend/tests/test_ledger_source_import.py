@@ -1205,7 +1205,11 @@ def test_ledger_confirm_reloads_fiscal_year_status_before_writing(session, tmp_p
     year = FiscalYear(company_id=company.id, year=1404)
     session.add(year)
     session.flush()
-    user = create_user(session, username="source-status-user", password="synthetic-password")
+    user = create_user(
+        session,
+        username="source-status-user",
+        password="synthetic-password",  # pragma: allowlist secret
+    )
     mapping = _seed_mapping(session, year, user)
     content = source_book(source_row())
     preview = preview_source_ledger(
@@ -1255,7 +1259,11 @@ def test_mapping_confirm_reloads_fiscal_year_status_before_writing(session, tmp_
     year = FiscalYear(company_id=company.id, year=1404)
     session.add(year)
     session.flush()
-    user = create_user(session, username="mapping-status-user", password="synthetic-password")
+    user = create_user(
+        session,
+        username="mapping-status-user",
+        password="synthetic-password",  # pragma: allowlist secret
+    )
     content = mapping_source_book()
     preview = preview_mapping_source(
         session,
