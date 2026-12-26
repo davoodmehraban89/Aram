@@ -73,6 +73,19 @@ def test_boolean_amount_cell_is_rejected_not_interpreted_as_one_rial():
     )
 
 
+@pytest.mark.parametrize(
+    ("index", "column"),
+    [(3, "D"), (4, "E"), (5, "F"), (7, "H"), (10, "K"), (11, "L"), (17, "R")],
+)
+def test_boolean_identity_and_mapping_cells_are_rejected(index, column):
+    values = list(data_row())
+    values[index] = True
+    [row] = list(iter_source_rows(workbook_bytes(tuple(values)), current_year=1404))
+    assert any(
+        issue.column == column and "boolean cell" in issue.reason for issue in row.issues
+    )
+
+
 def test_exact_integer_from_numeric_xml_not_binary_float():
     content = workbook_bytes(data_row(debit=1))
     out = BytesIO()
