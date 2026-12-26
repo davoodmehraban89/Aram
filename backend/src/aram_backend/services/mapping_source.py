@@ -203,9 +203,12 @@ def confirm_mapping_source(
     if actual_hash != file_sha256:
         raise MappingSourceError("فایل پس از پیش‌نمایش تغییر کرده است؛ پیش‌نمایش تازه بسازید.")
 
-    year = session.scalar(select(FiscalYear).where(FiscalYear.id == year_id)
+    year = session.scalar(
+        select(FiscalYear)
+        .where(FiscalYear.id == year_id)
         .with_for_update()
-        .execution_options(populate_existing=True))
+        .execution_options(populate_existing=True)
+    )
     if year is None:
         raise MappingSourceError("دوره مالی پیدا نشد.")
 

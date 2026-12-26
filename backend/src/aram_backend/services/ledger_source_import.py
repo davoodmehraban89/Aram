@@ -440,9 +440,12 @@ def confirm_source_ledger(
     # Serialize every import for this year before checking the idempotency
     # receipt or allocating a version number. This makes concurrent retries
     # replay the winner and prevents two distinct previews choosing one version.
-    year = session.scalar(select(FiscalYear).where(FiscalYear.id == year_id)
+    year = session.scalar(
+        select(FiscalYear)
+        .where(FiscalYear.id == year_id)
         .with_for_update()
-        .execution_options(populate_existing=True))
+        .execution_options(populate_existing=True)
+    )
     if year is None or year.year != 1404:
         raise LedgerSourceError("دوره مالی مقصد معتبر نیست.")
 
