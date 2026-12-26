@@ -7,8 +7,8 @@ import pytest
 
 HEADERS = (
     "کد حساب", "T1_CODE", "جاری / سرمایه ای", "T4_CODE", "T4_NAME", "نوع",
-    "کد يادداشت", "شرح يادداشت", "شرح يادداشت فرعی", "formula_key_1",
-    "formula_key_2", "formula_key_3",
+    "کد يادداشت", "شرح يادداشت", "شرح يادداشت فرعی", "فرمول جاری عمرانی",
+    "فرمول یادداشت اصلی", "فرمول یادداشت فرعی",
 ) + tuple(f"unused_{index}" for index in range(6))
 
 
@@ -38,9 +38,9 @@ def valid_row(**overrides: object) -> tuple[object, ...]:
         "کد يادداشت": "۱۰",
         "شرح يادداشت": "عنوان یادداشت",
         "شرح يادداشت فرعی": "شرح فرعی",
-        "formula_key_1": "1101O",
-        "formula_key_2": "1101O6",
-        "formula_key_3": "1101O6A",
+        "فرمول جاری عمرانی": "1101O",
+        "فرمول یادداشت اصلی": "1101O6",
+        "فرمول یادداشت فرعی": "1101O6A",
     }
     values.update(overrides)
     return tuple(values.get(header) for header in HEADERS)
@@ -118,7 +118,7 @@ def test_parser_rejects_a_non_1404_column_layout() -> None:
     workbook.save(stream)
     workbook.close()
 
-    with pytest.raises(MappingSourceParseError, match="exactly 18 columns"):
+    with pytest.raises(MappingSourceParseError, match="Data!A1"):
         parse_mapping_source_1404(stream.getvalue())
 
 
@@ -172,5 +172,42 @@ def test_original_1404_has_the_documented_order_of_mapping_headers() -> None:
     result = parse_mapping_source_1404((root / "data/mappings/mapping_1404.xlsx").read_bytes())
     normalize = str.maketrans("يك", "یک")
     assert tuple(
-        " ".join((value or "").translate(normalize).split()) for value in result.source_columns[:9]
-    ) == tuple(" ".join(header.translate(normalize).split()) for header in HEADERS[:9])
+        " ".join((value or "").translate(normalize).split()) for value in result.source_columns[:12]
+    ) == tuple(" ".join(header.translate(normalize).split()) for header in HEADERS[:12])
+
+
+def test_twelve_headers_without_trailing_columns_and_subnote_warning():
+    from openpyxl import Workbook
+
+    from aram_backend.mapping_source_parser import parse_mapping_source_1404
+
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "Data"
+    sheet.append(HEADERS[:12])
+    sheet.append(valid_row(**{"شرح يادداشت فرعی": "#N/A"})[:12])
+    stream = BytesIO()
+    workbook.save(stream)
+    workbook.close()
+    parsed = parse_mapping_source_1404(stream.getvalue())
+    assert parsed.source_column_count == 12
+    assert parsed.rows[0].subnote_title == "#N/A"
+    assert [(issue.row, issue.column, issue.blocking) for issue in parsed.issues] == [(2, "I", False)]
+
+
+def test_reordered_formula_headers_are_rejected():
+    from openpyxl import load_workbook
+
+    from aram_backend.mapping_source_parser import (
+        MappingSourceParseError,
+        parse_mapping_source_1404,
+    )
+
+    workbook = load_workbook(BytesIO(workbook_bytes(valid_row())))
+    sheet = workbook["Data"]
+    sheet["J1"].value, sheet["K1"].value = sheet["K1"].value, sheet["J1"].value
+    stream = BytesIO()
+    workbook.save(stream)
+    workbook.close()
+    with pytest.raises(MappingSourceParseError, match="Data!J1"):
+        parse_mapping_source_1404(stream.getvalue())
