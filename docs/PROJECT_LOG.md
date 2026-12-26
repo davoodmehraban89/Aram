@@ -285,3 +285,10 @@ Live base0a8b2a590e5a34435515c234a2a028340c4a7f26, no openPR; postmergeCI4830432
 - Windows trial build, fresh installed Start Menu workflow and exact-installer in-place-upgrade T1 passed. Trial artifact SHA-256 `5397df17b046c78859aedd1f243be726d0bfea7ecf6066ed08421eb9c5fe3af2`; unsigned; physical offline customer VM NOT TESTED.
 - Stage 2B persistence is prepared on `codex/aram-1404-stage2-persistence-prep` / `19cf0fc63f9cdaff554a777e6f67efe3c781b3fd`; no PR is opened until Stage 2A is accepted because the shared backend CI workflow overlaps. Stage 2C UI review notes are recorded in the existing plan.
 - PR #221 remains Draft. A docs-only checkpoint follows the code-test head; current exact-head rerun links and status are maintained in PR #221. Independent review and the dependency security gate remain mandatory. No merge, release, financial acceptance or Stage 3 execution is claimed.
+
+
+## 2026-12-26 — ADR-054 temporary Pillow audit gate consolidated into Stage 2A
+
+- To serialize the shared `.github/workflows/backend-ci.yml` file, the temporary audit exception and its tests are incorporated into the existing Stage 2A PR #221 instead of maintaining a second active PR on the same workflow.
+- GitHub-reviewed advisory GHSA-rr9w-vmjp-9cg9 currently lists no patched PyPI version for Pillow 13.0.0. The ImageMath operation implicated by CVE-2026-137940 has no direct repository call path. The temporary CI wrapper runs the installed-environment pip-audit and accepts only this exact one CVE/package/version with empty `fix_versions`; it fails closed for every other result and forces cleanup once the advisory is fixed or disappears.
+- Added ADR-054, script-level unit tests, Ruff lint/format checks, and status/log evidence. No runtime dependency/version, application behavior, canonical data, source workbook, database or protected sample changed. Exact-head Backend CI, Source T1, Repo Hygiene, Windows trial and independent review must rerun on the consolidated head. The separate PR #225 is superseded by this serialized integration.

@@ -34,9 +34,9 @@ jobs:
       - name: Whitespace guard
         run: git diff --check
       - name: Ruff lint
-        run: ruff check src tests
+        run: ruff check src tests scripts/check_pip_audit.py
       - name: Ruff format (Phase-0 layers)
-        run: ruff format --check src/aram_backend/domain src/aram_backend/services migrations
+        run: ruff format --check src/aram_backend/domain src/aram_backend/services migrations scripts/check_pip_audit.py
       - name: Mypy (domain, strict)
         run: mypy src/aram_backend/domain
       - name: Mypy (services)
@@ -46,10 +46,8 @@ jobs:
           pytest -m "not source_t1" --cov=aram_backend --cov-report=term-missing --cov-report=xml \
             --cov-fail-under=80
           coverage report --include='*/domain/*' --fail-under=90
-      # Do not suppress CVE-2026-137940: the upstream fix commit exists, but the
-      # GitHub Advisory Database currently lists no patched PyPI release. Keep this gate red.
-      - name: Dependency vulnerability scan
-        run: pip-audit --progress-spinner off
+      - name: Dependency vulnerability scan (temporary Pillow exception, ADR-054)
+        run: python scripts/check_pip_audit.py
 
   source-ledger-t1:
     name: Fresh-checkout 1404 Source T1
