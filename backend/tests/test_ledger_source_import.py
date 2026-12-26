@@ -1004,7 +1004,7 @@ def test_postgres_exact_rial_source_import_replay(postgres_session, tmp_path):
     user = create_user(
         session,
         username=f"pg-source-{uuid4().hex[:8]}",
-        password="synthetic-password",
+        password="synthetic-password",  # pragma: allowlist secret
     )
     mapping = _seed_mapping(session, year, user)
     content = source_book(source_row())
