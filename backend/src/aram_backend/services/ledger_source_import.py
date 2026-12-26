@@ -400,6 +400,7 @@ def _version_summary(version: LedgerSourceVersion) -> dict[str, object]:
         "source_document_id": version.source_document_id,
         "mapping_version_id": version.mapping_version_id,
         "created_by": version.created_by,
+        "created_at": version.created_at.isoformat() if version.created_at else None,
         "file_sha256": version.file_hash,
         "filename": version.filename,
         "row_count": version.row_count,

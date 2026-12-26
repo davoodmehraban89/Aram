@@ -335,6 +335,9 @@ def test_confirm_imports_only_valid_1404_rows_and_replays_exact_receipt(session,
         store=store,
     )
     assert result["version"] == 1
+    assert result["mapping_version_id"] == mapping.id
+    assert result["created_by"] == user.username
+    assert result["created_at"]
     assert result["row_count"] == 1
     assert result["comparative_row_count"] == 1
     assert result["skipped_row_count"] == 1
