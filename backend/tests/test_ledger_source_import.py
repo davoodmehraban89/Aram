@@ -750,7 +750,7 @@ def test_original_1404_mapping_and_full_source_import_matches_independent_oracle
     mapping_content = (root / "data/mappings/mapping_1404.xlsx").read_bytes()
     ledger_content = (root / "data/source_ledgers/source_1404.xlsx").read_bytes()
     assert hashlib.sha256(ledger_content).hexdigest() == (
-        "5b4790dce6e9ea169d61c68751bc6fd5dc390012bc14473b0298ba5aac30d044"
+        "5b4790dce6e9ea169d61c68751bc6fd5dc390012bc14473b0298ba5aac30d044"  # pragma: allowlist secret
     )
 
     company = Company(code="T1REAL", name="Synthetic full-volume acceptance")
