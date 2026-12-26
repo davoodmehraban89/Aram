@@ -145,10 +145,10 @@ jobs:
         env:
           ARAM_IDENTITY_POSTGRES_URL: postgresql+psycopg://aram:aram@localhost:5432/aram_test
         run: pytest tests/test_workspace_identity.py tests/test_workspace_preview.py tests/test_workspace_editing.py tests/test_workspace_fence.py tests/test_workspace_parent_history.py tests/test_workspace_api.py tests/test_approval_race.py tests/test_source_mime.py tests/test_pilot_v02_import.py -q
-      - name: PostgreSQL ledger-source exact-rial import and replay
+      - name: PostgreSQL ledger-source exact-rial, replay and concurrency
         if: matrix.dialect == 'postgresql'
         env:
           ARAM_IDENTITY_POSTGRES_URL: postgresql+psycopg://aram:aram@localhost:5432/aram_test
-        run: pytest tests/test_ledger_source_import.py -k postgres_exact_rial -q
+        run: pytest tests/test_ledger_source_import.py -k 'postgres_exact_rial or postgres_serializes_concurrent_source_imports' -q
       - name: Compile
         run: python -m compileall -q src tests migrations
