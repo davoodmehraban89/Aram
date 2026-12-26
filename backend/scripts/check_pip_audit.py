@@ -27,14 +27,25 @@ def assess_report(report: Any) -> tuple[bool, str]:
     dependencies = report.get("dependencies")
     if not isinstance(dependencies, list):
         return False, "pip-audit JSON has no dependencies list; fail closed"
-    if not isinstance(report.get("fixes"), list):
+    fixes = report.get("fixes")
+    if not isinstance(fixes, list):
         return False, "pip-audit JSON has no fixes list; fail closed"
+    if fixes:
+        return False, "pip-audit returned unexpected fix actions without --fix; fail closed"
 
     findings: list[tuple[dict[str, Any], dict[str, Any]]] = []
     for dependency in dependencies:
         if not isinstance(dependency, dict):
             return False, "pip-audit returned a malformed dependency record"
-        vulnerabilities = dependency.get("vulns", [])
+        if "skip_reason" in dependency:
+            name = str(dependency.get("name", "<unknown>"))
+            reason = str(dependency.get("skip_reason", "unspecified"))
+            return False, f"pip-audit skipped dependency {name}: {reason}"
+        if not isinstance(dependency.get("name"), str) or not dependency.get("name"):
+            return False, "pip-audit returned a dependency without a valid name"
+        if not isinstance(dependency.get("version"), str) or not dependency.get("version"):
+            return False, "pip-audit returned a dependency without a valid version"
+        vulnerabilities = dependency.get("vulns")
         if not isinstance(vulnerabilities, list):
             return False, "pip-audit returned a malformed vulnerability list"
         for vulnerability in vulnerabilities:
@@ -102,7 +113,7 @@ def main() -> int:
         return 1
 
     result = subprocess.run(
-        ["pip-audit", "--progress-spinner", "off", "--format", "json"],
+        ["pip-audit", "--strict", "--progress-spinner", "off", "--format", "json"],
         capture_output=True,
         text=True,
         check=False,
