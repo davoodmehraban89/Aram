@@ -268,11 +268,13 @@ def test_inactive_user_cannot_resolve(session):
 
 # --------------------------------------------------------- audit attribution
 def test_audit_actor_is_the_session_user_not_the_body(api_client):
-    make_user(api_client, "reviewer1", "reviewer")
-    login(api_client, "reviewer1", "supersecret")
+    # Provision the company while authenticated as admin; the reviewer role is
+    # intentionally read/approve-only and must not create financial entities.
     year_id = api_client.post(
         "/api/v1/companies", json={"code": "AU", "name": "شرکت", "year": 1404}
     ).json()["year_id"]
+    make_user(api_client, "reviewer1", "reviewer")
+    login(api_client, "reviewer1", "supersecret")
     api_client.post(f"/api/v1/years/{year_id}/approve", json={"actor": "root"})
     entries = api_client.get("/api/v1/audit").json()["entries"]
     approve_entries = [e for e in entries if e["action"] == "approve"]
