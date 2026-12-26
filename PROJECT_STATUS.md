@@ -15,13 +15,17 @@
 financial acceptance remains open because missing statement detail leaves the
 full unexplained differences indeterminate.
 
-**Owner-directed 1404 source workflow:** Stage 1 original mapping intake is in
-[draft PR #220](https://github.com/davoodmehraban89/Aram/pull/220), branch
-`codex/aram-1404-stage1-mapping-upload`, based on the verified SHA above.
-Fresh-checkout T1 and exact-head CI are pending. Stages 2–5 are not yet
-accepted; do not infer ledger, transfer, Source-export, financial or Setup
-acceptance from the mapping-intake candidate.
-WIN2-04F remains a separate UI scope.
+**Owner-directed 1404 source workflow:** Stage 1 accepted and merged [#220](https://github.com/davoodmehraban89/Aram/pull/220) at `0d03ae6551733a35e4ec92772954fc306e0897f8` (tested `5cc51a18e0d1b9e1f89ca495d35a1f6a2694a48c`, 10/10 CI, backend 1294 PASS/108 skip, frontend 201 PASS, mapping T1 14 PASS/6 skip; 13 protected files unchanged).
+
+Stage 2 has been decomposed into three sequential reviewable slices. The original combined implementation is preserved on backup branch `codex/aram-1404-stage2-full-1ea1ad` at `1ea1ad27b6695caa955d21226f3b18e235741f63`; its diff was 46 files, +5,632/-154 overall and +2,748 non-test additions, above the repository's ~1,500-line per-PR guideline.
+
+- **Stage 2A — parser and mapping resolution:** Draft [PR #221](https://github.com/davoodmehraban89/Aram/pull/221), branch `codex/aram-1404-stage2-ledger-import`, base `0d03ae6551733a35e4ec92772954fc306e0897f8`, implementation commit `a323c9a3bb9fd772b84d66878d627a88f7d680ab`. Nine files, +971/-11 overall, +516 non-test additions. Scope is limited to the exact original 1404 Source parser, physical row coordinates, exact-rial parsing, formula/cache diagnostics, and conservative mapping resolution. It does not write database rows or add the import API/UI. Fresh-checkout parser T1 and exact-head CI are pending on the re-scoped PR.
+- **Stage 2B — persistence and transaction safety:** next sequential PR after 2A; includes schema/migrations, immutable source versions and receipts, raw-row persistence, replay/idempotency, PostgreSQL concurrency, and database/workspace guards. Not yet opened.
+- **Stage 2C — API and normal UI:** next sequential PR after 2B; includes authenticated upload/preview/confirmation, source-row browser, frontend flow, and installed-app integration. Not yet opened.
+
+The preserved full candidate's fresh-checkout T1 independently read 1404: 131,282 rows / 131,229 valid / 53 rejected; 1403 comparative-only: 121,616 / 121,576 / 40. 1404 mapping: 131,057 matched, 103 incomplete, 69 unmatched, zero ambiguous; seven `#N/A` subnote cells remain diagnostic and non-allocating. Its full SQLite import persisted all 131,229 valid rows; independent signed-rial totals matched exactly (opening 0; debit and credit each 8,119,188,965,409,479; period turnover 0; closing 0). PostgreSQL exact-rial import/replay, SQLite/PostgreSQL migration round-trips, frontend 218 unit tests + 8 Playwright E2E, and Windows fresh-install/in-place-upgrade T1 passed on that preserved full candidate. These results are evidence for the original combined candidate only, not acceptance of the re-scoped PR #221.
+
+**Security gate remains open:** Backend CI on the preserved full candidate failed only at `pip-audit`, which found transitive Pillow 13.0.0 / CVE-2026-137940 (pulled by fpdf2). The GitHub Advisory Database lists affected versions through 13.0.0 and no patched PyPI release; Aram has no direct PIL/ImageMath call path, but no audit suppression or risk exception is claimed. Keep Stage 2 PRs Draft/unmerged until the applicable exact-head checks are green. Stage 3 partial transfer remains blocked on Stage 2 acceptance. Trial installer is unsigned and a physical offline customer VM remains NOT TESTED. Financial acceptance remains open. WIN2-04F remains a separate UI scope.
 
 **WIN2-03D accepted #194:** squash564c089625554b9f21ac7e22541b119cc3d10b2a (remote merge2026-12-09T07:07:40Z), exactbc55d9eb813c742d9102f3a35e1c9b1c8d0b5efd. Fresh independent1025PASS/16skip584.99s91.86%/domain97%, frontend162PASS coverage/lint/types/build; realSQLite/PG identity27PASS/1syntax-specificskip. All7CI PASS backend48247444922/hygiene48247445019/Windows48247444912; Codex7543081343 clean, verdict7543299354. Three valid review issues fixed (source-order compaction, exact JSON numbers, selected-sibling-only renumber). Pure preview accepted, not normal-app UI/apply/activation; prior194pending wording below is superseded.
 
