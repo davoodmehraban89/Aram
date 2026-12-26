@@ -36,7 +36,7 @@ jobs:
       - name: Ruff lint
         run: ruff check src tests scripts/check_pip_audit.py
       - name: Ruff format (Phase-0 layers)
-        run: ruff format --check src/aram_backend/domain src/aram_backend/services migrations
+        run: ruff format --check src/aram_backend/domain src/aram_backend/services migrations scripts/check_pip_audit.py
       - name: Mypy (domain, strict)
         run: mypy src/aram_backend/domain
       - name: Mypy (services)
