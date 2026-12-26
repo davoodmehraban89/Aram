@@ -18,11 +18,12 @@ EXPECTED_VERSION = "13.0.0"
 EXPECTED_CVE = "CVE-2026-137940"
 
 
-def assess_report(report: dict[str, Any]) -> tuple[bool, str]:
+def assess_report(report: Any) -> tuple[bool, str]:
     """Accept only the one documented advisory while it has no fix version."""
-    dependencies = report.get("dependencies")
-    if not isinstance(dependencies, list):
-        return False, "pip-audit JSON has no dependencies list; fail closed"
+    # pip-audit's documented JSON format is a top-level list of dependencies.
+    if not isinstance(report, list):
+        return False, "pip-audit JSON root is not a dependency list; fail closed"
+    dependencies = report
 
     findings: list[tuple[dict[str, Any], dict[str, Any]]] = []
     for dependency in dependencies:
@@ -88,10 +89,6 @@ def main() -> int:
     except json.JSONDecodeError as exc:
         print(f"pip-audit did not return valid JSON: {exc}", file=sys.stderr)
         return 1
-    if not isinstance(report, dict):
-        print("pip-audit JSON root is not an object; fail closed", file=sys.stderr)
-        return 1
-
     accepted, message = assess_report(report)
     print(message, file=sys.stdout if accepted else sys.stderr)
     return 0 if accepted and result.returncode == 1 else 1
