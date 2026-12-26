@@ -219,10 +219,16 @@ def test_postgres_old_repeatable_read_cannot_miss_seal(identity_engine):
 
 
 def test_every_source_table_raw_dml_is_fenced(identity_engine, tmp_path):
+    from datetime import UTC, datetime, timedelta
+
     from aram_backend.database import Base
     from aram_backend.models import (
         AccountVersion,
         FinancialStatement,
+        LedgerBalance,
+        LedgerSourcePreview,
+        LedgerSourceReceipt,
+        LedgerSourceVersion,
         ManualInput,
         MappingRule,
         ReopenRequest,
@@ -283,7 +289,7 @@ def test_every_source_table_raw_dml_is_fenced(identity_engine, tmp_path):
         preview = preview_mapping_source(
             session, year_id=year, user=user, filename="mapping_1404.xlsx", content=content
         )
-        confirm_mapping_source(
+        mapping_receipt = confirm_mapping_source(
             session,
             year_id=year,
             user=user,
@@ -293,6 +299,59 @@ def test_every_source_table_raw_dml_is_fenced(identity_engine, tmp_path):
             filename="mapping_1404.xlsx",
             content=content,
             store=SourceStore(tmp_path / "all-writers"),
+        )
+        mapping_version_id = int(mapping_receipt["mapping_version_id"])
+        ledger_version = LedgerSourceVersion(
+            year_id=year,
+            source_document_id=source.id,
+            mapping_version_id=mapping_version_id,
+            file_hash=source.source_file_hash,
+            filename="all-writers.csv",
+            version=1,
+            row_count=1,
+            created_by=user.username,
+        )
+        session.add(ledger_version)
+        session.flush()
+        preview = LedgerSourcePreview(
+            preview_id="00000000-0000-4000-8000-000000000001",
+            year_id=year,
+            user_id=user.id,
+            mapping_version_id=mapping_version_id,
+            file_hash=source.source_file_hash,
+            filename="all-writers.csv",
+            preview_json={"can_confirm": True},
+            expires_at=datetime.now(UTC) + timedelta(minutes=30),
+            confirmed_version_id=ledger_version.id,
+        )
+        session.add(preview)
+        session.add(
+            LedgerSourceReceipt(
+                year_id=year,
+                user_id=user.id,
+                preview_id=preview.preview_id,
+                ledger_source_version_id=ledger_version.id,
+                file_hash=source.source_file_hash,
+                request_key="fence-ledger",
+            )
+        )
+        session.add(
+            LedgerBalance(
+                year_id=year,
+                source_document_id=source.id,
+                ledger_source_version_id=ledger_version.id,
+                source_sheet="Source",
+                source_row=3,
+                import_version=1,
+                account_full_code="148348",
+                general_code="14",
+                subsidiary_code="8348",
+                account_name="Synthetic ledger",
+                opening=0,
+                debit=0,
+                credit=0,
+                closing=0,
+            )
         )
         session.commit()
     receipt = capture(engine, year)

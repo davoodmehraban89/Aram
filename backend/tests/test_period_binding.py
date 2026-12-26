@@ -2,6 +2,7 @@
 
 from sqlalchemy.orm import Session
 
+from aram_backend.ingestion import register_source_document
 from aram_backend.models import FiscalYear, FiscalYearStatus, LedgerBalance
 from aram_backend.services.statement_build import build_statements
 from aram_backend.services.statement_presentation import collect_statement_presentation
@@ -13,16 +14,26 @@ def _seed(session, *, build_prior=True):
     prior = FiscalYear(company_id=current.company_id, year=1403)
     session.add(prior)
     session.flush()
-    for year, amount in ((prior, 200), (current, 9007199254740993)):
+    prior_source = register_source_document(
+        session,
+        year_id=prior.id,
+        filename="source_1403.xlsx",
+        document_type="general_ledger",
+        content=b"prior-year-period-binding-source",
+    )
+    for year, document, amount in (
+        (prior, prior_source, 200),
+        (current, source, 9007199254740993),
+    ):
         note = _note(session, year, "6", "Synthetic", "BS", "Assets")
         _map(session, year, "148348", note)
-        _balance(session, year, source, "148348", amount, 3)
+        _balance(session, year, document, "148348", amount, 3)
     session.flush()
     if build_prior:
         build_statements(session, prior.id, statement_types=("BS",))
     build_statements(session, current.id, statement_types=("BS",))
     session.commit()
-    return current, prior, source
+    return current, prior, prior_source
 
 
 def _collect(session, year):

@@ -67,7 +67,7 @@ jobs:
           git fetch origin "${GITHUB_BASE_REF}:refs/remotes/origin/${GITHUB_BASE_REF}"
           git diff --check "origin/${GITHUB_BASE_REF}...HEAD"
           git diff --exit-code "origin/${GITHUB_BASE_REF}...HEAD" -- data/ samples/
-          if git diff --name-only "origin/${GITHUB_BASE_REF}...HEAD" | grep -Eq '^(backend/src/aram_backend/source_1404_rows.py|backend/src/aram_backend/domain/mapping_resolution.py|backend/src/aram_backend/ledger_parser.py|backend/src/aram_backend/mapping_source_parser.py|backend/tests/test_source_1404_rows.py|backend/tests/test_mapping_resolution.py|backend/tests/test_mapping_source_parser.py|backend/pyproject.toml)'; then
+          if git diff --name-only "origin/${GITHUB_BASE_REF}...HEAD" | grep -Eq '^(backend/src/aram_backend/source_1404_rows.py|backend/src/aram_backend/ledger_parser.py|backend/src/aram_backend/models.py|backend/src/aram_backend/services/ledger_import.py|backend/src/aram_backend/services/ledger_source_import.py|backend/tests/test_source_1404_rows.py|backend/tests/test_ledger_balance.py|backend/tests/test_ledger_source_import.py|backend/migrations/|data/source_ledgers/source_1404.xlsx|backend/pyproject.toml)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
@@ -85,7 +85,7 @@ jobs:
         working-directory: backend
         run: |
           git ls-files -z ../data/ ../samples/ | xargs -0 sha256sum > "$RUNNER_TEMP/source-before.sha256"
-          /usr/bin/time -v pytest -m source_t1 tests/test_source_1404_rows.py -q -s
+          /usr/bin/time -v pytest -m source_t1 tests/test_source_1404_rows.py tests/test_ledger_source_import.py -q -s
           git ls-files -z ../data/ ../samples/ | xargs -0 sha256sum > "$RUNNER_TEMP/source-after.sha256"
           diff -u "$RUNNER_TEMP/source-before.sha256" "$RUNNER_TEMP/source-after.sha256"
 
@@ -145,5 +145,10 @@ jobs:
         env:
           ARAM_IDENTITY_POSTGRES_URL: postgresql+psycopg://aram:aram@localhost:5432/aram_test
         run: pytest tests/test_workspace_identity.py tests/test_workspace_preview.py tests/test_workspace_editing.py tests/test_workspace_fence.py tests/test_workspace_parent_history.py tests/test_workspace_api.py tests/test_approval_race.py tests/test_source_mime.py tests/test_pilot_v02_import.py -q
+      - name: PostgreSQL ledger-source exact-rial, replay and concurrency
+        if: matrix.dialect == 'postgresql'
+        env:
+          ARAM_IDENTITY_POSTGRES_URL: postgresql+psycopg://aram:aram@localhost:5432/aram_test
+        run: pytest tests/test_ledger_source_import.py -k 'postgres_exact_rial or postgres_serializes_concurrent_source_imports' -q
       - name: Compile
         run: python -m compileall -q src tests migrations
