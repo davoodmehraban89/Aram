@@ -32,12 +32,17 @@ risk, not a claim that Pillow 13.0.0 is patched.
 Keep the dependency audit active, with a temporary and exact exception implemented
 by `backend/scripts/check_pip_audit.py`:
 
-- Run the normal installed-environment `pip-audit` on every Backend CI run.
+- Run installed-environment `pip-audit --strict` on every Backend CI run.
 - Scan every Python module under `backend/src/aram_backend` and fail if an `ImageMath` reference is introduced while this exception is active.
+- Parse pip-audit's JSON envelope (`dependencies` and `fixes`). Require every
+  dependency to have a name, version and vulnerability list; reject any
+  `skip_reason` record and any non-empty `fixes` array because this invocation
+  does not use `--fix`.
 - Accept only one finding: package `pillow`, exact version `13.0.0`, exact
   vulnerability `CVE-2026-137940`, and an explicitly empty `fix_versions` list.
-- Fail closed for any other vulnerability, multiple findings, malformed output,
-  a changed Pillow version, a reported fix version, an audit execution/network
+- Fail closed for any other vulnerability, multiple findings, skipped or
+  malformed dependency records, unexpected fix actions, malformed output, a
+  changed Pillow version, a reported fix version, an audit execution/network
   failure, or disappearance of the advisory.
 - When the advisory disappears or a fix is published, the CI gate intentionally
   fails and requires removing this script/exception, upgrading Pillow to the
@@ -52,8 +57,9 @@ is changed by this ADR.
 ## Verification
 
 The gate has unit tests for the exact accepted finding, stale advisory, published
-fix version, changed package version, unrelated/second vulnerabilities, malformed
-output, and the runtime ImageMath source guard. The full Backend CI still runs tests/coverage, Ruff, Mypy and
+fix version, changed package version, unrelated/second vulnerabilities, skipped
+dependencies, unexpected fix actions, malformed dependency records/output, and
+the runtime ImageMath source guard. The full Backend CI still runs tests/coverage, Ruff, Mypy and
 both migration dialects. The exception itself is re-evaluated from pip-audit's
 live JSON output on every run.
 
