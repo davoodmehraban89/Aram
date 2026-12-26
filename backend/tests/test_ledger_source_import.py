@@ -1,14 +1,17 @@
 import hashlib
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal, InvalidOperation
 from io import BytesIO
 from pathlib import Path
+from threading import Barrier
 from uuid import uuid4
 from zipfile import ZipFile
 
 import pytest
 from openpyxl import Workbook, load_workbook
 from sqlalchemy import func, select
+from sqlalchemy.orm import sessionmaker
 
 from aram_backend.ingestion import register_source_document
 from aram_backend.models import (
@@ -1059,3 +1062,105 @@ def test_postgres_exact_rial_source_import_replay(postgres_session, tmp_path):
     assert session.query(LedgerBalance).filter_by(
         year_id=year.id, ledger_source_version_id=result["ledger_source_version_id"]
     ).count() == 1
+
+
+def test_postgres_serializes_concurrent_source_imports_and_replays_same_request(
+    postgres_session, tmp_path
+):
+    session = postgres_session
+    company = Company(code=f"PG{uuid4().hex[:8]}", name="Synthetic concurrent source")
+    session.add(company)
+    session.flush()
+    year = FiscalYear(company_id=company.id, year=1404)
+    session.add(year)
+    session.flush()
+    user = create_user(
+        session,
+        username=f"pg-concurrent-{uuid4().hex[:8]}",
+        password="synthetic-password",  # pragma: allowlist secret
+    )
+    mapping = _seed_mapping(session, year, user)
+    first_row = source_row()
+    second_row = source_row()
+    second_row[10] = "Distinct concurrent account name"
+    first_content = source_book(first_row)
+    second_content = source_book(second_row)
+    first_preview = preview_source_ledger(
+        session, year_id=year.id, user=user, filename="first.xlsx",
+        content=first_content, mapping_version_id=mapping.id,
+    )
+    second_preview = preview_source_ledger(
+        session, year_id=year.id, user=user, filename="second.xlsx",
+        content=second_content, mapping_version_id=mapping.id,
+    )
+    session.commit()
+
+    factory = sessionmaker(bind=session.get_bind(), expire_on_commit=False)
+    store = SourceStore(tmp_path / "concurrent-source-store")
+
+    def confirm(preview, content, key, barrier):
+        db = factory()
+        try:
+            barrier.wait(timeout=10)
+            result = confirm_source_ledger(
+                db,
+                year_id=year.id,
+                user=user,
+                filename=preview["filename"],
+                content=content,
+                preview_id=preview["preview_id"],
+                file_sha256=preview["file_sha256"],
+                mapping_version_id=mapping.id,
+                request_key=key,
+                acknowledge_warnings=False,
+                store=store,
+            )
+            db.commit()
+            return result
+        except BaseException:
+            db.rollback()
+            raise
+        finally:
+            db.close()
+
+    barrier = Barrier(2)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first_future = pool.submit(
+            confirm, first_preview, first_content, "parallel-first", barrier
+        )
+        second_future = pool.submit(
+            confirm, second_preview, second_content, "parallel-second", barrier
+        )
+        first_result = first_future.result(timeout=60)
+        second_result = second_future.result(timeout=60)
+
+    assert {first_result["version"], second_result["version"]} == {1, 2}
+    assert first_result["replayed"] is False
+    assert second_result["replayed"] is False
+    assert session.query(LedgerSourceVersion).filter_by(year_id=year.id).count() == 2
+    assert session.query(LedgerBalance).filter_by(year_id=year.id).count() == 2
+
+    replay_preview = preview_source_ledger(
+        session, year_id=year.id, user=user, filename="replay.xlsx",
+        content=first_content, mapping_version_id=mapping.id,
+    )
+    session.commit()
+    replay_barrier = Barrier(2)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        replay_futures = [
+            pool.submit(
+                confirm,
+                replay_preview,
+                first_content,
+                "parallel-replay",
+                replay_barrier,
+            )
+            for _ in range(2)
+        ]
+        replay_results = [future.result(timeout=60) for future in replay_futures]
+
+    assert {result["version"] for result in replay_results} == {3}
+    assert sorted(result["replayed"] for result in replay_results) == [False, True]
+    assert session.query(LedgerSourceVersion).filter_by(year_id=year.id).count() == 3
+    assert session.query(LedgerBalance).filter_by(year_id=year.id).count() == 3
+    assert session.query(LedgerSourceReceipt).filter_by(year_id=year.id).count() == 3

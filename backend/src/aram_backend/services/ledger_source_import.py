@@ -437,6 +437,15 @@ def confirm_source_ledger(
     if actual_hash != file_sha256:
         raise LedgerSourceConflict("محتوای فایل با پیش‌نمایش تأییدشده یکسان نیست.")
 
+    # Serialize every import for this year before checking the idempotency
+    # receipt or allocating a version number. This makes concurrent retries
+    # replay the winner and prevents two distinct previews choosing one version.
+    year = session.scalar(
+        select(FiscalYear).where(FiscalYear.id == year_id).with_for_update()
+    )
+    if year is None or year.year != 1404:
+        raise LedgerSourceError("دوره مالی مقصد معتبر نیست.")
+
     existing = session.scalar(
         select(LedgerSourceReceipt).where(
             LedgerSourceReceipt.year_id == year_id,
@@ -458,6 +467,9 @@ def confirm_source_ledger(
         if version.mapping_version_id != mapping_version_id or version.filename != safe_name:
             raise LedgerSourceConflict("نسخه نگاشت یا نام فایل با رسید قبلی یکسان نیست.")
         return {**_version_summary(version), "receipt_id": existing.id, "replayed": True}
+
+    if year.status is not FiscalYearStatus.DRAFT:
+        raise LedgerSourceConflict("ثبت دفتر فقط در دوره پیش‌نویس مجاز است.")
 
     preview = session.scalar(
         select(LedgerSourcePreview)
@@ -491,11 +503,6 @@ def confirm_source_ledger(
     if preview_data.get("requires_acknowledgement") and not acknowledge_warnings:
         raise LedgerSourceError("برای ثبت فایل، هشدارها و ردیف‌های خارج از دوره را تأیید کنید.")
 
-    year = session.scalar(select(FiscalYear).where(FiscalYear.id == year_id))
-    if year is None or year.year != 1404:
-        raise LedgerSourceError("دوره مالی مقصد معتبر نیست.")
-    if year.status is not FiscalYearStatus.DRAFT:
-        raise LedgerSourceConflict("ثبت دفتر فقط در دوره پیش‌نویس مجاز است.")
     _, resolver = _resolver_for_version(
         session, year_id=year_id, mapping_version_id=mapping_version_id
     )
