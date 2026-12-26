@@ -1110,7 +1110,7 @@ def test_postgres_serializes_concurrent_source_imports_and_replays_same_request(
     )
     mapping = _seed_mapping(session, year, user)
     first_row = source_row()
-    second_row = source_row()
+    second_row = list(source_row())
     second_row[10] = "Distinct concurrent account name"
     first_content = source_book(first_row)
     second_content = source_book(second_row)
