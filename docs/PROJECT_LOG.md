@@ -266,3 +266,12 @@ Live base0a8b2a590e5a34435515c234a2a028340c4a7f26, no openPR; postmergeCI4830432
 
 
 - Exact-head follow-up on the first re-scoped parser PR run `51924824310` exposed five mapping-intake regression failures: legacy synthetic API fixtures still used placeholder `formula_key_1..3` headers, and the seven documented `#N/A` subnote warnings were being treated as blocking by mapping confirmation. Corrected the fixtures to the reviewed A:L header contract, preserved each issue's `blocking` flag in the preview, allowed confirmation only when all issues are non-blocking, and retained the locked-year refresh guard. Correction commit: `fdc8212971b72e5218f6b2c500e62fe59cbac2c4`. Exact-head CI/T1 rerun is pending; the earlier failed run is not accepted as a passing gate.
+
+
+## 2026-12-26 — Stage 2A exact-head T1 and CI evidence
+
+- Exact code-test head `088fadd5ca41aebc7129324479abab6022c34be2` passed the fresh-checkout parser T1: 1404 131,282 rows read / 131,229 valid / 53 rejected; 1403 comparative-only 121,616 / 121,576 / 40; tracked `data/` and `samples/` remained unchanged.
+- Mapping intake T1 passed 16 tests / 6 skips / 1 warning. The original 497-row mapping workbook confirms; seven `#N/A` subnote cells are recorded as non-blocking diagnostics. Repo Hygiene passed. SQLite and PostgreSQL migration round-trip jobs passed. Windows trial build, fresh-install workflow and in-place-upgrade T1 passed; exact-head trial artifact SHA-256 `e70f82a80d9c45cefdc1ae327d0f2647186175485e01f7261721fed3d84bc5a4` (unsigned).
+- Backend quality gate passed Ruff, formatting, Mypy, 1,314 tests / 108 skips / 2 deselected / 1 warning, 91.37% total coverage and 97% domain coverage. Backend CI failed only at dependency audit: Pillow 13.0.0 / CVE-2026-137940, installed transitively by fpdf2; GitHub Advisory currently lists no patched PyPI version. No suppression or risk exception is applied.
+- Prepared sequential Stage 2B branch `codex/aram-1404-stage2-persistence-prep` at `19cf0fc63f9cdaff554a777e6f67efe3c781b3fd`, based on Stage 2A. Isolated diff: 19 files, +2,938/-66 overall, +1,420 non-test additions. No PR is opened until Stage 2A is accepted because both slices touch the shared backend CI workflow.
+- PR #221 remains Draft. The code-test head above was followed by a documentation-only checkpoint commit; exact-head checks are rerunning. Independent review and the security audit remain mandatory. No merge, release, financial acceptance or Stage 3 execution is claimed.
