@@ -255,3 +255,10 @@ Live base0a8b2a590e5a34435515c234a2a028340c4a7f26, no openPR; postmergeCI4830432
 - No ledger rows, mapping assignments, financial values, canonical `data/` or `samples/` files are changed by this stage.
 - First fresh T1 run verified the real workbook parser and exposed a test-harness mismatch: `SourceStore.get()` returns the stored bytes directly, not an object with `.path`. The test is being corrected; T1 and exact-head CI remain pending. A later T1 test also requires the canonical filename and exact 18-column 1404 layout before acceptance.
 - Stage 1 is not accepted or merged yet. Stages 2–5 remain unstarted; financial acceptance and Setup evidence are separate gates.
+
+
+## 2026-12-26 — Temporary Pillow audit exception (ADR-054 candidate)
+
+- Verified exact-head CI for #221 and #223: complete tests/coverage, Ruff, Mypy, SQLite and PostgreSQL migration jobs passed; only dependency audit failed on Pillow 13.0.0 / CVE-2026-137940. #224 additionally exposed one pre-existing auth test that expected a reviewer to create a company; that fixture was corrected in the PR branch and re-run is pending.
+- GitHub-reviewed advisory GHSA-rr9w-vmjp-9cg9 currently lists no patched PyPI version. Repository code search found no `ImageMath`, `PIL.ImageMath` or `from PIL import` usage. The vulnerability is limited to ImageMath INT32_MIN / -1 division/modulo; no claim that the installed Pillow is patched.
+- Proposed a narrow CI-only gate: accept only Pillow 13.0.0 / this exact CVE with empty fix_versions; fail for every other finding, changed version, published fix, malformed/offline audit, or advisory disappearance. No dependency, application runtime or financial data changed. Exact-head tests and independent review remain mandatory.

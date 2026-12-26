@@ -34,7 +34,7 @@ jobs:
       - name: Whitespace guard
         run: git diff --check
       - name: Ruff lint
-        run: ruff check src tests
+        run: ruff check src tests scripts/check_pip_audit.py
       - name: Ruff format (Phase-0 layers)
         run: ruff format --check src/aram_backend/domain src/aram_backend/services migrations
       - name: Mypy (domain, strict)
@@ -46,8 +46,8 @@ jobs:
           pytest --cov=aram_backend --cov-report=term-missing --cov-report=xml \
             --cov-fail-under=80
           coverage report --include='*/domain/*' --fail-under=90
-      - name: Dependency vulnerability scan
-        run: pip-audit --progress-spinner off
+      - name: Dependency vulnerability scan (temporary Pillow exception)
+        run: python scripts/check_pip_audit.py
 
   migrations:
     name: Migration round-trip (${{ matrix.dialect }})

@@ -4,6 +4,9 @@
 
 ## Active execution and continuation
 
+**Temporary dependency-audit exception (ADR-054, 2026-12-26):** Backend CI currently reports only Pillow 13.0.0 / CVE-2026-137940, for which the upstream advisory has no patched release yet. A CI-only fail-closed gate is proposed in PR #225. It accepts exactly this one finding only while `fix_versions=[]`; it fails for any other finding, a published fix, changed Pillow version, malformed/offline audit, or disappearance of the advisory. No runtime dependency/version changed; do not merge dependent backend candidates until the exact-head CI and T1 evidence is green.
+
+
 **Current WO-A status:** #206 accepted after API evidence. Task A merged as
 [#216](https://github.com/davoodmehraban89/Aram/pull/216) at
 `0d8fbe7aea302f5f85bbf294777cf4d26b607e2c`; Task B merged as
