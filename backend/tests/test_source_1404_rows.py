@@ -103,8 +103,10 @@ def test_formula_in_optional_statement_balance_is_preserved_but_cache_is_not_tru
         for name in old.namelist():
             value = old.read(name)
             if name == "xl/worksheets/sheet1.xml":
+                original = b'<c r="Z3" t="inlineStr"><is><t>9007199254740990</t></is></c>'
+                assert original in value
                 value = value.replace(
-                    b'<c r="Z3" t="n"><v>9007199254740990</v></c>',
+                    original,
                     b'<c r="Z3" t="n"><f>SUM(T3:T4)</f><v>9007199254740990</v></c>',
                 )
             new.writestr(name, value)
