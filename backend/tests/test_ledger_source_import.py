@@ -10,13 +10,14 @@ from zipfile import ZipFile
 
 import pytest
 from openpyxl import Workbook, load_workbook
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import sessionmaker
 
 from aram_backend.ingestion import register_source_document
 from aram_backend.models import (
     Company,
     FiscalYear,
+    FiscalYearStatus,
     LedgerBalance,
     LedgerSourcePreview,
     LedgerSourceReceipt,
@@ -34,10 +35,37 @@ from aram_backend.services.ledger_source_import import (
     preview_source_ledger,
     source_row_to_ledger_record,
 )
-from aram_backend.services.mapping_source import confirm_mapping_source, preview_mapping_source
+from aram_backend.services.mapping_source import (
+    MappingSourceError,
+    confirm_mapping_source,
+    preview_mapping_source,
+)
 from aram_backend.services.source_store import SourceStore
 from aram_backend.services.users import create_user
 from aram_backend.source_1404_rows import SOURCE_HEADERS, iter_source_rows
+
+
+def mapping_source_book() -> bytes:
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "Data"
+    sheet.append(
+        (
+            "کد حساب", "T1_CODE", "جاری / سرمایه ای", "T4_CODE", "T4_NAME",
+            "نوع", "کد یادداشت", "شرح یادداشت", "شرح یادداشت فرعی",
+            "فرمول جاری عمرانی", "فرمول یادداشت اصلی", "فرمول یادداشت فرعی",
+        )
+    )
+    sheet.append(
+        (
+            "008161", "01", "جاری", "004", "تفصیل چهار", "O", "12",
+            "عنوان یادداشت", "شرح فرعی", "1101O", "1101O6", "1101O6A",
+        )
+    )
+    stream = BytesIO()
+    workbook.save(stream)
+    workbook.close()
+    return stream.getvalue()
 
 
 def source_book(*rows):
@@ -1168,3 +1196,98 @@ def test_postgres_serializes_concurrent_source_imports_and_replays_same_request(
     assert session.query(LedgerSourceVersion).filter_by(year_id=year_id).count() == 3
     assert session.query(LedgerBalance).filter_by(year_id=year_id).count() == 3
     assert session.query(LedgerSourceReceipt).filter_by(year_id=year_id).count() == 3
+
+
+def test_ledger_confirm_reloads_fiscal_year_status_before_writing(session, tmp_path):
+    company = Company(code="SRC-STATUS", name="Synthetic status race")
+    session.add(company)
+    session.flush()
+    year = FiscalYear(company_id=company.id, year=1404)
+    session.add(year)
+    session.flush()
+    user = create_user(session, username="source-status-user", password="synthetic-password")
+    mapping = _seed_mapping(session, year, user)
+    content = source_book(source_row())
+    preview = preview_source_ledger(
+        session,
+        year_id=year.id,
+        user=user,
+        filename="status-source.xlsx",
+        content=content,
+        mapping_version_id=mapping.id,
+    )
+    session.commit()
+
+    other_factory = sessionmaker(bind=session.get_bind(), expire_on_commit=False)
+    other = other_factory()
+    try:
+        other.execute(
+            update(FiscalYear)
+            .where(FiscalYear.id == year.id)
+            .values(status=FiscalYearStatus.APPROVED)
+        )
+        other.commit()
+    finally:
+        other.close()
+
+    with pytest.raises(LedgerSourceConflict, match="پیش‌نویس"):
+        confirm_source_ledger(
+            session,
+            year_id=year.id,
+            user=user,
+            filename="status-source.xlsx",
+            content=content,
+            preview_id=preview["preview_id"],
+            file_sha256=preview["file_sha256"],
+            mapping_version_id=mapping.id,
+            request_key="status-race",
+            acknowledge_warnings=False,
+            store=SourceStore(tmp_path / "status-store"),
+        )
+    assert session.query(LedgerSourceVersion).filter_by(year_id=year.id).count() == 0
+    assert session.query(LedgerBalance).filter_by(year_id=year.id).count() == 0
+
+
+def test_mapping_confirm_reloads_fiscal_year_status_before_writing(session, tmp_path):
+    company = Company(code="MAP-STATUS", name="Synthetic mapping status race")
+    session.add(company)
+    session.flush()
+    year = FiscalYear(company_id=company.id, year=1404)
+    session.add(year)
+    session.flush()
+    user = create_user(session, username="mapping-status-user", password="synthetic-password")
+    content = mapping_source_book()
+    preview = preview_mapping_source(
+        session,
+        year_id=year.id,
+        user=user,
+        filename="mapping-status.xlsx",
+        content=content,
+    )
+    session.commit()
+
+    other_factory = sessionmaker(bind=session.get_bind(), expire_on_commit=False)
+    other = other_factory()
+    try:
+        other.execute(
+            update(FiscalYear)
+            .where(FiscalYear.id == year.id)
+            .values(status=FiscalYearStatus.APPROVED)
+        )
+        other.commit()
+    finally:
+        other.close()
+
+    with pytest.raises(MappingSourceError, match="پیش‌نویس"):
+        confirm_mapping_source(
+            session,
+            year_id=year.id,
+            user=user,
+            preview_id=preview["preview_id"],
+            file_sha256=preview["file_sha256"],
+            request_key="mapping-status-race",
+            filename="mapping-status.xlsx",
+            content=content,
+            store=SourceStore(tmp_path / "mapping-status-store"),
+        )
+    assert session.query(MappingSourceVersion).filter_by(year_id=year.id).count() == 0
