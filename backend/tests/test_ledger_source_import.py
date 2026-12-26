@@ -24,6 +24,7 @@ from aram_backend.models import (
     MappingSourceEntry,
     MappingSourceVersion,
     SourceDocument,
+    User,
 )
 from aram_backend.services.ledger_source_import import (
     LedgerSourceConflict,
@@ -323,7 +324,7 @@ def test_confirm_imports_only_valid_1404_rows_and_replays_exact_receipt(session,
     assert receipt is not None
     assert receipt.request_key == "ledger-confirm-once"
     assert store.get(result["file_sha256"]) == content
-    rows = session.query(LedgerBalance).filter_by(year_id=year_id).all()
+    rows = session.query(LedgerBalance).filter_by(year_id=year.id).all()
     assert len(rows) == 1
     row = rows[0]
     assert row.source_row == 3
@@ -364,7 +365,7 @@ def test_confirm_imports_only_valid_1404_rows_and_replays_exact_receipt(session,
     )
     assert replay["replayed"] is True
     assert replay["ledger_source_version_id"] == version.id
-    assert session.query(LedgerBalance).filter_by(year_id=year_id).count() == 1
+    assert session.query(LedgerBalance).filter_by(year_id=year.id).count() == 1
 
 
 def test_confirm_requires_acknowledgement_and_rejects_changed_file(session, tmp_path):
@@ -407,7 +408,7 @@ def test_confirm_requires_acknowledgement_and_rejects_changed_file(session, tmp_
             **{**args, "content": content + b"changed"},
             acknowledge_warnings=True,
         )
-    assert session.query(LedgerBalance).filter_by(year_id=year_id).count() == 0
+    assert session.query(LedgerBalance).filter_by(year_id=year.id).count() == 0
 
 
 def test_ambiguous_100_rial_balance_is_persisted_once_without_a_destination(session, tmp_path):
@@ -466,7 +467,7 @@ def test_ambiguous_100_rial_balance_is_persisted_once_without_a_destination(sess
         store=SourceStore(tmp_path / "store"),
     )
     session.commit()
-    [row] = session.query(LedgerBalance).filter_by(year_id=year_id).all()
+    [row] = session.query(LedgerBalance).filter_by(year_id=year.id).all()
     assert row.closing == Decimal(100)
     assert row.mapping_status == "ambiguous"
     assert row.mapping_source_entry_id is None
@@ -639,9 +640,9 @@ def test_late_import_failure_rolls_back_and_same_preview_can_be_retried(
     session.rollback()
     session.expire_all()
 
-    assert session.query(LedgerBalance).filter_by(year_id=year_id).count() == 0
-    assert session.query(LedgerSourceVersion).filter_by(year_id=year_id).count() == 0
-    assert session.query(LedgerSourceReceipt).filter_by(year_id=year_id).count() == 0
+    assert session.query(LedgerBalance).filter_by(year_id=year.id).count() == 0
+    assert session.query(LedgerSourceVersion).filter_by(year_id=year.id).count() == 0
+    assert session.query(LedgerSourceReceipt).filter_by(year_id=year.id).count() == 0
     assert session.query(SourceDocument).filter_by(
         year_id=year.id, file_hash=preview["file_sha256"]
     ).count() == 0
