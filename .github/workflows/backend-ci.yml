@@ -34,20 +34,58 @@ jobs:
       - name: Whitespace guard
         run: git diff --check
       - name: Ruff lint
-        run: ruff check src tests
+        run: ruff check src tests scripts/check_pip_audit.py
       - name: Ruff format (Phase-0 layers)
-        run: ruff format --check src/aram_backend/domain src/aram_backend/services migrations
+        run: ruff format --check src/aram_backend/domain src/aram_backend/services migrations scripts/check_pip_audit.py
       - name: Mypy (domain, strict)
         run: mypy src/aram_backend/domain
       - name: Mypy (services)
         run: mypy src/aram_backend/services
       - name: Tests + coverage gates
         run: |
-          pytest --cov=aram_backend --cov-report=term-missing --cov-report=xml \
+          pytest -m "not source_t1" --cov=aram_backend --cov-report=term-missing --cov-report=xml \
             --cov-fail-under=80
           coverage report --include='*/domain/*' --fail-under=90
-      - name: Dependency vulnerability scan
-        run: pip-audit --progress-spinner off
+      - name: Dependency vulnerability scan (temporary Pillow exception, ADR-054)
+        run: python scripts/check_pip_audit.py
+
+  source-ledger-t1:
+    name: Fresh-checkout 1404 Source T1
+    if: github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'source-data-cleanup'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - name: Verify exact head, diff hygiene and protected source trees
+        id: scope
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          git fetch origin "${GITHUB_BASE_REF}:refs/remotes/origin/${GITHUB_BASE_REF}"
+          git diff --check "origin/${GITHUB_BASE_REF}...HEAD"
+          git diff --exit-code "origin/${GITHUB_BASE_REF}...HEAD" -- data/ samples/
+          if git diff --name-only "origin/${GITHUB_BASE_REF}...HEAD" | grep -Eq '^(backend/src/aram_backend/source_1404_rows.py|backend/src/aram_backend/domain/mapping_resolution.py|backend/src/aram_backend/ledger_parser.py|backend/src/aram_backend/mapping_source_parser.py|backend/tests/test_source_1404_rows.py|backend/tests/test_mapping_resolution.py|backend/tests/test_mapping_source_parser.py|backend/pyproject.toml)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-python@v7
+        if: steps.scope.outputs.run == 'true'
+        with:
+          python-version: "3.12"
+      - name: Install fresh-checkout test dependencies
+        if: steps.scope.outputs.run == 'true'
+        working-directory: backend
+        run: python -m pip install -e '.[test]'
+      - name: Re-derive canonical workbook counts, row diagnostics and SHA-256
+        if: steps.scope.outputs.run == 'true'
+        working-directory: backend
+        run: |
+          git ls-files -z ../data/ ../samples/ | xargs -0 sha256sum > "$RUNNER_TEMP/source-before.sha256"
+          /usr/bin/time -v pytest -m source_t1 tests/test_source_1404_rows.py -q -s
+          git ls-files -z ../data/ ../samples/ | xargs -0 sha256sum > "$RUNNER_TEMP/source-after.sha256"
+          diff -u "$RUNNER_TEMP/source-before.sha256" "$RUNNER_TEMP/source-after.sha256"
 
   migrations:
     name: Migration round-trip (${{ matrix.dialect }})
