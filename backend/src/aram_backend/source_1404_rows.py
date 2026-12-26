@@ -219,6 +219,11 @@ def _data_row(
 ) -> SourceRow:
     issues: list[SourceRowIssue] = []
     amounts: dict[str, int | None] = {}
+    money_columns = {chr(ord("A") + index) for index in _MONEY_COLUMNS}
+    core_columns = {chr(ord("A") + index) for index in range(len(SOURCE_HEADERS))}
+    for column in boolean_columns:
+        if column in core_columns and column not in money_columns:
+            issues.append(SourceRowIssue(column, "boolean cell is not a valid source value"))
     for index in (4, 5, 7, 10):
         identity = _normalize(values[index])
         if not identity or identity.startswith("#"):
