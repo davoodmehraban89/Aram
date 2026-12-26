@@ -198,7 +198,10 @@ def test_twelve_headers_without_trailing_columns_and_subnote_warning():
 def test_reordered_formula_headers_are_rejected():
     from openpyxl import load_workbook
 
-    from aram_backend.mapping_source_parser import MappingSourceParseError, parse_mapping_source_1404
+    from aram_backend.mapping_source_parser import (
+        MappingSourceParseError,
+        parse_mapping_source_1404,
+    )
 
     workbook = load_workbook(BytesIO(workbook_bytes(valid_row())))
     sheet = workbook["Data"]

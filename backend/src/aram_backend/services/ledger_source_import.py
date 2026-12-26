@@ -695,7 +695,10 @@ def list_ledger_source_rows(
                 "account_full_code": row.account_full_code,
                 "account_name": row.account_name,
                 "detail_codes": [
-                    row.detail1_code, row.detail2_code, row.detail3_code, row.detail4_code
+                    row.detail1_code,
+                    row.detail2_code,
+                    row.detail3_code,
+                    row.detail4_code,
                 ],
                 "opening": str(row.opening),
                 "debit": str(row.debit),
