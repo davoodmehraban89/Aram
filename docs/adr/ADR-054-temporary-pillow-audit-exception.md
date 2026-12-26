@@ -33,6 +33,7 @@ Keep the dependency audit active, with a temporary and exact exception implement
 by `backend/scripts/check_pip_audit.py`:
 
 - Run the normal installed-environment `pip-audit` on every Backend CI run.
+- Scan every Python module under `backend/src/aram_backend` and fail if an `ImageMath` reference is introduced while this exception is active.
 - Accept only one finding: package `pillow`, exact version `13.0.0`, exact
   vulnerability `CVE-2026-137940`, and an explicitly empty `fix_versions` list.
 - Fail closed for any other vulnerability, multiple findings, malformed output,
