@@ -4,6 +4,8 @@
 
 ## Active execution and continuation
 
+**Audit remediation A03 (candidate, 2026-12-26):** separate focused branch `codex/aram-a03-single-statement-allocation` from accepted `0d03ae6551733a35e4ec92772954fc306e0897f8`. The old statement builder fans out a conflicting row to every candidate when no unique source-note match exists; synthetic reproduction assigns 100 twice. The candidate selects at most one existing note ID and stops an ambiguous build before statement persistence; build-time lineage uses only the actual selected rows. Nine isolated resolver tests passed; database/legacy compatibility and exact-head CI/T1 remain pending. No new partial-transfer or financial acceptance claimed. PR #221 remains a separate unmerged parser candidate; reconcile the shared status/log documentation at integration.
+
 **Current WO-A status:** #206 accepted after API evidence. Task A merged as
 [#216](https://github.com/davoodmehraban89/Aram/pull/216) at
 `0d8fbe7aea302f5f85bbf294777cf4d26b607e2c`; Task B merged as
