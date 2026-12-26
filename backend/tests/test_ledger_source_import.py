@@ -1145,7 +1145,7 @@ def test_postgres_serializes_concurrent_source_imports_and_replays_same_request(
     assert session.query(LedgerBalance).filter_by(year_id=year_id).count() == 2
 
     replay_preview = preview_source_ledger(
-        session, year_id=year_id, user=detached_user, filename="replay.xlsx",
+        session, year_id=year_id, user=detached_user, filename="first.xlsx",
         content=first_content, mapping_version_id=mapping_version_id,
     )
     session.commit()
