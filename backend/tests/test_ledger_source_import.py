@@ -15,6 +15,7 @@ from sqlalchemy.orm import sessionmaker
 
 from aram_backend.ingestion import register_source_document
 from aram_backend.models import (
+    AuditEntry,
     Company,
     FiscalYear,
     FiscalYearStatus,
@@ -27,6 +28,7 @@ from aram_backend.models import (
     SourceDocument,
     User,
 )
+from aram_backend.services.audit import verify_chain
 from aram_backend.services.ledger_source_import import (
     LedgerSourceConflict,
     LedgerSourceError,
@@ -351,6 +353,33 @@ def test_confirm_imports_only_valid_1404_rows_and_replays_exact_receipt(session,
     receipt = session.get(LedgerSourceReceipt, result["receipt_id"])
     assert receipt is not None
     assert receipt.request_key == "ledger-confirm-once"
+    audit = session.scalars(
+        select(AuditEntry).where(
+            AuditEntry.year_id == year.id,
+            AuditEntry.action == "ledger_source.confirmed",
+        )
+    ).all()
+    assert len(audit) == 1
+    assert audit[0].actor == user.username
+    assert audit[0].payload_json == {
+        "ledger_source_version_id": version.id,
+        "version": 1,
+        "source_document_id": version.source_document_id,
+        "file_sha256": preview["file_sha256"],
+        "mapping_version_id": mapping.id,
+        "preview_id": preview["preview_id"],
+        "request_key": "ledger-confirm-once",
+        "row_count": 1,
+        "comparative_row_count": 1,
+        "skipped_row_count": 1,
+        "mapping_counts": {
+            "matched": 1,
+            "incomplete": 0,
+            "unmatched": 0,
+            "ambiguous": 0,
+        },
+    }
+    assert verify_chain(session) is True
     assert store.get(result["file_sha256"]) == content
     rows = session.query(LedgerBalance).filter_by(year_id=year.id).all()
     assert len(rows) == 1
@@ -394,6 +423,12 @@ def test_confirm_imports_only_valid_1404_rows_and_replays_exact_receipt(session,
     assert replay["replayed"] is True
     assert replay["ledger_source_version_id"] == version.id
     assert session.query(LedgerBalance).filter_by(year_id=year.id).count() == 1
+    assert session.scalars(
+        select(AuditEntry).where(
+            AuditEntry.year_id == year.id,
+            AuditEntry.action == "ledger_source.confirmed",
+        )
+    ).count() == 1
 
 
 def test_confirm_requires_acknowledgement_and_rejects_changed_file(session, tmp_path):

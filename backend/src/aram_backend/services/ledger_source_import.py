@@ -34,6 +34,7 @@ from aram_backend.models import (
     MappingSourceVersion,
     User,
 )
+from aram_backend.services.audit import append_entry
 from aram_backend.services.source_store import SourceStore
 from aram_backend.source_1404_rows import SourceRow, iter_source_rows
 
@@ -619,6 +620,26 @@ def confirm_source_ledger(
     if actual_mapping_counts != mapping_counts:
         raise LedgerSourceConflict("نتیجه تطبیق نگاشت هنگام تأیید با پیش‌نمایش یکسان نیست.")
     session.flush()
+    append_entry(
+        session,
+        action="ledger_source.confirmed",
+        actor=user.username,
+        year_id=year_id,
+        payload={
+            "ledger_source_version_id": version.id,
+            "version": version_number,
+            "source_document_id": source_document.id,
+            "file_sha256": actual_hash,
+            "mapping_version_id": mapping_version_id,
+            "preview_id": preview_id,
+            "request_key": request_key,
+            "row_count": imported,
+            "comparative_row_count": stats["comparative_row_count"],
+            "skipped_row_count": stats["skipped_row_count"],
+            "mapping_counts": actual_mapping_counts,
+        },
+        retain_payload=True,
+    )
     return {
         **_version_summary(version),
         "receipt_id": receipt.id,
