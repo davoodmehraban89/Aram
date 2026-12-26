@@ -255,3 +255,10 @@ Live base0a8b2a590e5a34435515c234a2a028340c4a7f26, no openPR; postmergeCI4830432
 - No ledger rows, mapping assignments, financial values, canonical `data/` or `samples/` files are changed by this stage.
 - First fresh T1 run verified the real workbook parser and exposed a test-harness mismatch: `SourceStore.get()` returns the stored bytes directly, not an object with `.path`. The test is being corrected; T1 and exact-head CI remain pending. A later T1 test also requires the canonical filename and exact 18-column 1404 layout before acceptance.
 - Stage 1 is not accepted or merged yet. Stages 2–5 remain unstarted; financial acceptance and Setup evidence are separate gates.
+
+
+## 2026-12-26 — Audit remediation: legacy statement write authorization
+
+- Verified accepted base `0d03ae6551733a35e4ec92772954fc306e0897f8`; #221 remains a Draft Source parser candidate, #223 separately addresses statement allocation/lineage. No product file overlaps with these two PRs; shared status/log edits require reconciliation before integration.
+- Isolated reproduction of the legacy create-company handler with synthetic auth/SQLite: expected reviewer 403/no insert, actual 200/one insert. Adding a preparer/admin dependency changed the isolated result to 403/no insert. This is not a full repository checkout (sandbox GitHub DNS unavailable).
+- Added real-session API regression tests first (`fffd3d0f023d733ac3ec8ddea4f8209b7988b752`), then applied the same role guard to 16 legacy statement mutation endpoints. Read-only routes and approval roles unchanged. Exact-head tests, CI and independent review remain pending. No source, sample, schema, binary or production database changes.

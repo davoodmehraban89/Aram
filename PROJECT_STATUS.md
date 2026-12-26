@@ -4,6 +4,9 @@
 
 ## Active execution and continuation
 
+**Audit remediation — legacy statement write roles (candidate, 2026-12-26):** separate branch `codex/aram-audit-legacy-statement-rbac` from accepted base `0d03ae6551733a35e4ec92772954fc306e0897f8`. Add preparer/admin authorization to 16 legacy mutation endpoints in `statement_api.py`, preserving reviewer reads, read-only previews and reviewer/admin approval. The existing #221 Source parser and #223 single-target allocation candidates remain independent; reconcile shared status/log changes before integration. Isolated reproduction using the legacy create-company handler with synthetic SQLite demonstrated reviewer status 200 / one new company, then 403 / zero new companies with the guard. Real-session API regressions, exact-head CI and independent T1 remain mandatory; no integration or financial acceptance claimed.
+
+
 **Current WO-A status:** #206 accepted after API evidence. Task A merged as
 [#216](https://github.com/davoodmehraban89/Aram/pull/216) at
 `0d8fbe7aea302f5f85bbf294777cf4d26b607e2c`; Task B merged as

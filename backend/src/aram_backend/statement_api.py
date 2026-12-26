@@ -87,6 +87,14 @@ router = APIRouter(
 )
 
 
+def _require_preparer(user: User = Depends(current_user)) -> None:
+    """Only preparers/admins may mutate draft financial inputs."""
+    try:
+        ensure_role(user, {UserRole.ADMIN, UserRole.PREPARER})
+    except AuthorizationError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+
 class CompanyIn(BaseModel):
     code: str = Field(min_length=1, max_length=64)
     name: str = Field(min_length=1, max_length=256)
@@ -127,7 +135,7 @@ class YearIn(BaseModel):
     year: int = Field(ge=1300, le=1600)
 
 
-@router.post("/companies/{company_id}/years")
+@router.post("/companies/{company_id}/years", dependencies=[Depends(_require_preparer)])
 def create_year(company_id: int, body: YearIn, session: Session = Depends(get_session)) -> dict:
     """Add another fiscal year to a company (R2: C-05/C-14 need the prior year)."""
     if session.get(Company, company_id) is None:
@@ -152,7 +160,7 @@ def list_periods(session: Session = Depends(get_session)) -> dict:
                         for year, company in rows]}
 
 
-@router.post("/companies")
+@router.post("/companies", dependencies=[Depends(_require_preparer)])
 def create_company(body: CompanyIn, session: Session = Depends(get_session)) -> dict:
     company = Company(code=body.code, name=body.name)
     session.add(company)
@@ -187,7 +195,7 @@ def ledger_preview(year_id: int, file: UploadFile = File(...), session: Session 
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
-@router.post("/years/{year_id}/ledger")
+@router.post("/years/{year_id}/ledger", dependencies=[Depends(_require_preparer)])
 def upload_ledger(
     year_id: int,
     strict: bool = Form(False),
@@ -256,7 +264,7 @@ def upload_ledger(
     }
 
 
-@router.post("/years/{year_id}/notes")
+@router.post("/years/{year_id}/notes", dependencies=[Depends(_require_preparer)])
 def create_note(year_id: int, body: NoteIn, session: Session = Depends(get_session)) -> dict:
     _year_or_404(session, year_id)
     note = NoteDefinition(
@@ -312,7 +320,7 @@ def list_mappings(year_id: int, session: Session = Depends(get_session)) -> dict
     }
 
 
-@router.post("/years/{year_id}/mappings")
+@router.post("/years/{year_id}/mappings", dependencies=[Depends(_require_preparer)])
 def create_mapping(year_id: int, body: MappingIn, session: Session = Depends(get_session)) -> dict:
     _year_or_404(session, year_id)
     note = session.get(NoteDefinition, body.target_note_id)
@@ -330,7 +338,7 @@ def create_mapping(year_id: int, body: MappingIn, session: Session = Depends(get
     return {"mapping_id": rule.id, "account_code": rule.account_code}
 
 
-@router.post("/years/{year_id}/statements/build")
+@router.post("/years/{year_id}/statements/build", dependencies=[Depends(_require_preparer)])
 def build(year_id: int, session: Session = Depends(get_session)) -> dict:
     _year_or_404(session, year_id)
     try:
@@ -656,7 +664,7 @@ def mapping_preview(year_id: int, file: UploadFile = File(...), session: Session
     return result
 
 
-@router.post("/years/{year_id}/mappings/import-strict")
+@router.post("/years/{year_id}/mappings/import-strict", dependencies=[Depends(_require_preparer)])
 def mapping_import_strict(year_id: int, file: UploadFile = File(...), session: Session = Depends(get_session)) -> dict:
     from aram_backend.services.mapping_onboarding import import_mappings_strict
 
@@ -670,7 +678,7 @@ def mapping_import_strict(year_id: int, file: UploadFile = File(...), session: S
     return result
 
 
-@router.post("/years/{year_id}/mappings/import")
+@router.post("/years/{year_id}/mappings/import", dependencies=[Depends(_require_preparer)])
 def import_mappings(
     year_id: int,
     file: UploadFile = File(...),
@@ -701,7 +709,7 @@ class CarryForwardIn(BaseModel):
     from_year_id: int
 
 
-@router.post("/years/{year_id}/mappings/carry-forward")
+@router.post("/years/{year_id}/mappings/carry-forward", dependencies=[Depends(_require_preparer)])
 def carry_forward(
     year_id: int, body: CarryForwardIn, session: Session = Depends(get_session)
 ) -> dict:
@@ -755,7 +763,7 @@ class NoteRowIn(BaseModel):
     formula_logic: str | None = Field(default=None, max_length=2000)
 
 
-@router.post("/years/{year_id}/notes/{note_id}/rows")
+@router.post("/years/{year_id}/notes/{note_id}/rows", dependencies=[Depends(_require_preparer)])
 def create_note_row(
     year_id: int, note_id: int, body: NoteRowIn, session: Session = Depends(get_session)
 ) -> dict:
@@ -829,7 +837,7 @@ class NoteUpdate(BaseModel):
     role: str | None = Field(default=None, pattern="^(retained_earnings|cash)$")
 
 
-@router.put("/years/{year_id}/notes/{note_id}")
+@router.put("/years/{year_id}/notes/{note_id}", dependencies=[Depends(_require_preparer)])
 def update_note(
     year_id: int, note_id: int, body: NoteUpdate, session: Session = Depends(get_session)
 ) -> dict:
@@ -851,7 +859,7 @@ def update_note(
     return {"note_id": note.id, "note_number": note.note_number, "title": note.title}
 
 
-@router.delete("/years/{year_id}/notes/{note_id}")
+@router.delete("/years/{year_id}/notes/{note_id}", dependencies=[Depends(_require_preparer)])
 def delete_note(year_id: int, note_id: int, session: Session = Depends(get_session)) -> dict:
     _year_or_404(session, year_id)
     note = _note_in_year(session, year_id, note_id)
@@ -876,7 +884,7 @@ class MappingUpdate(BaseModel):
     mapping_type: str | None = Field(default=None, max_length=32)
 
 
-@router.put("/years/{year_id}/mappings/{mapping_id}")
+@router.put("/years/{year_id}/mappings/{mapping_id}", dependencies=[Depends(_require_preparer)])
 def update_mapping(
     year_id: int, mapping_id: int, body: MappingUpdate, session: Session = Depends(get_session)
 ) -> dict:
@@ -893,7 +901,7 @@ def update_mapping(
     return {"mapping_id": rule.id, "account_code": rule.account_code}
 
 
-@router.delete("/years/{year_id}/mappings/{mapping_id}")
+@router.delete("/years/{year_id}/mappings/{mapping_id}", dependencies=[Depends(_require_preparer)])
 def delete_mapping(year_id: int, mapping_id: int, session: Session = Depends(get_session)) -> dict:
     _year_or_404(session, year_id)
     rule = session.get(MappingRule, mapping_id)
@@ -910,7 +918,9 @@ class NoteRowUpdate(BaseModel):
     formula_logic: str | None = Field(default=None, max_length=2000)
 
 
-@router.put("/years/{year_id}/notes/{note_id}/rows/{row_id}")
+@router.put(
+    "/years/{year_id}/notes/{note_id}/rows/{row_id}", dependencies=[Depends(_require_preparer)]
+)
 def update_note_row(
     year_id: int,
     note_id: int,
@@ -940,7 +950,9 @@ def update_note_row(
     return {"row_id": row.id, "row_order": row.row_order}
 
 
-@router.delete("/years/{year_id}/notes/{note_id}/rows/{row_id}")
+@router.delete(
+    "/years/{year_id}/notes/{note_id}/rows/{row_id}", dependencies=[Depends(_require_preparer)]
+)
 def delete_note_row(
     year_id: int, note_id: int, row_id: int, session: Session = Depends(get_session)
 ) -> dict:
