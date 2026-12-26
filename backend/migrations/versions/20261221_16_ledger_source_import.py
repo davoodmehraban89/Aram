@@ -33,7 +33,7 @@ def upgrade() -> None:
             sa.Column(
                 "year_id",
                 sa.Integer(),
-                sa.ForeignKey("fiscal_years.id", ondelete="CASCADE"),
+                sa.ForeignKey("fiscal_years.id", ondelete="RESTRICT"),
                 nullable=False,
             ),
             sa.Column(
@@ -100,7 +100,7 @@ def upgrade() -> None:
             sa.Column(
                 "year_id",
                 sa.Integer(),
-                sa.ForeignKey("fiscal_years.id", ondelete="CASCADE"),
+                sa.ForeignKey("fiscal_years.id", ondelete="RESTRICT"),
                 nullable=False,
             ),
             sa.Column(
@@ -153,7 +153,7 @@ def upgrade() -> None:
             sa.Column(
                 "year_id",
                 sa.Integer(),
-                sa.ForeignKey("fiscal_years.id", ondelete="CASCADE"),
+                sa.ForeignKey("fiscal_years.id", ondelete="RESTRICT"),
                 nullable=False,
             ),
             sa.Column(

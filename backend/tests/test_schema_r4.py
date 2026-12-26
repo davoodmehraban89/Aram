@@ -115,6 +115,29 @@ def test_upgrade_to_head_on_fresh_db(tmp_path):
 # ----------------------------------------------------------- desktop init (R4)
 
 
+def test_ledger_source_year_foreign_keys_restrict_deletion(tmp_path):
+    """New immutable source tables follow the YearOwnedMixin RESTRICT contract."""
+    url = f"sqlite:///{tmp_path / 'ledger-source-fks.db'}"
+    upgrade_to_head(url)
+    conn = sqlite3.connect(tmp_path / "ledger-source-fks.db")
+    try:
+        for table in (
+            "ledger_source_versions",
+            "ledger_source_previews",
+            "ledger_source_receipts",
+        ):
+            foreign_keys = conn.execute(f"PRAGMA foreign_key_list({table})").fetchall()
+            year_fk = [
+                row
+                for row in foreign_keys
+                if row[2] == "fiscal_years" and row[3] == "year_id"
+            ]
+            assert len(year_fk) == 1, table
+            assert year_fk[0][6].upper() == "RESTRICT", (table, year_fk[0][6])
+    finally:
+        conn.close()
+
+
 def test_initialize_database_uses_alembic_not_create_all(tmp_path):
     data_dir = tmp_path / "aram-data"
     initialize_database(data_dir)
