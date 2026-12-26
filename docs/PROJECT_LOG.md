@@ -257,3 +257,13 @@ Live base0a8b2a590e5a34435515c234a2a028340c4a7f26, no openPR; postmergeCI4830432
 - Stage 1 is not accepted or merged yet. Stages 2–5 remain unstarted; financial acceptance and Setup evidence are separate gates.
 
 - 2026-12-21: Stage 1 #220 merged at `0d03ae6551733a35e4ec92772954fc306e0897f8` after exact-head 10/10 CI and T1. Stage 2 physical Source parser candidate and real workbook regression started; persistence and mapping/UI gates open.
+
+
+## 2026-12-26 — 1404 Source workflow Stage 2 full-volume candidate
+
+- Continued from Stage 1 #220 on accepted base `0d03ae6551733a35e4ec92772954fc306e0897f8`. Stage 2 candidate remains Draft [PR #221](https://github.com/davoodmehraban89/Aram/pull/221), exact implementation head `576d8f1621effd2195d11ff2e8453c8bbbbd93b9`; no merge, tag or release.
+- Fresh-checkout T1 independently re-derived 1404 row counts (131,282 read / 131,229 valid / 53 rejected) and comparative-only 1403 counts (121,616 / 121,576 / 40). Mapping statuses for 1404: 131,057 matched, 103 incomplete, 69 unmatched, zero ambiguous. Seven `#N/A` subnote coordinates remain diagnostic only and were not allocated.
+- Original 1404 full-volume SQLite import persisted all 131,229 valid rows. Independent signed-rial totals matched database totals exactly: opening 0; debit and credit each 8,119,188,965,409,479; period turnover 0; closing 0. PostgreSQL exact-rial import/replay (9,007,199,254,740,993 Rial debit) and SQLite/PostgreSQL migration round-trips passed.
+- Exact-head Backend tests: 1,330 passed / 111 skipped / 3 deselected; 91.01% total and 97% domain coverage; Ruff and Mypy passed. Frontend: 218 unit tests and 8 Playwright E2E passed. Mapping intake T1: 16 passed / 6 skipped. Windows fresh-install and in-place-upgrade T1 passed; evidence artifacts are linked in #221. Trial installer SHA-256: `25e1b7636db2d3575d85baae7973df80823ec5f1034102c02cdceb182e0e94ab`; unsigned; physical offline customer VM NOT TESTED.
+- Backend CI is **not green**: `pip-audit` reports Pillow 13.0.0 / CVE-2026-137940, pulled transitively by fpdf2. Upstream's fix commit `f1d7ae17507a9131ee5f7599dd045a6ef4d40e08` is merged; upstream issue schedules 13.1.0 for 2027-01-02, not available on 2026-12-26. Aram source has no direct PIL/ImageMath usage, but the audit is not suppressed and no risk exception is claimed.
+- PR #221 currently has 2,629 non-test additions, exceeding the repository's ~1,500-line reviewability guideline. Keep it Draft and unmerged until the PR is split/reviewability is resolved and the Pillow security gate is cleared. Stage 3 partial transfer is dependent on Stage 2 acceptance and has not started. Protected `data/` and `samples/` hashes remained unchanged.
