@@ -43,8 +43,8 @@ def _safe_filename(filename: str) -> str:
     if not filename or "/" in filename or "\\" in filename:
         raise MappingSourceError("نام فایل معتبر نیست.")
     safe = Path(filename).name
-    if safe.lower() != "mapping_1404.xlsx":
-        raise MappingSourceError("فقط فایل اصلی mapping_1404.xlsx پذیرفته می‌شود.")
+    if Path(safe).suffix.lower() != ".xlsx" or len(safe) > 255:
+        raise MappingSourceError("فایل نگاشت باید XLSX با نام معتبر باشد.")
     return safe
 
 
@@ -54,6 +54,7 @@ def _issue_dict(issue: MappingSourceIssue) -> dict[str, object]:
         "row": issue.row,
         "column": issue.column,
         "reason": issue.reason,
+        "blocking": issue.blocking,
     }
 
 
@@ -106,7 +107,8 @@ def _preview_payload(
         "duplicate_key_group_count": len(duplicate_groups),
         "duplicate_key_groups": duplicate_groups[:50],
         "issues": issues,
-        "can_confirm": not issues and parsed.source_row_count > 0,
+        "can_confirm": not any(issue.blocking for issue in parsed.issues)
+        and parsed.source_row_count > 0,
         "sample_rows": [
             {
                 "source_row": row.source_row,
@@ -201,7 +203,12 @@ def confirm_mapping_source(
     if actual_hash != file_sha256:
         raise MappingSourceError("فایل پس از پیش‌نمایش تغییر کرده است؛ پیش‌نمایش تازه بسازید.")
 
-    year = session.scalar(select(FiscalYear).where(FiscalYear.id == year_id).with_for_update())
+    year = session.scalar(
+        select(FiscalYear)
+        .where(FiscalYear.id == year_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
     if year is None:
         raise MappingSourceError("دوره مالی پیدا نشد.")
 
@@ -284,7 +291,7 @@ def confirm_mapping_source(
         return _version_receipt(existing_hash, replayed=True)
 
     parsed = parse_mapping_source_1404(content)
-    if parsed.issues or not parsed.rows:
+    if any(issue.blocking for issue in parsed.issues) or not parsed.rows:
         raise MappingSourceError("خطاهای ردیفی باید پیش از تأیید اصلاح شوند.")
 
     try:
