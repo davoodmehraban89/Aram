@@ -51,7 +51,7 @@ def test_gate_fails_for_an_unrelated_vulnerability():
 
 def test_gate_fails_if_any_second_vulnerability_is_present():
     candidate = report()
-    candidate["dependencies"].append(
+    candidate.append(
         {"name": "other-package", "version": "1.0", "vulns": [{"id": "CVE-2099-00002"}]}
     )
     accepted, message = assess_report(candidate)
