@@ -143,8 +143,8 @@ def test_ledger_source_migration_empty_downgrade_roundtrip(tmp_path):
 
     url = f"sqlite:///{tmp_path / 'ledger-source-empty-roundtrip.db'}"
     assert upgrade_to_head(url) == HEAD
-    command.downgrade(alembic_config(url), "20261221_15")
-    assert current_revision(url) == "20261221_15"
+    command.downgrade(alembic_config(url), "20261221_14")
+    assert current_revision(url) == "20261221_14"
     assert upgrade_to_head(url) == HEAD
 
 
@@ -172,6 +172,69 @@ def test_ledger_source_migration_refuses_populated_downgrade(tmp_path):
     with pytest.raises(RuntimeError, match="cannot downgrade ledger-source import schema"):
         command.downgrade(alembic_config(url), "20261221_15")
     assert current_revision(url) == HEAD
+
+
+def test_source_extensions_migration_refuses_populated_downgrade(tmp_path):
+    from alembic import command
+
+    from aram_backend.models import Company, FiscalYear, LedgerBalance, SourceDocument
+
+    path = tmp_path / "source-extensions-populated.db"
+    url = f"sqlite:///{path}"
+    assert upgrade_to_head(url) == HEAD
+    engine = build_engine(url)
+    factory = sessionmaker(bind=engine, expire_on_commit=False)
+    try:
+        with factory() as session:
+            company = Company(code="EXT-DOWNGRADE", name="Source extension downgrade")
+            session.add(company)
+            session.flush()
+            year = FiscalYear(company_id=company.id, year=1404)
+            session.add(year)
+            session.flush()
+            document = SourceDocument(
+                year_id=year.id,
+                filename="source_1404.xlsx",
+                file_hash="a" * 64,
+                document_type="general_ledger",
+            )
+            session.add(document)
+            session.flush()
+            session.add(
+                LedgerBalance(
+                    year_id=year.id,
+                    source_document_id=document.id,
+                    source_sheet="Source",
+                    source_row=3,
+                    import_version=1,
+                    account_full_code="008161",
+                    account_name="Account",
+                    opening=0,
+                    debit=0,
+                    credit=0,
+                    closing=0,
+                    source_extensions_json=[
+                        {"column": "AA", "value": "retained", "formula": None}
+                    ],
+                )
+            )
+            session.commit()
+    finally:
+        engine.dispose()
+
+    with pytest.raises(RuntimeError, match="cannot downgrade source-extension schema"):
+        command.downgrade(alembic_config(url), "20261221_14")
+
+    info = _inspect(path)
+    assert info["lb_cols"] >= {"source_extensions_json"}
+    conn = sqlite3.connect(path)
+    try:
+        stored = conn.execute(
+            "SELECT source_extensions_json FROM ledger_balances"
+        ).fetchone()[0]
+        assert "retained" in stored
+    finally:
+        conn.close()
 
 
 def test_initialize_database_uses_alembic_not_create_all(tmp_path):
