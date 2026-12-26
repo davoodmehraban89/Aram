@@ -21,6 +21,12 @@ a transitive dependency of the PDF stack; the current Aram code does not invoke
 the vulnerable ImageMath API. This is a limited, documented residual dependency
 risk, not a claim that Pillow 13.0.0 is patched.
 
+## Upstream references
+
+- [GitHub-reviewed Pillow advisory GHSA-rr9w-vmjp-9cg9](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9) — affected through 13.0.0; no patched version currently listed.
+- [Pillow 13.1.0 release schedule](https://github.com/python-pillow/Pillow/issues/10276) — scheduled for January 2, 2027.
+- [fpdf2 on PyPI](https://pypi.org/project/fpdf2/) — documents Pillow as a dependency for image support.
+
 ## Decision
 
 Keep the dependency audit active, with a temporary and exact exception implemented
