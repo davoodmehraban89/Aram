@@ -1,6 +1,15 @@
 """Fail-closed tests for the temporary, CVE-specific dependency audit gate."""
 
-from scripts.check_pip_audit import assess_report
+import importlib.util
+from pathlib import Path
+
+_script = Path(__file__).resolve().parents[1] / "scripts" / "check_pip_audit.py"
+_spec = importlib.util.spec_from_file_location("check_pip_audit", _script)
+if _spec is None or _spec.loader is None:
+    raise RuntimeError("could not load the CI audit gate script")
+_module = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_module)
+assess_report = _module.assess_report
 
 
 def report(*, version="13.0.0", cve="CVE-2026-137940", fix_versions=None):
