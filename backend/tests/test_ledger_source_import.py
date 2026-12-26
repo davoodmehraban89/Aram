@@ -1,9 +1,13 @@
+import hashlib
+from collections import Counter
 from decimal import Decimal
 from io import BytesIO
+from pathlib import Path
 from zipfile import ZipFile
 
 import pytest
-from openpyxl import Workbook
+from sqlalchemy import func, select
+from openpyxl import Workbook, load_workbook
 
 from aram_backend.ingestion import register_source_document
 from aram_backend.models import (
@@ -14,8 +18,10 @@ from aram_backend.models import (
     LedgerSourceReceipt,
     LedgerSourceVersion,
     MappingSourceEntry,
+    SourceDocument,
     MappingSourceVersion,
 )
+from aram_backend.services.mapping_source import confirm_mapping_source, preview_mapping_source
 from aram_backend.services.ledger_source_import import (
     LedgerSourceConflict,
     LedgerSourceError,
@@ -470,3 +476,427 @@ def test_ambiguous_100_rial_balance_is_persisted_once_without_a_destination(sess
     assert [item["note_number"] for item in visible["candidates"]] == ["12", "13"]
     assert visible["mapping_source_entry_id"] is None
     assert page["source_document_id"] == row.source_document_id
+
+
+
+def test_incomplete_na_subnote_is_visible_but_never_allocated(session, tmp_path):
+    company = Company(code="NAA", name="Synthetic unresolved subnote")
+    session.add(company)
+    session.flush()
+    year = FiscalYear(company_id=company.id, year=1404)
+    session.add(year)
+    session.flush()
+    user = create_user(session, username="na-subnote", password="synthetic-password")
+    mapping = _seed_mapping(session, year, user)
+    [entry] = session.query(MappingSourceEntry).filter_by(
+        mapping_version_id=mapping.id, source_row=2
+    ).all()
+    entry.subnote_title = "#N/A"
+    session.flush()
+
+    content = source_book(source_row())
+    preview = preview_source_ledger(
+        session,
+        year_id=year.id,
+        user=user,
+        filename="synthetic.xlsx",
+        content=content,
+        mapping_version_id=mapping.id,
+    )
+    assert preview["mapping_counts"] == {
+        "matched": 0,
+        "incomplete": 1,
+        "unmatched": 0,
+        "ambiguous": 0,
+    }
+    result = confirm_source_ledger(
+        session,
+        year_id=year.id,
+        user=user,
+        filename="synthetic.xlsx",
+        content=content,
+        preview_id=preview["preview_id"],
+        file_sha256=preview["file_sha256"],
+        mapping_version_id=mapping.id,
+        request_key="na-subnote-once",
+        acknowledge_warnings=True,
+        store=SourceStore(tmp_path / "store"),
+    )
+    session.commit()
+    [row] = session.query(LedgerBalance).filter_by(
+        year_id=year.id, ledger_source_version_id=result["ledger_source_version_id"]
+    ).all()
+    assert row.mapping_status == "incomplete"
+    assert row.mapping_source_entry_id is None
+    assert row.mapping_candidate_entry_ids_json == [entry.id]
+    page = list_ledger_source_rows(
+        session,
+        year_id=year.id,
+        version_id=result["ledger_source_version_id"],
+        offset=0,
+        limit=10,
+        status="incomplete",
+    )
+    assert page["rows"][0]["candidates"][0]["subnote_title"] == "#N/A"
+
+
+def test_confirm_rejects_preview_after_user_switches_fiscal_period(session, tmp_path):
+    company_a = Company(code="SWPA", name="Synthetic period A")
+    company_b = Company(code="SWPB", name="Synthetic period B")
+    session.add_all([company_a, company_b])
+    session.flush()
+    year_a = FiscalYear(company_id=company_a.id, year=1404)
+    year_b = FiscalYear(company_id=company_b.id, year=1404)
+    session.add_all([year_a, year_b])
+    session.flush()
+    user = create_user(session, username="period-switch", password="synthetic-password")
+    mapping = _seed_mapping(session, year_a, user)
+    content = source_book(source_row())
+    preview = preview_source_ledger(
+        session,
+        year_id=year_a.id,
+        user=user,
+        filename="source_1404.xlsx",
+        content=content,
+        mapping_version_id=mapping.id,
+    )
+    with pytest.raises(LedgerSourceError, match="پیش‌نمایش"):
+        confirm_source_ledger(
+            session,
+            year_id=year_b.id,
+            user=user,
+            filename="source_1404.xlsx",
+            content=content,
+            preview_id=preview["preview_id"],
+            file_sha256=preview["file_sha256"],
+            mapping_version_id=mapping.id,
+            request_key="period-switch-once",
+            acknowledge_warnings=False,
+            store=SourceStore(tmp_path / "store"),
+        )
+    assert session.query(LedgerBalance).filter_by(year_id=year_b.id).count() == 0
+    assert session.query(SourceDocument).filter_by(year_id=year_b.id).count() == 0
+
+
+def test_late_import_failure_rolls_back_and_same_preview_can_be_retried(
+    session, tmp_path, monkeypatch
+):
+    from aram_backend.services import ledger_import as ledger_import_service
+
+    company = Company(code="LATE", name="Synthetic late failure")
+    session.add(company)
+    session.flush()
+    year = FiscalYear(company_id=company.id, year=1404)
+    session.add(year)
+    session.flush()
+    user = create_user(session, username="late-import", password="synthetic-password")
+    mapping = _seed_mapping(session, year, user)
+    content = source_book(source_row())
+    preview = preview_source_ledger(
+        session,
+        year_id=year.id,
+        user=user,
+        filename="source_1404.xlsx",
+        content=content,
+        mapping_version_id=mapping.id,
+    )
+    session.commit()
+    store = SourceStore(tmp_path / "store")
+    args = {
+        "year_id": year.id,
+        "user": user,
+        "filename": "source_1404.xlsx",
+        "content": content,
+        "preview_id": preview["preview_id"],
+        "file_sha256": preview["file_sha256"],
+        "mapping_version_id": mapping.id,
+        "request_key": "late-failure-retry",
+        "acknowledge_warnings": False,
+        "store": store,
+    }
+    original_import = ledger_import_service.import_ledger_balances
+
+    def fail_after_one_row(session_arg, *, year_id, source_document_id, records, **kwargs):
+        first = next(iter(records))
+        original_import(
+            session_arg,
+            year_id=year_id,
+            source_document_id=source_document_id,
+            records=(first,),
+            **kwargs,
+        )
+        raise RuntimeError("injected late transaction failure")
+
+    monkeypatch.setattr(ledger_import_service, "import_ledger_balances", fail_after_one_row)
+    with pytest.raises(RuntimeError, match="late transaction failure"):
+        confirm_source_ledger(session, **args)
+    session.rollback()
+    session.expire_all()
+
+    assert session.query(LedgerBalance).filter_by(year_id=year.id).count() == 0
+    assert session.query(LedgerSourceVersion).filter_by(year_id=year.id).count() == 0
+    assert session.query(LedgerSourceReceipt).filter_by(year_id=year.id).count() == 0
+    assert session.query(SourceDocument).filter_by(
+        year_id=year.id, file_hash=preview["file_sha256"]
+    ).count() == 0
+    [stored_preview] = session.query(LedgerSourcePreview).filter_by(
+        preview_id=preview["preview_id"]
+    ).all()
+    assert stored_preview.confirmed_version_id is None
+    # The immutable content-addressed blob may remain orphaned after DB rollback;
+    # retry reuses and re-verifies the same hash rather than altering source bytes.
+    assert store.get(preview["file_sha256"]) == content
+
+    monkeypatch.setattr(ledger_import_service, "import_ledger_balances", original_import)
+    result = confirm_source_ledger(session, **args)
+    session.commit()
+    assert result["replayed"] is False
+    assert result["version"] == 1
+    assert session.query(LedgerBalance).filter_by(
+        year_id=year.id, ledger_source_version_id=result["ledger_source_version_id"]
+    ).count() == 1
+
+
+def _independent_mapping_counts(mapping_content: bytes, ledger_content: bytes) -> dict[str, int]:
+    """Independent workbook-cell matching oracle; deliberately does not call MappingResolver."""
+    translation = {
+        ord("ي"): ord("ی"),
+        ord("ك"): ord("ک"),
+        ord("ـ"): None,
+        ord("\u00a0"): None,
+        ord("\u200b"): None,
+        ord("\u200e"): None,
+        ord("\u200f"): None,
+        ord("\ufeff"): None,
+    }
+    for index in range(10):
+        translation[0x06F0 + index] = 0x30 + index
+        translation[0x0660 + index] = 0x30 + index
+    for codepoint in range(0x20):
+        if codepoint not in (0x09, 0x0A, 0x0D):
+            translation[codepoint] = None
+    translation[0x7F] = None
+
+    def normal(value: object) -> str:
+        return "" if value is None else str(value).translate(translation).strip()
+
+    def normal_text(value: object) -> str:
+        return " ".join(normal(value).split()).casefold()
+
+    workbook = load_workbook(BytesIO(mapping_content), read_only=True, data_only=True)
+    by_account_type: dict[tuple[str, str], list[dict[str, str]]] = {}
+    try:
+        sheet = workbook["Data"]
+        for values in sheet.iter_rows(min_row=2, max_col=12, values_only=True):
+            if not any(value is not None and str(value).strip() for value in values):
+                continue
+            account = normal(values[0])
+            entry_type = normal(values[5]).upper()
+            if not account or not entry_type:
+                continue
+            by_account_type.setdefault((account, entry_type), []).append(
+                {
+                    "t1": normal(values[1]),
+                    "cap_class": normal_text(values[2]),
+                    "t4": normal(values[3]),
+                    "note_number": normal(values[6]),
+                    "note_title": normal(values[7]),
+                    "subnote_title": normal(values[8]),
+                }
+            )
+    finally:
+        workbook.close()
+
+    counts: Counter[str] = Counter()
+    for row in iter_source_rows(ledger_content, current_year=1404):
+        if row.year != 1404 or row.issues:
+            continue
+        key = (normal(row.values[4]), normal(row.values[5]).upper())
+        matches = []
+        for candidate in by_account_type.get(key, []):
+            if candidate["t1"] and candidate["t1"] != normal(row.values[11]):
+                continue
+            if candidate["t4"] and candidate["t4"] != normal(row.values[17]):
+                continue
+            if candidate["cap_class"] and candidate["cap_class"] != normal_text(row.values[3]):
+                continue
+            matches.append(candidate)
+        if not matches:
+            status = "unmatched"
+        elif len(matches) > 1:
+            status = "ambiguous"
+        else:
+            candidate = matches[0]
+            if not candidate["note_number"] or any(
+                normal(value).startswith("#")
+                for value in (
+                    candidate["note_number"],
+                    candidate["note_title"],
+                    candidate["subnote_title"],
+                )
+            ):
+                status = "incomplete"
+            else:
+                status = "matched"
+        counts[status] += 1
+    return {key: counts[key] for key in ("matched", "incomplete", "unmatched", "ambiguous")}
+
+
+@pytest.mark.source_t1
+def test_original_1404_mapping_and_full_source_import_matches_independent_oracle(
+    session, tmp_path
+):
+    root = Path(__file__).resolve().parents[2]
+    mapping_content = (root / "data/mappings/mapping_1404.xlsx").read_bytes()
+    ledger_content = (root / "data/source_ledgers/source_1404.xlsx").read_bytes()
+    assert hashlib.sha256(ledger_content).hexdigest() == (
+        "5b4790dce6e9ea169d61c68751bc6fd5dc390012bc14473b0298ba5aac30d044"
+    )
+
+    company = Company(code="T1REAL", name="Synthetic full-volume acceptance")
+    session.add(company)
+    session.flush()
+    year = FiscalYear(company_id=company.id, year=1404)
+    session.add(year)
+    session.flush()
+    user = create_user(session, username="source-full-t1", password="synthetic-password")
+    store = SourceStore(tmp_path / "source-store")
+
+    mapping_preview = preview_mapping_source(
+        session,
+        year_id=year.id,
+        user=user,
+        filename="mapping_1404.xlsx",
+        content=mapping_content,
+    )
+    na_cells = [
+        f"{issue['column']}{issue['row']}"
+        for issue in mapping_preview["issues"]
+        if issue["column"] == "I" and "#N/A" in issue["reason"]
+    ]
+    assert na_cells == ["I175", "I200", "I288", "I294", "I307", "I340", "I429"]
+    assert mapping_preview["can_confirm"] is True
+    mapping_receipt = confirm_mapping_source(
+        session,
+        year_id=year.id,
+        user=user,
+        preview_id=mapping_preview["preview_id"],
+        file_sha256=mapping_preview["file_sha256"],
+        request_key="original-mapping-t1",
+        filename="mapping_1404.xlsx",
+        content=mapping_content,
+        store=store,
+    )
+    session.commit()
+    mapping_version_id = mapping_receipt["mapping_version_id"]
+    assert mapping_receipt["row_count"] == 497
+    assert mapping_receipt["column_count"] == 18
+
+    independent_counts = _independent_mapping_counts(mapping_content, ledger_content)
+    source_preview = preview_source_ledger(
+        session,
+        year_id=year.id,
+        user=user,
+        filename="source_1404.xlsx",
+        content=ledger_content,
+        mapping_version_id=mapping_version_id,
+    )
+    assert source_preview["can_confirm"] is True
+    assert source_preview["target_row_count"] == 131282
+    assert source_preview["importable_row_count"] == 131229
+    assert source_preview["skipped_row_count"] == 53
+    assert source_preview["comparative_row_count"] == 121616
+    assert source_preview["comparative_skipped_row_count"] == 40
+    assert source_preview["invalid_year_row_count"] == 0
+    assert source_preview["mapping_counts"] == independent_counts
+    assert source_preview["requires_acknowledgement"] is True
+    print("Independent full-file 1404 mapping statuses:", independent_counts)
+    print(
+        "Unresolved 1404 rows:",
+        independent_counts["incomplete"]
+        + independent_counts["unmatched"]
+        + independent_counts["ambiguous"],
+    )
+    print("1403 comparative rows are not mapped against the 1404 mapping version.")
+
+    result = confirm_source_ledger(
+        session,
+        year_id=year.id,
+        user=user,
+        filename="source_1404.xlsx",
+        content=ledger_content,
+        preview_id=source_preview["preview_id"],
+        file_sha256=source_preview["file_sha256"],
+        mapping_version_id=mapping_version_id,
+        request_key="original-1404-full-import",
+        acknowledge_warnings=True,
+        store=store,
+    )
+    session.commit()
+
+    version = session.get(LedgerSourceVersion, result["ledger_source_version_id"])
+    assert version is not None
+    assert version.row_count == 131229
+    assert version.skipped_row_count == 53
+    assert version.comparative_row_count == 121616
+    assert version.mapping_version_id == mapping_version_id
+    assert result["mapping_counts"] == independent_counts
+    imported = session.query(LedgerBalance).filter_by(
+        year_id=year.id, ledger_source_version_id=version.id
+    )
+    assert imported.count() == 131229
+    assert session.query(
+        func.count(func.distinct(LedgerBalance.source_row))
+    ).filter_by(year_id=year.id, ledger_source_version_id=version.id).scalar() == 131229
+
+    persisted_counts = dict(
+        session.query(LedgerBalance.mapping_status, func.count())
+        .filter_by(year_id=year.id, ledger_source_version_id=version.id)
+        .group_by(LedgerBalance.mapping_status)
+        .all()
+    )
+    assert {key: persisted_counts.get(key, 0) for key in independent_counts} == independent_counts
+    assert session.query(LedgerBalance).filter(
+        LedgerBalance.year_id == year.id,
+        LedgerBalance.ledger_source_version_id == version.id,
+        LedgerBalance.mapping_status != "matched",
+        LedgerBalance.mapping_source_entry_id.is_not(None),
+    ).count() == 0
+
+    na_ids = session.scalars(
+        select(MappingSourceEntry.id).where(
+            MappingSourceEntry.mapping_version_id == mapping_version_id,
+            MappingSourceEntry.subnote_title == "#N/A",
+        )
+    ).all()
+    assert len(na_ids) == 7
+    assert session.query(LedgerBalance).filter(
+        LedgerBalance.year_id == year.id,
+        LedgerBalance.ledger_source_version_id == version.id,
+        LedgerBalance.mapping_source_entry_id.in_(na_ids),
+    ).count() == 0
+
+    source_document = session.get(SourceDocument, version.source_document_id)
+    assert source_document is not None
+    assert source_document.file_hash == source_preview["file_sha256"]
+    assert source_document.filename == "source_1404.xlsx"
+    assert store.get(source_preview["file_sha256"]) == ledger_content
+    assert store.get(mapping_receipt["file_sha256"]) == mapping_content
+
+    replay = confirm_source_ledger(
+        session,
+        year_id=year.id,
+        user=user,
+        filename="source_1404.xlsx",
+        content=ledger_content,
+        preview_id=source_preview["preview_id"],
+        file_sha256=source_preview["file_sha256"],
+        mapping_version_id=mapping_version_id,
+        request_key="original-1404-full-import",
+        acknowledge_warnings=True,
+        store=store,
+    )
+    session.commit()
+    assert replay["replayed"] is True
+    assert replay["ledger_source_version_id"] == version.id
+    assert imported.count() == 131229

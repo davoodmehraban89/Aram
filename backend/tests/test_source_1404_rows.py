@@ -235,7 +235,7 @@ def test_independent_openpyxl_scan_of_original_workbooks():
         ]
         print("Independent mapping headers:", headers)
         print("Independent missing subnote coordinates:", na_cells)
-        assert len(na_cells) == 7
+        assert na_cells == ["I175", "I200", "I288", "I294", "I307", "I340", "I429"]
     finally:
         mapping_book.close()
 
@@ -287,4 +287,5 @@ def test_independent_openpyxl_scan_of_original_workbooks():
     }
     assert actual == rejected_rows
     print("Independent period row counts:", dict(counts))
+    print("Independent valid period rows:", {year: counts[year] - rejected[year] for year in counts})
     print("Independent rejected row counts:", dict(rejected))

@@ -212,6 +212,12 @@ with sync_playwright() as p:
     page.get_by_text("نسخه دفتر ۱ با ۱ ردیف ثبت شد.", exact=True).wait_for()
     ledger_versions = api(page, "GET", f"/years/{year_id}/ledger-source/versions")
     assert len(ledger_versions) == 1 and ledger_versions[0]["row_count"] == 1
+    page.get_by_role("button", name="مشاهده ردیف‌ها", exact=True).click()
+    row_browser = page.locator("section[aria-label='مرور ردیف‌های ثبت‌شده']")
+    row_browser.wait_for()
+    row_browser.get_by_text("عنوان یادداشت", exact=False).wait_for()
+    row_browser.get_by_text("شرح فرعی", exact=False).wait_for()
+    row_browser.get_by_text("source_1404.xlsx", exact=False).wait_for()
     page.screenshot(path=str(out / "00-source-imported.png"), full_page=True)
 
     # Map one imported synthetic account and verify the actual statement lineage.
@@ -286,6 +292,7 @@ url_file.unlink(missing_ok=True)
                 "offline reference catalog search + reference XLSX integrity",
                 "mapping_1404.xlsx Data preview and immutable version confirmation",
                 "source_1404.xlsx exact 26-column preview and versioned 1404 ledger import",
+                "persisted row browser shows note and subnote destinations with source lineage",
                 "unknown-account mapping + statement build + source drill-down + Excel export",
                 "kill app + Start Menu restart + same saved source-backed 1404 period",
             ],
