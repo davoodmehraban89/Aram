@@ -423,12 +423,14 @@ def test_confirm_imports_only_valid_1404_rows_and_replays_exact_receipt(session,
     assert replay["replayed"] is True
     assert replay["ledger_source_version_id"] == version.id
     assert session.query(LedgerBalance).filter_by(year_id=year.id).count() == 1
-    assert session.scalars(
-        select(AuditEntry).where(
-            AuditEntry.year_id == year.id,
-            AuditEntry.action == "ledger_source.confirmed",
-        )
-    ).count() == 1
+    assert len(
+        session.scalars(
+            select(AuditEntry).where(
+                AuditEntry.year_id == year.id,
+                AuditEntry.action == "ledger_source.confirmed",
+            )
+        ).all()
+    ) == 1
 
 
 def test_confirm_requires_acknowledgement_and_rejects_changed_file(session, tmp_path):
