@@ -138,6 +138,42 @@ def test_ledger_source_year_foreign_keys_restrict_deletion(tmp_path):
         conn.close()
 
 
+def test_ledger_source_migration_empty_downgrade_roundtrip(tmp_path):
+    from alembic import command
+
+    url = f"sqlite:///{tmp_path / 'ledger-source-empty-roundtrip.db'}"
+    assert upgrade_to_head(url) == HEAD
+    command.downgrade(alembic_config(url), "20261221_15")
+    assert current_revision(url) == "20261221_15"
+    assert upgrade_to_head(url) == HEAD
+
+
+def test_ledger_source_migration_refuses_populated_downgrade(tmp_path):
+    from alembic import command
+
+    path = tmp_path / "ledger-source-populated.db"
+    url = f"sqlite:///{path}"
+    assert upgrade_to_head(url) == HEAD
+    conn = sqlite3.connect(path)
+    try:
+        conn.execute("PRAGMA foreign_keys=OFF")
+        conn.execute(
+            """
+            INSERT INTO ledger_source_versions (
+                year_id, source_document_id, mapping_version_id, file_hash,
+                filename, version, created_by
+            ) VALUES (1, 1, 1, ?, 'source_1404.xlsx', 1, 'migration-test')
+            """,
+            ("a" * 64,),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    with pytest.raises(RuntimeError, match="cannot downgrade ledger-source import schema"):
+        command.downgrade(alembic_config(url), "20261221_15")
+    assert current_revision(url) == HEAD
+
+
 def test_initialize_database_uses_alembic_not_create_all(tmp_path):
     data_dir = tmp_path / "aram-data"
     initialize_database(data_dir)

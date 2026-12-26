@@ -260,7 +260,59 @@ def upgrade() -> None:
     install_triggers(op.get_bind())
 
 
+def _has_rows(table: str) -> bool:
+    return (
+        _has_table(table)
+        and op.get_bind().execute(sa.text(f"SELECT 1 FROM {table} LIMIT 1")).first()
+        is not None
+    )
+
+
+def _refuse_populated_downgrade() -> None:
+    populated = [
+        table
+        for table in (
+            "ledger_source_versions",
+            "ledger_source_previews",
+            "ledger_source_receipts",
+        )
+        if _has_rows(table)
+    ]
+    columns = {
+        column["name"]
+        for column in sa.inspect(op.get_bind()).get_columns("ledger_balances")
+    }
+    predicates: list[str] = []
+    for name in (
+        "ledger_source_version_id",
+        "mapping_source_entry_id",
+        "period_turnover",
+    ):
+        if name in columns:
+            predicates.append(f"{name} IS NOT NULL")
+    if "mapping_status" in columns:
+        predicates.append("mapping_status <> 'not_resolved'")
+    for name in ("mapping_candidate_entry_ids_json", "source_columns_json", "source_formulas_json"):
+        if name in columns:
+            predicates.append(f"COALESCE(CAST({name} AS TEXT), '[]') <> '[]'")
+    if predicates and op.get_bind().execute(
+        sa.text(
+            "SELECT 1 FROM ledger_balances WHERE "
+            + " OR ".join(predicates)
+            + " LIMIT 1"
+        )
+    ).first():
+        populated.append("ledger_balances(new source provenance columns)")
+    if populated:
+        raise RuntimeError(
+            "cannot downgrade ledger-source import schema while source previews, "
+            "receipts, versions, or ledger provenance are populated: "
+            + ", ".join(populated)
+        )
+
+
 def downgrade() -> None:
+    _refuse_populated_downgrade()
     for name in (
         "ix_ledger_balances_mapping_source_entry_id",
         "ix_ledger_balances_ledger_source_version_id",
