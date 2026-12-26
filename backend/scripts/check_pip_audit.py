@@ -57,8 +57,7 @@ def assess_report(report: Any) -> tuple[bool, str]:
         EXPECTED_CVE,
     ):
         return False, (
-            "finding is outside the temporary exception: "
-            f"{package} {version} {vulnerability_id}"
+            f"finding is outside the temporary exception: {package} {version} {vulnerability_id}"
         )
     if fix_versions != []:
         return False, (
