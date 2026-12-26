@@ -304,3 +304,14 @@ Live base0a8b2a590e5a34435515c234a2a028340c4a7f26, no openPR; postmergeCI4830432
 
 - Independent review found that OOXML boolean cells in monetary columns were decoded as their raw `1`/`0` payload and could be accepted as exact rials. The streaming parser now preserves boolean cell coordinates and rejects boolean money cells with an explicit row issue; raw source bytes remain unchanged and auditable.
 - Added a regression using a real XLSX boolean cell in U3; the Debit amount must remain null and the row must carry a boolean-cell issue. Exact-head tests and T1 are rerunning.
+
+
+## 2026-12-27 — Stage 2A exact-head verification and Stage 2B checkpoint
+
+- Exact Stage 2A candidate `6de531b6198b1b289ab4445590d26e7f4d23302c` passed all four exact-head workflows: Backend CI, fresh-checkout Source T1, mapping intake T1, Repo Hygiene and Windows trial installer (the four workflow families completed successfully; Backend CI includes SQLite/PostgreSQL migration round-trips).
+- Backend CI: 1,326 passed / 108 skipped / 2 deselected / 1 warning; 91.38% total coverage and 97% domain coverage. Ruff, formatting, strict Mypy, SQLite and PostgreSQL migration round-trips, and the ADR-054 dependency gate passed.
+- Fresh-checkout Source T1 independently re-derived 1404 131,282 rows read / 131,229 valid / 53 rejected and 1403 comparative 121,616 / 121,576 / 40. Tracked `data/` and `samples/` hashes remained unchanged. Mapping intake T1 passed 16 / 6 skipped / 1 warning against the original 497-row mapping workbook; seven `#N/A` subnote diagnostics remain explicitly non-blocking.
+- Windows Start Menu install and exact-installer in-place upgrade T1 passed. Trial artifact SHA-256: `d18c6bbb4481983ef0b391359d7ab8c51ed129950ac7d459ddf4ab193025430e`; unsigned; physical offline customer VM NOT TESTED.
+- Codex code review on exact head `6de531b` found no major issues. A separate security-review request is recorded on PR #221 and its response remains pending at this checkpoint.
+- ADR-054 remains a temporary fail-closed CI exception for the single transitive Pillow 13.0.0 / CVE-2026-137940 finding while no patched PyPI release is listed. The gate passed the actual pip-audit JSON envelope and the runtime ImageMath source scan (108 modules); this does not mean Pillow is patched.
+- Stage 2B remains unmerged and unexposed as a PR: branch `codex/aram-1404-stage2-persistence-prep` at `0050721dc1886bce17f47c4593f50c0f42d5d4e9`, 19 files / +2,961/-66 overall. Rebase only after Stage 2A integration; rerun exact-head gates. No release, physical offline customer acceptance, financial acceptance or Stage 3 activation is claimed.
