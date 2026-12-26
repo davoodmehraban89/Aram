@@ -298,3 +298,9 @@ Live base0a8b2a590e5a34435515c234a2a028340c4a7f26, no openPR; postmergeCI4830432
 
 - Codex review identified that pip-audit 2.10.1 emits a JSON object with `dependencies` and `fixes` arrays, not a top-level dependency list. Corrected the ADR-054 gate and fixtures to validate the actual supported output envelope and fail closed for malformed/list roots.
 - Added an explicit regression for the wrong top-level list shape. Exact-head Backend CI and repeat independent review are pending. No runtime dependency or application code changed.
+
+
+## 2026-12-26 — Source parser boolean-cell rejection (Codex P2)
+
+- Independent review found that OOXML boolean cells in monetary columns were decoded as their raw `1`/`0` payload and could be accepted as exact rials. The streaming parser now preserves boolean cell coordinates and rejects boolean money cells with an explicit row issue; raw source bytes remain unchanged and auditable.
+- Added a regression using a real XLSX boolean cell in U3; the Debit amount must remain null and the row must carry a boolean-cell issue. Exact-head tests and T1 are rerunning.

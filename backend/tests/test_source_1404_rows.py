@@ -63,6 +63,16 @@ def test_blank_required_amount_is_reported_instead_of_zero_filled():
     )
 
 
+def test_boolean_amount_cell_is_rejected_not_interpreted_as_one_rial():
+    values = list(data_row(debit=1))
+    values[20] = True
+    [row] = list(iter_source_rows(workbook_bytes(tuple(values)), current_year=1404))
+    assert row.amounts["Debit"] is None
+    assert any(
+        issue.column == "U" and "boolean cell" in issue.reason for issue in row.issues
+    )
+
+
 def test_exact_integer_from_numeric_xml_not_binary_float():
     content = workbook_bytes(data_row(debit=1))
     out = BytesIO()

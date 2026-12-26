@@ -130,11 +130,13 @@ def _read_cells(
     tuple[SourceExtraCell, ...],
     tuple[str, ...],
     tuple[SourceFormulaCell, ...],
+    tuple[str, ...],
 ]:
     values: list[str | None] = [None] * len(SOURCE_HEADERS)
     extra_cells: list[SourceExtraCell] = []
     formula_columns: list[str] = []
     formula_cells: list[SourceFormulaCell] = []
+    boolean_columns: list[str] = []
     used: set[int] = set()
     for cell in element.findall(_NS + "c"):
         ref = cell.attrib.get("r", "")
@@ -156,6 +158,8 @@ def _read_cells(
         formula = formula_element.text if has_formula else None
         raw = cell.findtext(_NS + "v")
         kind = cell.attrib.get("t", "n")
+        if kind == "b":
+            boolean_columns.append(letters)
         if kind == "s" and raw is not None:
             shared_index = int(raw)
             if not 0 <= shared_index < len(shared):
@@ -188,6 +192,7 @@ def _read_cells(
         tuple(extra_cells),
         tuple(formula_columns),
         tuple(formula_cells),
+        tuple(boolean_columns),
     )
 
 
@@ -210,6 +215,7 @@ def _data_row(
     extra_cells: tuple[SourceExtraCell, ...] = (),
     formula_columns: tuple[str, ...] = (),
     formula_cells: tuple[SourceFormulaCell, ...] = (),
+    boolean_columns: tuple[str, ...] = (),
 ) -> SourceRow:
     issues: list[SourceRowIssue] = []
     amounts: dict[str, int | None] = {}
@@ -233,6 +239,12 @@ def _data_row(
             # workbook. Preserve its formula and cache, but never trust the cache
             # as a numeric input to the financial ledger.
             amounts[SOURCE_HEADERS[index]] = None
+            continue
+        if column in boolean_columns:
+            amounts[SOURCE_HEADERS[index]] = None
+            issues.append(
+                SourceRowIssue(column, "boolean cell is not a valid exact rial amount")
+            )
             continue
         try:
             amounts[SOURCE_HEADERS[index]] = _integer(values[index])
@@ -289,9 +301,13 @@ def iter_source_rows(content: bytes, *, current_year: int) -> Iterator[SourceRow
                         )
                     previous = number
                     if number >= 2:
-                        values, extra_cells, formula_columns, formula_cells = _read_cells(
-                            element, shared, number
-                        )
+                        (
+                            values,
+                            extra_cells,
+                            formula_columns,
+                            formula_cells,
+                            boolean_columns,
+                        ) = _read_cells(element, shared, number)
                         if number == 2:
                             for index, expected in enumerate(SOURCE_HEADERS):
                                 if _normalize(values[index]) != _normalize(expected):
@@ -324,6 +340,7 @@ def iter_source_rows(content: bytes, *, current_year: int) -> Iterator[SourceRow
                                     extra_cells=extra_cells,
                                     formula_columns=formula_columns,
                                     formula_cells=formula_cells,
+                                    boolean_columns=boolean_columns,
                                 )
                     element.clear()
             if not header_seen:
