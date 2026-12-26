@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+from pathlib import Path
 from typing import Any
 
 EXPECTED_PACKAGE = "pillow"
@@ -70,7 +71,32 @@ def assess_report(report: Any) -> tuple[bool, str]:
     )
 
 
+def assess_source_tree(source_root: Path) -> tuple[bool, str]:
+    """Fail closed if runtime backend code starts using Pillow ImageMath."""
+    if not source_root.is_dir():
+        return False, f"runtime source directory is missing: {source_root}"
+    try:
+        source_files = sorted(source_root.rglob("*.py"))
+        if not source_files:
+            return False, "runtime source tree contains no Python modules"
+        for source_file in source_files:
+            if "ImageMath" in source_file.read_text(encoding="utf-8"):
+                return False, (
+                    "Pillow ImageMath reference found in runtime source: "
+                    f"{source_file.relative_to(source_root)}"
+                )
+    except OSError as exc:
+        return False, f"could not inspect runtime source tree: {exc}"
+    return True, f"source guard passed: no ImageMath reference in {len(source_files)} modules"
+
+
 def main() -> int:
+    source_root = Path(__file__).resolve().parents[1] / "src" / "aram_backend"
+    source_ok, source_message = assess_source_tree(source_root)
+    print(source_message, file=sys.stdout if source_ok else sys.stderr)
+    if not source_ok:
+        return 1
+
     result = subprocess.run(
         ["pip-audit", "--progress-spinner", "off", "--format", "json"],
         capture_output=True,

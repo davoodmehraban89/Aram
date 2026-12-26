@@ -51,8 +51,8 @@ is changed by this ADR.
 ## Verification
 
 The gate has unit tests for the exact accepted finding, stale advisory, published
-fix version, changed package version, unrelated/second vulnerabilities and
-malformed output. The full Backend CI still runs tests/coverage, Ruff, Mypy and
+fix version, changed package version, unrelated/second vulnerabilities, malformed
+output, and the runtime ImageMath source guard. The full Backend CI still runs tests/coverage, Ruff, Mypy and
 both migration dialects. The exception itself is re-evaluated from pip-audit's
 live JSON output on every run.
 

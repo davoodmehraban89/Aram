@@ -10,6 +10,7 @@ if _spec is None or _spec.loader is None:
 _module = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_module)
 assess_report = _module.assess_report
+assess_source_tree = _module.assess_source_tree
 
 
 def report(*, version="13.0.0", cve="CVE-2026-137940", fix_versions=None):
@@ -72,3 +73,27 @@ def test_gate_fails_closed_for_malformed_audit_output():
     accepted, message = assess_report({"dependencies": []})
     assert not accepted
     assert "fail closed" in message
+
+
+def test_source_guard_rejects_a_new_imagemath_reference(tmp_path):
+    source_root = tmp_path / "aram_backend"
+    source_root.mkdir()
+    (source_root / "unsafe.py").write_text("from PIL import ImageMath\n", encoding="utf-8")
+    accepted, message = assess_source_tree(source_root)
+    assert not accepted
+    assert "unsafe.py" in message
+
+
+def test_source_guard_passes_without_imagemath_references(tmp_path):
+    source_root = tmp_path / "aram_backend"
+    source_root.mkdir()
+    (source_root / "safe.py").write_text("from fpdf import FPDF\n", encoding="utf-8")
+    accepted, message = assess_source_tree(source_root)
+    assert accepted
+    assert "1 modules" in message
+
+
+def test_current_runtime_backend_has_no_imagemath_reference():
+    source_root = Path(__file__).resolve().parents[1] / "src" / "aram_backend"
+    accepted, message = assess_source_tree(source_root)
+    assert accepted, message
