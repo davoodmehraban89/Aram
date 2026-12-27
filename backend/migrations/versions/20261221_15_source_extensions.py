@@ -37,12 +37,16 @@ def downgrade() -> None:
     }
     if "source_extensions_json" not in columns:
         return
-    populated = op.get_bind().execute(
-        sa.text(
-            "SELECT 1 FROM ledger_balances "
-            "WHERE COALESCE(CAST(source_extensions_json AS TEXT), '[]') <> '[]' LIMIT 1"
+    populated = (
+        op.get_bind()
+        .execute(
+            sa.text(
+                "SELECT 1 FROM ledger_balances "
+                "WHERE COALESCE(CAST(source_extensions_json AS TEXT), '[]') <> '[]' LIMIT 1"
+            )
         )
-    ).first()
+        .first()
+    )
     if populated is not None:
         raise RuntimeError(
             "cannot downgrade source-extension schema while ledger source extension metadata is populated"
