@@ -747,6 +747,17 @@ def test_confirmed_ledger_versions_and_receipts_are_immutable_in_draft(session, 
     session.commit()
     engine = session.get_bind()
 
+    with pytest.raises(
+        DBAPIError, match="ledger source preview is immutable except confirmation"
+    ):
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    "UPDATE ledger_source_previews SET preview_json = '{}' "
+                    "WHERE preview_id = :preview_id"
+                ),
+                {"preview_id": preview["preview_id"]},
+            )
     with pytest.raises(DBAPIError, match="ledger source records are immutable"):
         with engine.begin() as connection:
             connection.execute(
