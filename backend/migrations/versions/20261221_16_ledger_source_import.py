@@ -296,7 +296,9 @@ def _refuse_populated_downgrade() -> None:
     if (
         predicates
         and op.get_bind()
-        .execute(sa.text("SELECT 1 FROM ledger_balances WHERE " + " OR ".join(predicates) + " LIMIT 1"))
+        .execute(
+            sa.text("SELECT 1 FROM ledger_balances WHERE " + " OR ".join(predicates) + " LIMIT 1")
+        )
         .first()
     ):
         populated.append("ledger_balances(new source provenance columns)")
