@@ -9,14 +9,37 @@ requires removal of this exception plus restoration of plain pip-audit.
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 from typing import Any
 
 EXPECTED_PACKAGE = "pillow"
 EXPECTED_VERSION = "13.0.0"
 EXPECTED_CVE = "CVE-2026-137940"
+
+
+def _local_project_identity() -> tuple[str, str]:
+    """Return the normalized project name and exact expected self-skip reason."""
+    project_file = Path(__file__).resolve().parents[1] / "pyproject.toml"
+    try:
+        project = tomllib.loads(project_file.read_text(encoding="utf-8")).get("project")
+    except (OSError, tomllib.TOMLDecodeError) as exc:
+        raise ValueError(f"could not read backend project identity: {exc}") from exc
+    if not isinstance(project, dict):
+        raise ValueError("backend pyproject.toml has no project table")
+    name = project.get("name")
+    version = project.get("version")
+    if not isinstance(name, str) or not name or not isinstance(version, str) or not version:
+        raise ValueError("backend project name/version is missing")
+    normalized_name = re.sub(r"[-_.]+", "-", name).lower()
+    reason = (
+        "Dependency not found on PyPI and could not be audited: "
+        f"{name} ({version})"
+    )
+    return normalized_name, reason
 
 
 def assess_report(report: Any) -> tuple[bool, str]:
@@ -33,14 +56,30 @@ def assess_report(report: Any) -> tuple[bool, str]:
     if fixes:
         return False, "pip-audit returned unexpected fix actions without --fix; fail closed"
 
+    try:
+        local_project_name, local_skip_reason = _local_project_identity()
+    except ValueError as exc:
+        return False, f"{exc}; fail closed"
+
+    local_project_skips = 0
     findings: list[tuple[dict[str, Any], dict[str, Any]]] = []
     for dependency in dependencies:
         if not isinstance(dependency, dict):
             return False, "pip-audit returned a malformed dependency record"
         if "skip_reason" in dependency:
-            name = str(dependency.get("name", "<unknown>"))
-            reason = str(dependency.get("skip_reason", "unspecified"))
-            return False, f"pip-audit skipped dependency {name}: {reason}"
+            name = dependency.get("name")
+            reason = dependency.get("skip_reason")
+            normalized_name = (
+                re.sub(r"[-_.]+", "-", name).lower()
+                if isinstance(name, str)
+                else ""
+            )
+            if normalized_name == local_project_name and reason == local_skip_reason:
+                local_project_skips += 1
+                if local_project_skips == 1:
+                    continue
+                return False, "pip-audit reported the local project skip more than once"
+            return False, f"pip-audit skipped dependency {name or '<unknown>'}: {reason or 'unspecified'}"
         if not isinstance(dependency.get("name"), str) or not dependency.get("name"):
             return False, "pip-audit returned a dependency without a valid name"
         if not isinstance(dependency.get("version"), str) or not dependency.get("version"):
