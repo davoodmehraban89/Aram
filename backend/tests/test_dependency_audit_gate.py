@@ -1,7 +1,9 @@
 """Fail-closed tests for the temporary, CVE-specific dependency audit gate."""
 
 import importlib.util
+import json
 from pathlib import Path
+from types import SimpleNamespace
 
 _script = Path(__file__).resolve().parents[1] / "scripts" / "check_pip_audit.py"
 _spec = importlib.util.spec_from_file_location("check_pip_audit", _script)
@@ -98,6 +100,27 @@ def test_gate_rejects_dependencies_without_a_vulnerability_list():
     accepted, message = assess_report(candidate)
     assert not accepted
     assert "malformed vulnerability list" in message
+
+
+def test_main_preserves_structured_skip_records_for_fail_closed_review(monkeypatch, capsys):
+    candidate = report()
+    candidate["dependencies"].append(
+        {"name": "unresolved-package", "skip_reason": "dependency metadata unavailable"}
+    )
+    calls = []
+
+    def fake_run(args, **kwargs):
+        calls.append((args, kwargs))
+        return SimpleNamespace(
+            returncode=1,
+            stdout=json.dumps(candidate),
+            stderr="Found 1 known vulnerability in 1 package",
+        )
+
+    monkeypatch.setattr(_module.subprocess, "run", fake_run)
+    assert _module.main() == 1
+    assert "--strict" not in calls[0][0]
+    assert "skipped dependency unresolved-package" in capsys.readouterr().err
 
 
 def test_gate_fails_closed_for_malformed_audit_output():
