@@ -77,6 +77,62 @@ def _install_ledger_source_immutability(conn: Connection) -> None:
                 )
 
 
+def _install_ledger_preview_confirmation_guard(conn: Connection) -> None:
+    """Allow only the one-time confirmation marker to change on a saved preview."""
+    if "ledger_source_previews" not in set(inspect(conn).get_table_names()):
+        return
+    name = "aram_immutable_ledger_source_previews_update"
+    if conn.dialect.name == "sqlite":
+        conn.execute(text(f"DROP TRIGGER IF EXISTS {name}"))
+        conn.execute(
+            text(
+                f"CREATE TRIGGER {name} BEFORE UPDATE ON ledger_source_previews "
+                "WHEN NOT ("
+                "OLD.confirmed_version_id IS NULL "
+                "AND NEW.confirmed_version_id IS NOT NULL "
+                "AND NEW.preview_id IS OLD.preview_id "
+                "AND NEW.year_id IS OLD.year_id "
+                "AND NEW.user_id IS OLD.user_id "
+                "AND NEW.mapping_version_id IS OLD.mapping_version_id "
+                "AND NEW.file_hash IS OLD.file_hash "
+                "AND NEW.filename IS OLD.filename "
+                "AND NEW.preview_json IS OLD.preview_json "
+                "AND NEW.expires_at IS OLD.expires_at "
+                "AND NEW.created_at IS OLD.created_at"
+                ") BEGIN SELECT RAISE(ABORT, 'ledger source preview is immutable except confirmation'); END"
+            )
+        )
+    elif conn.dialect.name == "postgresql":
+        function = f"{name}_fn"
+        conn.execute(
+            text(
+                f"CREATE OR REPLACE FUNCTION {function}() RETURNS trigger AS $ledger$ "
+                "BEGIN "
+                "IF NOT ("
+                "OLD.confirmed_version_id IS NULL "
+                "AND NEW.confirmed_version_id IS NOT NULL "
+                "AND NEW.preview_id IS NOT DISTINCT FROM OLD.preview_id "
+                "AND NEW.year_id IS NOT DISTINCT FROM OLD.year_id "
+                "AND NEW.user_id IS NOT DISTINCT FROM OLD.user_id "
+                "AND NEW.mapping_version_id IS NOT DISTINCT FROM OLD.mapping_version_id "
+                "AND NEW.file_hash IS NOT DISTINCT FROM OLD.file_hash "
+                "AND NEW.filename IS NOT DISTINCT FROM OLD.filename "
+                "AND NEW.preview_json::text IS NOT DISTINCT FROM OLD.preview_json::text "
+                "AND NEW.expires_at IS NOT DISTINCT FROM OLD.expires_at "
+                "AND NEW.created_at IS NOT DISTINCT FROM OLD.created_at"
+                ") THEN RAISE EXCEPTION 'ledger source preview is immutable except confirmation'; "
+                "END IF; RETURN NEW; END; $ledger$ LANGUAGE plpgsql"
+            )
+        )
+        conn.execute(text(f"DROP TRIGGER IF EXISTS {name} ON ledger_source_previews"))
+        conn.execute(
+            text(
+                f"CREATE TRIGGER {name} BEFORE UPDATE ON ledger_source_previews "
+                f"FOR EACH ROW EXECUTE FUNCTION {function}()"
+            )
+        )
+
+
 def install_triggers(conn: Connection) -> None:
     """Install immutability + audit triggers (idempotent).
 
@@ -99,6 +155,7 @@ def install_triggers(conn: Connection) -> None:
 
         install_fence(conn)
         _install_ledger_source_immutability(conn)
+        _install_ledger_preview_confirmation_guard(conn)
         from aram_backend.approval_guard import install as install_approval
 
         install_approval(conn, tables)
@@ -380,6 +437,7 @@ def expected_trigger_names(dialect: str | None = None) -> frozenset[str]:
         for table in ("ledger_source_versions", "ledger_source_receipts")
         for op in ("update", "delete")
     }
+    names.add("aram_immutable_ledger_source_previews_update")
     names |= {
         "aram_audit_update",
         "aram_audit_delete",
