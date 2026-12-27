@@ -43,6 +43,40 @@ def _locked_check_sqlite(table: str, alias: str) -> str:
     )
 
 
+def _install_ledger_source_immutability(conn: Connection) -> None:
+    """Keep confirmed ledger versions and receipts append-only even in Draft."""
+    existing = set(inspect(conn).get_table_names())
+    for table in ("ledger_source_versions", "ledger_source_receipts"):
+        if table not in existing:
+            continue
+        for operation in ("UPDATE", "DELETE"):
+            name = f"aram_immutable_{table}_{operation.lower()}"
+            if conn.dialect.name == "sqlite":
+                conn.execute(text(f"DROP TRIGGER IF EXISTS {name}"))
+                conn.execute(
+                    text(
+                        f"CREATE TRIGGER {name} BEFORE {operation} ON {table} "
+                        "BEGIN SELECT RAISE(ABORT, 'ledger source records are immutable'); END"
+                    )
+                )
+            elif conn.dialect.name == "postgresql":
+                function = f"{name}_fn"
+                conn.execute(
+                    text(
+                        f"CREATE OR REPLACE FUNCTION {function}() RETURNS trigger AS $ "
+                        "BEGIN RAISE EXCEPTION 'ledger source records are immutable'; END; "
+                        "$ LANGUAGE plpgsql"
+                    )
+                )
+                conn.execute(text(f"DROP TRIGGER IF EXISTS {name} ON {table}"))
+                conn.execute(
+                    text(
+                        f"CREATE TRIGGER {name} BEFORE {operation} ON {table} "
+                        f"FOR EACH ROW EXECUTE FUNCTION {function}()"
+                    )
+                )
+
+
 def install_triggers(conn: Connection) -> None:
     """Install immutability + audit triggers (idempotent).
 
@@ -64,6 +98,7 @@ def install_triggers(conn: Connection) -> None:
         from aram_backend.workspace_fence import install as install_fence
 
         install_fence(conn)
+        _install_ledger_source_immutability(conn)
         from aram_backend.approval_guard import install as install_approval
 
         install_approval(conn, tables)
@@ -339,6 +374,11 @@ def expected_trigger_names(dialect: str | None = None) -> frozenset[str]:
     """
     names = {
         f"aram_lock_{table}_{op}" for table in _YEAR_TABLES for op in ("insert", "update", "delete")
+    }
+    names |= {
+        f"aram_immutable_{table}_{op}"
+        for table in ("ledger_source_versions", "ledger_source_receipts")
+        for op in ("update", "delete")
     }
     names |= {
         "aram_audit_update",
