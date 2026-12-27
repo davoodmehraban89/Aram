@@ -112,8 +112,11 @@ def main() -> int:
     if not source_ok:
         return 1
 
+    # Do not use pip-audit --strict here: strict mode exits before emitting its
+    # JSON report when a dependency is skipped. We need the structured
+    # skip_reason record so this gate can reject it explicitly and fail closed.
     result = subprocess.run(
-        ["pip-audit", "--strict", "--progress-spinner", "off", "--format", "json"],
+        ["pip-audit", "--progress-spinner", "off", "--format", "json"],
         capture_output=True,
         text=True,
         check=False,
@@ -127,7 +130,9 @@ def main() -> int:
     try:
         report = json.loads(result.stdout)
     except json.JSONDecodeError as exc:
-        print(f"pip-audit did not return valid JSON: {exc}", file=sys.stderr)
+        stderr_detail = result.stderr.strip()
+        detail = f"; pip-audit stderr: {stderr_detail}" if stderr_detail else ""
+        print(f"pip-audit did not return valid JSON: {exc}{detail}", file=sys.stderr)
         return 1
     accepted, message = assess_report(report)
     print(message, file=sys.stdout if accepted else sys.stderr)
