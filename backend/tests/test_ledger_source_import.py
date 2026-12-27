@@ -670,7 +670,11 @@ def test_confirm_rejects_preview_after_user_switches_fiscal_period(session, tmp_
     assert session.query(SourceDocument).filter_by(year_id=year_b.id).count() == 0
 
 
-def test_confirm_rejects_preview_created_by_previous_parser_version(session, tmp_path):
+def test_confirm_rejects_preview_created_by_previous_parser_version(
+    session, tmp_path, monkeypatch
+):
+    from aram_backend.services import ledger_source_import as ledger_source_service
+
     company = Company(code="PARSER-VERSION", name="Synthetic parser version")
     session.add(company)
     session.flush()
@@ -680,6 +684,7 @@ def test_confirm_rejects_preview_created_by_previous_parser_version(session, tmp
     user = create_user(session, username="parser-version", password="synthetic-password")
     mapping = _seed_mapping(session, year, user)
     content = source_book(source_row())
+    monkeypatch.setattr(ledger_source_service, "SOURCE_PARSER_VERSION", "1404-source-v2")
     preview = preview_source_ledger(
         session,
         year_id=year.id,
@@ -688,12 +693,7 @@ def test_confirm_rejects_preview_created_by_previous_parser_version(session, tmp
         content=content,
         mapping_version_id=mapping.id,
     )
-    stored_preview = session.get(LedgerSourcePreview, preview["preview_id"])
-    assert stored_preview is not None
-    stored_preview.preview_json = {
-        **stored_preview.preview_json,
-        "parser_version": "1404-source-v2",
-    }
+    monkeypatch.setattr(ledger_source_service, "SOURCE_PARSER_VERSION", "1404-source-v3")
 
     with pytest.raises(LedgerSourceConflict, match="نسخه تحلیل فایل تغییر کرده"):
         confirm_source_ledger(
