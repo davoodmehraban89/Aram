@@ -74,7 +74,11 @@ def assess_report(report: Any) -> tuple[bool, str]:
                 if isinstance(name, str)
                 else ""
             )
-            if normalized_name == local_project_name and reason == local_skip_reason:
+            if (
+                normalized_name == local_project_name
+                and reason == local_skip_reason
+                and set(dependency) == {"name", "skip_reason"}
+            ):
                 local_project_skips += 1
                 if local_project_skips == 1:
                     continue
