@@ -76,7 +76,10 @@ def assess_report(report: Any) -> tuple[bool, str]:
                 if local_project_skips == 1:
                     continue
                 return False, "pip-audit reported the local project skip more than once"
-            return False, f"pip-audit skipped dependency {name or '<unknown>'}: {reason or 'unspecified'}"
+            return (
+                False,
+                f"pip-audit skipped dependency {name or '<unknown>'}: {reason or 'unspecified'}",
+            )
         if not isinstance(dependency.get("name"), str) or not dependency.get("name"):
             return False, "pip-audit returned a dependency without a valid name"
         if not isinstance(dependency.get("version"), str) or not dependency.get("version"):
