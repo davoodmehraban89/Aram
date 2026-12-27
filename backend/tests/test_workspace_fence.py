@@ -371,11 +371,12 @@ def test_every_source_table_raw_dml_is_fenced(identity_engine, tmp_path):
             f"DELETE FROM {table}",
             f"INSERT INTO {table} ({columns}) SELECT {columns} FROM {table}",
         ):
-            expected = (
-                "ledger source records are immutable|legacy writes sealed"
-                if table in {"ledger_source_versions", "ledger_source_receipts"}
-                else "legacy writes sealed"
-            )
+            if table in {"ledger_source_versions", "ledger_source_receipts"}:
+                expected = "ledger source records are immutable|legacy writes sealed"
+            elif table == "ledger_source_previews":
+                expected = "ledger source preview is immutable except confirmation|legacy writes sealed"
+            else:
+                expected = "legacy writes sealed"
             with pytest.raises(DBAPIError, match=expected), engine.begin() as conn:
                 conn.execute(text(sql))
     from aram_backend.services.schema import require_triggers
