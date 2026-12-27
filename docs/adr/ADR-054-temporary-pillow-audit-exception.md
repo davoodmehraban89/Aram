@@ -47,8 +47,9 @@ by `backend/scripts/check_pip_audit.py`:
   `--fix`.
 - Accept only one finding: package `pillow`, exact version `13.0.0`, exact
   vulnerability `CVE-2026-137940`, and an explicitly empty `fix_versions` list.
-- Fail closed for any other vulnerability, multiple findings, skipped or
-  malformed dependency records, unexpected fix actions, malformed output, a
+- Fail closed for any other vulnerability, multiple findings, any other or
+  duplicate skipped dependency, malformed dependency records, unexpected fix
+  actions, malformed output, a
   changed Pillow version, a reported fix version, an audit execution/network
   failure, or disappearance of the advisory.
 - When the advisory disappears or a fix is published, the CI gate intentionally
