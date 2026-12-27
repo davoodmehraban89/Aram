@@ -32,7 +32,10 @@ risk, not a claim that Pillow 13.0.0 is patched.
 Keep the dependency audit active, with a temporary and exact exception implemented
 by `backend/scripts/check_pip_audit.py`:
 
-- Run installed-environment `pip-audit --strict` on every Backend CI run.
+- Run installed-environment `pip-audit --format json` on every Backend CI run.
+  Do not use `--strict` in this wrapper: strict mode exits before emitting the
+  JSON report for skipped dependencies, preventing structured fail-closed
+  inspection of their `skip_reason` records.
 - Scan every Python module under `backend/src/aram_backend` and fail if an `ImageMath` reference is introduced while this exception is active.
 - Parse pip-audit's JSON envelope (`dependencies` and `fixes`). Require every
   dependency to have a name, version and vulnerability list; reject any
