@@ -1263,6 +1263,17 @@ def test_postgres_exact_rial_source_import_replay(postgres_session, tmp_path):
     ).count() == 1
     session.commit()
     engine = session.get_bind()
+    with pytest.raises(
+        DBAPIError, match="ledger source preview is immutable except confirmation"
+    ):
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    "UPDATE ledger_source_previews SET preview_json = '{}' "
+                    "WHERE preview_id = :preview_id"
+                ),
+                {"preview_id": preview["preview_id"]},
+            )
     with pytest.raises(DBAPIError, match="ledger source records are immutable"):
         with engine.begin() as connection:
             connection.execute(
