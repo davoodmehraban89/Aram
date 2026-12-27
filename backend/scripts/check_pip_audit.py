@@ -35,10 +35,7 @@ def _local_project_identity() -> tuple[str, str]:
     if not isinstance(name, str) or not name or not isinstance(version, str) or not version:
         raise ValueError("backend project name/version is missing")
     normalized_name = re.sub(r"[-_.]+", "-", name).lower()
-    reason = (
-        "Dependency not found on PyPI and could not be audited: "
-        f"{name} ({version})"
-    )
+    reason = f"Dependency not found on PyPI and could not be audited: {name} ({version})"
     return normalized_name, reason
 
 
@@ -69,11 +66,7 @@ def assess_report(report: Any) -> tuple[bool, str]:
         if "skip_reason" in dependency:
             name = dependency.get("name")
             reason = dependency.get("skip_reason")
-            normalized_name = (
-                re.sub(r"[-_.]+", "-", name).lower()
-                if isinstance(name, str)
-                else ""
-            )
+            normalized_name = re.sub(r"[-_.]+", "-", name).lower() if isinstance(name, str) else ""
             if (
                 normalized_name == local_project_name
                 and reason == local_skip_reason
@@ -83,10 +76,7 @@ def assess_report(report: Any) -> tuple[bool, str]:
                 if local_project_skips == 1:
                     continue
                 return False, "pip-audit reported the local project skip more than once"
-            return False, (
-                f"pip-audit skipped dependency {name or '<unknown>'}: "
-                f"{reason or 'unspecified'}"
-            )
+            return False, f"pip-audit skipped dependency {name or '<unknown>'}: {reason or 'unspecified'}"
         if not isinstance(dependency.get("name"), str) or not dependency.get("name"):
             return False, "pip-audit returned a dependency without a valid name"
         if not isinstance(dependency.get("version"), str) or not dependency.get("version"):
