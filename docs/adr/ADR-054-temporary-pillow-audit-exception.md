@@ -38,9 +38,13 @@ by `backend/scripts/check_pip_audit.py`:
   inspection of their `skip_reason` records.
 - Scan every Python module under `backend/src/aram_backend` and fail if an `ImageMath` reference is introduced while this exception is active.
 - Parse pip-audit's JSON envelope (`dependencies` and `fixes`). Require every
-  dependency to have a name, version and vulnerability list; reject any
-  `skip_reason` record and any non-empty `fixes` array because this invocation
-  does not use `--fix`.
+  resolved dependency to have a name, version and vulnerability list. Permit at
+  most one skipped record for the local `aram-backend` project, only when its
+  normalized name and exact skip reason match the name/version in
+  `backend/pyproject.toml`; reject every other or duplicate `skip_reason`
+  record. This local project is not a third-party PyPI dependency.
+- Reject any non-empty `fixes` array because this invocation does not use
+  `--fix`.
 - Accept only one finding: package `pillow`, exact version `13.0.0`, exact
   vulnerability `CVE-2026-137940`, and an explicitly empty `fix_versions` list.
 - Fail closed for any other vulnerability, multiple findings, skipped or
@@ -60,9 +64,10 @@ is changed by this ADR.
 ## Verification
 
 The gate has unit tests for the exact accepted finding, stale advisory, published
-fix version, changed package version, unrelated/second vulnerabilities, skipped
-dependencies, unexpected fix actions, malformed dependency records/output, and
-the runtime ImageMath source guard. The full Backend CI still runs tests/coverage, Ruff, Mypy and
+fix version, changed package version, unrelated/second vulnerabilities, the
+exact local-project skip allow-list (including wrong-version, duplicate and
+unrelated skips), unexpected fix actions, malformed dependency records/output,
+and the runtime ImageMath source guard. The full Backend CI still runs tests/coverage, Ruff, Mypy and
 both migration dialects. The exception itself is re-evaluated from pip-audit's
 live JSON output on every run.
 
