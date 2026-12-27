@@ -63,9 +63,9 @@ def _install_ledger_source_immutability(conn: Connection) -> None:
                 function = f"{name}_fn"
                 conn.execute(
                     text(
-                        f"CREATE OR REPLACE FUNCTION {function}() RETURNS trigger AS $ "
+                        f"CREATE OR REPLACE FUNCTION {function}() RETURNS trigger AS $ledger$ "
                         "BEGIN RAISE EXCEPTION 'ledger source records are immutable'; END; "
-                        "$ LANGUAGE plpgsql"
+                        "$ledger$ LANGUAGE plpgsql"
                     )
                 )
                 conn.execute(text(f"DROP TRIGGER IF EXISTS {name} ON {table}"))
