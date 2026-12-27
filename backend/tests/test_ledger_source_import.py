@@ -10,7 +10,8 @@ from zipfile import ZipFile
 
 import pytest
 from openpyxl import Workbook, load_workbook
-from sqlalchemy import func, select, update
+from sqlalchemy import func, select, text, update
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import sessionmaker
 
 from aram_backend.ingestion import register_source_document
@@ -710,6 +711,63 @@ def test_confirm_rejects_preview_created_by_previous_parser_version(session, tmp
         )
     assert session.query(SourceDocument).filter_by(year_id=year.id).count() == 0
     assert session.query(LedgerBalance).filter_by(year_id=year.id).count() == 0
+
+
+def test_confirmed_ledger_versions_and_receipts_are_immutable_in_draft(session, tmp_path):
+    company = Company(code="IMMUTABLE-SOURCE", name="Synthetic immutable source")
+    session.add(company)
+    session.flush()
+    year = FiscalYear(company_id=company.id, year=1404)
+    session.add(year)
+    session.flush()
+    user = create_user(session, username="immutable-source", password="synthetic-password")
+    mapping = _seed_mapping(session, year, user)
+    content = source_book(source_row())
+    preview = preview_source_ledger(
+        session,
+        year_id=year.id,
+        user=user,
+        filename="source_1404.xlsx",
+        content=content,
+        mapping_version_id=mapping.id,
+    )
+    result = confirm_source_ledger(
+        session,
+        year_id=year.id,
+        user=user,
+        filename="source_1404.xlsx",
+        content=content,
+        preview_id=preview["preview_id"],
+        file_sha256=preview["file_sha256"],
+        mapping_version_id=mapping.id,
+        request_key="immutable-source-once",
+        acknowledge_warnings=False,
+        store=SourceStore(tmp_path / "store"),
+    )
+    session.commit()
+    engine = session.get_bind()
+
+    with pytest.raises(DBAPIError, match="ledger source records are immutable"):
+        with engine.begin() as connection:
+            connection.execute(
+                text("UPDATE ledger_source_versions SET filename = 'tampered.xlsx' WHERE id = :id"),
+                {"id": result["ledger_source_version_id"]},
+            )
+    with pytest.raises(DBAPIError, match="ledger source records are immutable"):
+        with engine.begin() as connection:
+            connection.execute(
+                text("UPDATE ledger_source_receipts SET request_key = 'tampered' WHERE id = :id"),
+                {"id": result["receipt_id"]},
+            )
+    with pytest.raises(DBAPIError, match="ledger source records are immutable"):
+        with engine.begin() as connection:
+            connection.execute(
+                text("DELETE FROM ledger_source_receipts WHERE id = :id"),
+                {"id": result["receipt_id"]},
+            )
+
+    assert session.get(LedgerSourceVersion, result["ledger_source_version_id"]).filename == "source_1404.xlsx"
+    assert session.get(LedgerSourceReceipt, result["receipt_id"]).request_key == "immutable-source-once"
 
 
 def test_late_import_failure_rolls_back_and_same_preview_can_be_retried(
