@@ -766,8 +766,10 @@ def test_confirmed_ledger_versions_and_receipts_are_immutable_in_draft(session, 
                 {"id": result["receipt_id"]},
             )
 
-    assert session.get(LedgerSourceVersion, result["ledger_source_version_id"]).filename == "source_1404.xlsx"
-    assert session.get(LedgerSourceReceipt, result["receipt_id"]).request_key == "immutable-source-once"
+    version = session.get(LedgerSourceVersion, result["ledger_source_version_id"])
+    receipt = session.get(LedgerSourceReceipt, result["receipt_id"])
+    assert version is not None and version.filename == "source_1404.xlsx"
+    assert receipt is not None and receipt.request_key == "immutable-source-once"
 
 
 def test_late_import_failure_rolls_back_and_same_preview_can_be_retried(
