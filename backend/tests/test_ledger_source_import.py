@@ -1250,6 +1250,29 @@ def test_postgres_exact_rial_source_import_replay(postgres_session, tmp_path):
     assert session.query(LedgerBalance).filter_by(
         year_id=year.id, ledger_source_version_id=result["ledger_source_version_id"]
     ).count() == 1
+    session.commit()
+    engine = session.get_bind()
+    with pytest.raises(DBAPIError, match="ledger source records are immutable"):
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    "UPDATE ledger_source_versions SET filename = 'tampered.xlsx' "
+                    "WHERE id = :id"
+                ),
+                {"id": result["ledger_source_version_id"]},
+            )
+    with pytest.raises(DBAPIError, match="ledger source records are immutable"):
+        with engine.begin() as connection:
+            connection.execute(
+                text("UPDATE ledger_source_receipts SET request_key = 'tampered' WHERE id = :id"),
+                {"id": result["receipt_id"]},
+            )
+    with pytest.raises(DBAPIError, match="ledger source records are immutable"):
+        with engine.begin() as connection:
+            connection.execute(
+                text("DELETE FROM ledger_source_receipts WHERE id = :id"),
+                {"id": result["receipt_id"]},
+            )
 
 
 def test_postgres_serializes_concurrent_source_imports_and_replays_same_request(
