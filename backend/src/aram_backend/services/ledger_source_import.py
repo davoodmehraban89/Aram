@@ -110,7 +110,7 @@ def source_row_to_ledger_record(row: SourceRow) -> LedgerRecord:
 
 
 MAX_SOURCE_LEDGER_BYTES = 64 * 1024 * 1024
-SOURCE_PARSER_VERSION = "1404-source-v2"
+SOURCE_PARSER_VERSION = "1404-source-v3"
 PREVIEW_TTL = timedelta(minutes=30)
 
 
