@@ -54,7 +54,7 @@ def test_gate_rejects_local_project_skip_with_a_changed_version():
     project_name, skip_reason = _module._local_project_identity()
     candidate = report()
     candidate["dependencies"].append(
-        {"name": project_name, "skip_reason": skip_reason.replace("0.1.1", "0.1.2")}
+        {"name": project_name, "skip_reason": f"{skip_reason} (unverified)"}
     )
     accepted, message = assess_report(candidate)
     assert not accepted
@@ -73,6 +73,17 @@ def test_gate_rejects_duplicate_local_project_skip_records():
     accepted, message = assess_report(candidate)
     assert not accepted
     assert "more than once" in message
+
+
+def test_gate_rejects_local_project_skip_with_unexpected_fields():
+    project_name, skip_reason = _module._local_project_identity()
+    candidate = report()
+    candidate["dependencies"].append(
+        {"name": project_name, "skip_reason": skip_reason, "vulns": []}
+    )
+    accepted, message = assess_report(candidate)
+    assert not accepted
+    assert "skipped dependency" in message
 
 
 def test_gate_fails_when_advisory_disappears():
