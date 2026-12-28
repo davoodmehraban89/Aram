@@ -102,6 +102,48 @@ def test_exact_integer_from_numeric_xml_not_binary_float():
     assert row.amounts["Debit"] == 9007199254740993
 
 
+def test_numeric_code_xml_spelling_is_retained_but_identity_is_exact():
+    values = list(data_row(account=8161))
+    values[7] = 7
+    values[11] = 1
+    values[17] = 4
+    content = workbook_bytes(tuple(values))
+    out = BytesIO()
+    with ZipFile(BytesIO(content)) as old, ZipFile(out, "w") as new:
+        for name in old.namelist():
+            value = old.read(name)
+            if name == "xl/worksheets/sheet1.xml":
+                for cell, before, after in (
+                    (b"E3", b"8161", b"8.161E+3"),
+                    (b"H3", b"7", b"7.0"),
+                    (b"L3", b"1", b"1.0"),
+                    (b"R3", b"4", b"4E0"),
+                ):
+                    original = b'<c r="' + cell + b'" t="n"><v>' + before + b"</v></c>"
+                    assert original in value
+                    replacement = original.replace(before + b"</v>", after + b"</v>")
+                    value = value.replace(original, replacement)
+            new.writestr(name, value)
+    [row] = list(iter_source_rows(out.getvalue(), current_year=1404))
+    assert not row.issues
+    assert (row.values[4], row.values[7], row.values[11], row.values[17]) == (
+        "8.161E+3", "7.0", "1.0", "4E0"
+    )
+    assert (row.code(4), row.code(7), row.code(11), row.code(17)) == ("8161", "7", "1", "4")
+    assert row.code(13) == "002"
+    assert row.code(15) == "03"
+
+
+def test_fractional_numeric_code_is_rejected_but_text_code_is_preserved():
+    rows = list(iter_source_rows(
+        workbook_bytes(data_row(account=8161.5), data_row(account="8161.5")),
+        current_year=1404,
+    ))
+    assert any(issue.column == "E" and "integer code" in issue.reason for issue in rows[0].issues)
+    assert not rows[1].issues
+    assert rows[1].code(4) == "8161.5"
+
+
 def test_formula_with_cached_value_is_not_trusted():
     content = workbook_bytes(data_row(debit=1))
     out = BytesIO()

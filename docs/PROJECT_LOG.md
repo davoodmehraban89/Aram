@@ -315,3 +315,9 @@ Live base0a8b2a590e5a34435515c234a2a028340c4a7f26, no openPR; postmergeCI4830432
 - Codex code review on exact head `6de531b` found no major issues. A separate security-review request is recorded on PR #221 and its response remains pending at this checkpoint.
 - ADR-054 remains a temporary fail-closed CI exception for the single transitive Pillow 13.0.0 / CVE-2026-137940 finding while no patched PyPI release is listed. The gate passed the actual pip-audit JSON envelope and the runtime ImageMath source scan (108 modules); this does not mean Pillow is patched.
 - Stage 2B remains unmerged and unexposed as a PR: branch `codex/aram-1404-stage2-persistence-prep` at `0050721dc1886bce17f47c4593f50c0f42d5d4e9`, 19 files / +2,961/-66 overall. Rebase only after Stage 2A integration; rerun exact-head gates. No release, physical offline customer acceptance, financial acceptance or Stage 3 activation is claimed.
+
+## 2026-12-28 — Stage 2A numeric-code review follow-up
+
+- Verified base `0d03ae6551733a35e4ec92772954fc306e0897f8` and previous #221 head `75640c79e27c1ba4b8c9c68d16b2e63f58c5383d`: all four workflows passed; 1,341 backend tests passed, 108 skipped, 2 deselected, 91.38% coverage. Backend run: https://github.com/davoodmehraban89/Aram/actions/runs/52063951814. ADR-054 residual Pillow risk remains.
+- Addressed shared parser finding from #226: numeric OOXML account/detail codes get exact integer identity while raw source values and text leading zeros survive. Fractional or excessively wide numeric codes are diagnosed. Added real XLSX regression. Exact-head tests and independent review are pending; no merge or financial acceptance claimed.
+- Recovery: retain previous branch head and compare only approved paths; the original workbook and reference data are untouched. #226 is a dependent draft and must be reconciled after Stage 2A acceptance.

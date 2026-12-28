@@ -4,6 +4,8 @@
 
 ## Active execution and continuation
 
+**2026-12-28 live checkpoint:** #221 at `75640c79e27c1ba4b8c9c68d16b2e63f58c5383d` passed all four workflows, including 1,341 backend tests and 91.38% coverage, with the temporary ADR-054 Pillow exception. #226 at `090cf6948833eee666154899d55f898f7dff52cf` is a draft integration candidate, not accepted; its previous Backend CI passed 1,361 tests and failed two test fixtures while migration and full-volume Source T1 passed. Codex found a numeric-code mismatch and SQLite replacement bypass. The current parser correction retains raw XML, derives exact integral numeric identities, preserves textual codes, and needs new exact-head T1/CI. Do not merge either candidate until its applicable gates and review are current. Stage 2B will be re-scoped against the accepted Stage 2A base before integration.
+
 **Current WO-A status:** #206 accepted after API evidence. Task A merged as
 [#216](https://github.com/davoodmehraban89/Aram/pull/216) at
 `0d8fbe7aea302f5f85bbf294777cf4d26b607e2c`; Task B merged as

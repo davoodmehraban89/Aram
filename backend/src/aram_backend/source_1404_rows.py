@@ -14,6 +14,8 @@ from posixpath import normpath
 from xml.etree import ElementTree as ET
 from zipfile import BadZipFile, ZipFile
 
+from aram_backend.domain.normalization import normalize_code
+
 SOURCE_HEADERS = (
     "یادداشت کل", "شرح کل", "یادداشت جزء", "جاری / سرمایه ای", "حساب",
     "نوع", "year", "kol", "KOL_NAME", "AccountId", "ACCOUNT_NAME",
@@ -22,6 +24,8 @@ SOURCE_HEADERS = (
     "CLOSING", "طبقه بندی", "مانده صورت مالی",
 )
 _MONEY_COLUMNS = (19, 20, 21, 22, 23, 25)
+# Code fields only: textual spellings remain untouched, numeric XML is decoded exactly.
+_CODE_LENGTHS = {4: 64, 7: 64, 9: 128, 11: 128, 13: 128, 15: 128, 17: 128}
 _REQUIRED_MONEY_COLUMNS = frozenset({19, 20, 21, 23})
 _NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 _REL = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
@@ -69,6 +73,13 @@ class SourceRow:
     extra_cells: tuple[SourceExtraCell, ...] = ()
     formula_columns: tuple[str, ...] = ()
     formula_cells: tuple[SourceFormulaCell, ...] = ()
+    numeric_codes: tuple[tuple[int, str], ...] = ()
+
+    def code(self, index: int) -> str | None:
+        """Derived code for matching; values always keeps the original XML spelling."""
+        return next(
+            (code for column, code in self.numeric_codes if column == index), self.values[index]
+        )
 
 
 def _normalize(value: str | None) -> str:
@@ -131,12 +142,14 @@ def _read_cells(
     tuple[str, ...],
     tuple[SourceFormulaCell, ...],
     tuple[str, ...],
+    tuple[int, ...],
 ]:
     values: list[str | None] = [None] * len(SOURCE_HEADERS)
     extra_cells: list[SourceExtraCell] = []
     formula_columns: list[str] = []
     formula_cells: list[SourceFormulaCell] = []
     boolean_columns: list[str] = []
+    numeric_code_columns: list[int] = []
     used: set[int] = set()
     for cell in element.findall(_NS + "c"):
         ref = cell.attrib.get("r", "")
@@ -187,12 +200,15 @@ def _read_cells(
             values[index] = "#FORMULA"
         else:
             values[index] = raw
+            if kind == "n" and index in _CODE_LENGTHS and raw not in (None, ""):
+                numeric_code_columns.append(index)
     return (
         tuple(values),
         tuple(extra_cells),
         tuple(formula_columns),
         tuple(formula_cells),
         tuple(boolean_columns),
+        tuple(numeric_code_columns),
     )
 
 
@@ -216,9 +232,25 @@ def _data_row(
     formula_columns: tuple[str, ...] = (),
     formula_cells: tuple[SourceFormulaCell, ...] = (),
     boolean_columns: tuple[str, ...] = (),
+    numeric_code_columns: tuple[int, ...] = (),
 ) -> SourceRow:
     issues: list[SourceRowIssue] = []
     amounts: dict[str, int | None] = {}
+    numeric_codes: list[tuple[int, str]] = []
+    for index in numeric_code_columns:
+        column = chr(ord("A") + index)
+        try:
+            numeric = Decimal(values[index] or "")
+            limit = _CODE_LENGTHS[index]
+            # Bound exponent expansion before converting Decimal to an integer.
+            if not numeric.is_finite() or (not numeric.is_zero() and numeric.adjusted() >= limit):
+                raise ValueError("invalid numeric code")
+            code = normalize_code(numeric, row=number, field=column)
+            if len(code) > limit:
+                raise ValueError("numeric code exceeds field width")
+            numeric_codes.append((index, code))
+        except (InvalidOperation, ValueError):
+            issues.append(SourceRowIssue(column, "invalid exact integer code"))
     money_columns = {chr(ord("A") + index) for index in _MONEY_COLUMNS}
     core_columns = {chr(ord("A") + index) for index in range(len(SOURCE_HEADERS))}
     for column in boolean_columns:
@@ -281,6 +313,7 @@ def _data_row(
         extra_cells,
         formula_columns,
         formula_cells,
+        tuple(numeric_codes),
     )
 
 
@@ -312,6 +345,7 @@ def iter_source_rows(content: bytes, *, current_year: int) -> Iterator[SourceRow
                             formula_columns,
                             formula_cells,
                             boolean_columns,
+                            numeric_code_columns,
                         ) = _read_cells(element, shared, number)
                         if number == 2:
                             for index, expected in enumerate(SOURCE_HEADERS):
@@ -346,6 +380,7 @@ def iter_source_rows(content: bytes, *, current_year: int) -> Iterator[SourceRow
                                     formula_columns=formula_columns,
                                     formula_cells=formula_cells,
                                     boolean_columns=boolean_columns,
+                                    numeric_code_columns=numeric_code_columns,
                                 )
                     element.clear()
             if not header_seen:
