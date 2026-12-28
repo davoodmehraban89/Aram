@@ -175,7 +175,7 @@ def test_source_row_conversion_refuses_comparative_or_invalid_rows(row_factory):
     with pytest.raises(LedgerSourceError):
         source_row_to_ledger_record(row)
 
-def _seed_mapping(session, year, user):
+def _seed_mapping(session, year, user, *, account_code="008161", t1_code="01", t4_code="004"):
     document = register_source_document(
         session,
         year_id=year.id,
@@ -202,11 +202,11 @@ def _seed_mapping(session, year, user):
             year_id=year.id,
             mapping_version_id=version.id,
             source_row=2,
-            account_code="008161",
+            account_code=account_code,
             entry_type="O",
             cap_class="جاری",
-            t1_code="01",
-            t4_code="004",
+            t1_code=t1_code,
+            t4_code=t4_code,
             note_number="12",
             note_title="عنوان یادداشت",
             subnote_title="شرح فرعی",
@@ -216,6 +216,60 @@ def _seed_mapping(session, year, user):
     )
     session.flush()
     return version
+
+
+def test_numeric_xml_codes_match_and_persist_without_losing_raw_spelling(session, tmp_path):
+    company = Company(code="NUMERIC-SOURCE", name="Synthetic numeric source")
+    session.add(company)
+    session.flush()
+    year = FiscalYear(company_id=company.id, year=1404)
+    session.add(year)
+    session.flush()
+    user = create_user(session, username="numeric-source", password="synthetic-password")
+    mapping = _seed_mapping(session, year, user, account_code="8161", t1_code="1", t4_code="4")
+    values = list(source_row(account=8161))
+    values[11] = 1
+    values[17] = 4
+    out = BytesIO()
+    with ZipFile(BytesIO(source_book(tuple(values)))) as old, ZipFile(out, "w") as new:
+        for name in old.namelist():
+            value = old.read(name)
+            if name == "xl/worksheets/sheet1.xml":
+                for original, replacement in (
+                    (b'<c r="E3" t="n"><v>8161</v>', b'<c r="E3" t="n"><v>8161.0</v>'),
+                    (b'<c r="L3" t="n"><v>1</v>', b'<c r="L3" t="n"><v>1E0</v>'),
+                    (b'<c r="R3" t="n"><v>4</v>', b'<c r="R3" t="n"><v>4.0</v>'),
+                ):
+                    assert original in value
+                    value = value.replace(original, replacement)
+            new.writestr(name, value)
+    content = out.getvalue()
+    preview = preview_source_ledger(
+        session, year_id=year.id, user=user, filename="numeric.xlsx",
+        content=content, mapping_version_id=mapping.id,
+    )
+    assert preview["mapping_counts"]["matched"] == 1
+    sample = preview["sample_rows"][0]
+    assert sample["account_code"] == "8161"
+    assert sample["detail_codes"] == ["1", "002", "03", "4"]
+    result = confirm_source_ledger(
+        session, year_id=year.id, user=user, filename="numeric.xlsx",
+        content=content, preview_id=preview["preview_id"],
+        file_sha256=preview["file_sha256"], mapping_version_id=mapping.id,
+        request_key="numeric-source-once", acknowledge_warnings=False,
+        store=SourceStore(tmp_path / "store"),
+    )
+    row = session.query(LedgerBalance).filter_by(
+        ledger_source_version_id=result["ledger_source_version_id"]
+    ).one()
+    assert row.mapping_status == "matched"
+    assert row.subsidiary_code == "8161"
+    assert row.detail1_code == "1"
+    assert row.detail2_code == "002"
+    assert row.detail4_code == "4"
+    assert (row.source_columns_json[4], row.source_columns_json[11], row.source_columns_json[17]) == (
+        "8161.0", "1E0", "4.0"
+    )
 
 
 def test_preview_is_bound_to_year_actor_file_and_confirmed_mapping_version(session):
@@ -683,8 +737,11 @@ def test_confirm_rejects_preview_created_by_previous_parser_version(
     session.flush()
     user = create_user(session, username="parser-version", password="synthetic-password")
     mapping = _seed_mapping(session, year, user)
+    document_count = session.query(SourceDocument).filter_by(year_id=year.id).count()
+    assert document_count == 1  # The confirmed mapping already owns a source document.
+    parser_version = ledger_source_service.SOURCE_PARSER_VERSION
     content = source_book(source_row())
-    monkeypatch.setattr(ledger_source_service, "SOURCE_PARSER_VERSION", "1404-source-v2")
+    monkeypatch.setattr(ledger_source_service, "SOURCE_PARSER_VERSION", "1404-source-v3")
     preview = preview_source_ledger(
         session,
         year_id=year.id,
@@ -693,7 +750,7 @@ def test_confirm_rejects_preview_created_by_previous_parser_version(
         content=content,
         mapping_version_id=mapping.id,
     )
-    monkeypatch.setattr(ledger_source_service, "SOURCE_PARSER_VERSION", "1404-source-v3")
+    monkeypatch.setattr(ledger_source_service, "SOURCE_PARSER_VERSION", parser_version)
 
     with pytest.raises(LedgerSourceConflict, match="نسخه تحلیل فایل تغییر کرده"):
         confirm_source_ledger(
@@ -709,8 +766,10 @@ def test_confirm_rejects_preview_created_by_previous_parser_version(
             acknowledge_warnings=False,
             store=SourceStore(tmp_path / "store"),
         )
-    assert session.query(SourceDocument).filter_by(year_id=year.id).count() == 0
+    assert session.query(SourceDocument).filter_by(year_id=year.id).count() == document_count
     assert session.query(LedgerBalance).filter_by(year_id=year.id).count() == 0
+    assert session.query(LedgerSourceVersion).filter_by(year_id=year.id).count() == 0
+    assert session.query(LedgerSourceReceipt).filter_by(year_id=year.id).count() == 0
 
 
 def test_confirmed_ledger_versions_and_receipts_are_immutable_in_draft(session, tmp_path):
@@ -777,10 +836,56 @@ def test_confirmed_ledger_versions_and_receipts_are_immutable_in_draft(session, 
                 {"id": result["receipt_id"]},
             )
 
+    # Each conflict key is exercised separately, with SQLite's default
+    # non-recursive triggers. A generic FK/unique failure is not sufficient.
+    receipt_table = LedgerSourceReceipt.__table__
+    version_table = LedgerSourceVersion.__table__
+    preview_table = LedgerSourcePreview.__table__
+    attempts = (
+        (receipt_table, "id", result["receipt_id"], {
+            "request_key": "'different-request'", "preview_id": "'unused-preview'",
+            "ledger_source_version_id": "ledger_source_version_id + 100",
+        }),
+        (receipt_table, "id", result["receipt_id"], {
+            "id": "id + 100", "preview_id": "'unused-preview'",
+            "ledger_source_version_id": "ledger_source_version_id + 100",
+        }),
+        (receipt_table, "id", result["receipt_id"], {
+            "id": "id + 100", "request_key": "'different-request'",
+            "ledger_source_version_id": "ledger_source_version_id + 100",
+        }),
+        (receipt_table, "id", result["receipt_id"], {
+            "id": "id + 100", "request_key": "'different-request'",
+            "preview_id": "'unused-preview'",
+        }),
+        (version_table, "id", result["ledger_source_version_id"], {"version": "version + 100"}),
+        (version_table, "id", result["ledger_source_version_id"], {"id": "id + 100"}),
+        (preview_table, "preview_id", preview["preview_id"], {"filename": "'tampered.xlsx'"}),
+    )
+    for table, pk, value, overrides in attempts:
+        columns = [column.name for column in table.columns]
+        projection = ", ".join(overrides.get(column, column) for column in columns)
+        sql = (
+            f"INSERT OR REPLACE INTO {table.name} ({', '.join(columns)}) "
+            f"SELECT {projection} FROM {table.name} WHERE {pk} = :value"
+        )
+        with pytest.raises(DBAPIError, match="ledger source .*immutable"):
+            with engine.begin() as connection:
+                connection.execute(text("PRAGMA recursive_triggers=OFF"))
+                connection.execute(text(sql), {"value": value})
+
     version = session.get(LedgerSourceVersion, result["ledger_source_version_id"])
     receipt = session.get(LedgerSourceReceipt, result["receipt_id"])
     assert version is not None and version.filename == "source_1404.xlsx"
     assert receipt is not None and receipt.request_key == "immutable-source-once"
+    replay = confirm_source_ledger(
+        session, year_id=year.id, user=user, filename="source_1404.xlsx",
+        content=content, preview_id=preview["preview_id"], file_sha256=preview["file_sha256"],
+        mapping_version_id=mapping.id, request_key="immutable-source-once",
+        acknowledge_warnings=False, store=SourceStore(tmp_path / "store"),
+    )
+    assert replay["replayed"] is True
+    assert replay["receipt_id"] == result["receipt_id"]
 
 
 def test_late_import_failure_rolls_back_and_same_preview_can_be_retried(
@@ -887,6 +992,15 @@ def _independent_source_oracle(
     def normal(value: object) -> str:
         return "" if value is None else str(value).translate(translation).strip()
 
+    def normal_code(value: object) -> str:
+        # Independent oracle: OpenPyXL preserves the cell's numeric-vs-text type.
+        if isinstance(value, (int, float, Decimal)) and not isinstance(value, bool):
+            number = Decimal(str(value))
+            if number.is_finite() and number == number.to_integral_value():
+                return str(int(number))
+            raise ValueError("non-integral code")
+        return normal(value)
+
     def normal_text(value: object) -> str:
         return " ".join(normal(value).split()).casefold()
 
@@ -899,15 +1013,15 @@ def _independent_source_oracle(
         for values in sheet.iter_rows(min_row=2, max_col=12, values_only=True):
             if not any(value is not None and str(value).strip() for value in values):
                 continue
-            account = normal(values[0])
+            account = normal_code(values[0])
             entry_type = normal(values[5]).upper()
             if not account or not entry_type:
                 continue
             by_account_type.setdefault((account, entry_type), []).append(
                 {
-                    "t1": normal(values[1]),
+                    "t1": normal_code(values[1]),
                     "cap_class": normal_text(values[2]),
-                    "t4": normal(values[3]),
+                    "t4": normal_code(values[3]),
                     "note_number": normal(values[6]),
                     "note_title": normal(values[7]),
                     "subnote_title": normal(values[8]),
@@ -941,6 +1055,16 @@ def _independent_source_oracle(
                 value = values[index]
                 if value is None or not str(value).strip() or str(value).startswith("#"):
                     bad = True
+            for index in (4, 7, 9, 11, 13, 15, 17):
+                value = values[index]
+                try:
+                    if isinstance(value, bool):
+                        bad = True
+                    elif isinstance(value, (int, float, Decimal)):
+                        if len(normal_code(value)) > (64 if index in (4, 7) else 128):
+                            bad = True
+                except (InvalidOperation, ValueError):
+                    bad = True
             amount_values: dict[int, Decimal] = {}
             for index in (19, 20, 21, 22, 23):
                 value = values[index]
@@ -970,12 +1094,12 @@ def _independent_source_oracle(
                 if index in amount_values:
                     totals[name] += amount_values[index]
 
-            key = (normal(values[4]), normal(values[5]).upper())
+            key = (normal_code(values[4]), normal(values[5]).upper())
             matches = []
             for candidate in by_account_type.get(key, []):
-                if candidate["t1"] and candidate["t1"] != normal(values[11]):
+                if candidate["t1"] and candidate["t1"] != normal_code(values[11]):
                     continue
-                if candidate["t4"] and candidate["t4"] != normal(values[17]):
+                if candidate["t4"] and candidate["t4"] != normal_code(values[17]):
                     continue
                 if candidate["cap_class"] and candidate["cap_class"] != normal_text(values[3]):
                     continue

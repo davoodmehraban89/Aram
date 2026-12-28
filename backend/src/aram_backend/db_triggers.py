@@ -77,6 +77,41 @@ def _install_ledger_source_immutability(conn: Connection) -> None:
                 )
 
 
+def _install_ledger_source_replace_guards(conn: Connection) -> None:
+    """SQLite REPLACE can bypass DELETE triggers when recursive_triggers is off."""
+    if conn.dialect.name != "sqlite":
+        return
+    existing = set(inspect(conn).get_table_names())
+    conflicts = {
+        "ledger_source_versions": (
+            "id = NEW.id OR (year_id = NEW.year_id AND version = NEW.version)"
+        ),
+        "ledger_source_receipts": (
+            "id = NEW.id OR (year_id = NEW.year_id AND request_key = NEW.request_key) "
+            "OR preview_id = NEW.preview_id "
+            "OR ledger_source_version_id = NEW.ledger_source_version_id"
+        ),
+        "ledger_source_previews": "preview_id = NEW.preview_id",
+    }
+    for table, conflict in conflicts.items():
+        if table not in existing:
+            continue
+        name = f"aram_immutable_{table}_insert"
+        message = (
+            "ledger source preview is immutable except confirmation"
+            if table == "ledger_source_previews"
+            else "ledger source records are immutable"
+        )
+        conn.execute(text(f"DROP TRIGGER IF EXISTS {name}"))
+        conn.execute(
+            text(
+                f"CREATE TRIGGER {name} BEFORE INSERT ON {table} "
+                f"WHEN EXISTS (SELECT 1 FROM {table} WHERE {conflict}) "
+                f"BEGIN SELECT RAISE(ABORT, '{message}'); END"
+            )
+        )
+
+
 def _install_ledger_preview_confirmation_guard(conn: Connection) -> None:
     """Allow only the one-time confirmation marker to change on a saved preview."""
     if "ledger_source_previews" not in set(inspect(conn).get_table_names()):
@@ -155,6 +190,7 @@ def install_triggers(conn: Connection) -> None:
 
         install_fence(conn)
         _install_ledger_source_immutability(conn)
+        _install_ledger_source_replace_guards(conn)
         _install_ledger_preview_confirmation_guard(conn)
         from aram_backend.approval_guard import install as install_approval
 
@@ -438,6 +474,13 @@ def expected_trigger_names(dialect: str | None = None) -> frozenset[str]:
         for op in ("update", "delete")
     }
     names.add("aram_immutable_ledger_source_previews_update")
+    if dialect != "postgresql":
+        names |= {
+            f"aram_immutable_{table}_insert"
+            for table in (
+                "ledger_source_versions", "ledger_source_receipts", "ledger_source_previews"
+            )
+        }
     names |= {
         "aram_audit_update",
         "aram_audit_delete",

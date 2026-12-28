@@ -4,6 +4,8 @@
 
 ## Active execution and continuation
 
+**2026-12-28 live checkpoint:** #221's previous head `75640c79e27c1ba4b8c9c68d16b2e63f58c5383d` passed all four workflows (1,341 backend tests; 91.38% coverage), then received the numeric identity correction at `a4064d1be7b67bcd47bf3332394ae2927da80d33`. #226's previous head `090cf6948833eee666154899d55f898f7dff52cf` passed SQLite/PostgreSQL migration, fresh-checkout full-volume T1, Repo Hygiene and Windows trial; Backend CI had 1,361 passes and two failed fixtures. This draft carries the shared parser correction, exact numeric-code preview/persistence, SQLite replacement guards on versions/receipts/previews, and fixes for both failed fixtures. New exact-head CI/T1 and independent review are required. The canonical base is unchanged. Reconcile and re-scope #226 after #221 is accepted; no merge or release is claimed. ADR-054's documented residual risk remains.
+
 **Current WO-A status:** #206 accepted after API evidence. Task A merged as
 [#216](https://github.com/davoodmehraban89/Aram/pull/216) at
 `0d8fbe7aea302f5f85bbf294777cf4d26b607e2c`; Task B merged as

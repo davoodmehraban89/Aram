@@ -73,15 +73,15 @@ def source_row_to_ledger_record(row: SourceRow) -> LedgerRecord:
 
     return LedgerRecord(
         row_number=row.source_row,
-        account_code=values[4] or "",
-        general_code=values[7],
+        account_code=row.code(4) or "",
+        general_code=row.code(7),
         account_name=values[10] or "",
         source_year=row.year,
         entry_type=values[5] or "",
-        t1_code=values[11],
-        t2_code=values[13],
-        t3_code=values[15],
-        t4_code=values[17],
+        t1_code=row.code(11),
+        t2_code=row.code(13),
+        t3_code=row.code(15),
+        t4_code=row.code(17),
         opening=required_money("OPENING"),
         debit=required_money("Debit"),
         credit=required_money("Credit"),
@@ -110,7 +110,7 @@ def source_row_to_ledger_record(row: SourceRow) -> LedgerRecord:
 
 
 MAX_SOURCE_LEDGER_BYTES = 64 * 1024 * 1024
-SOURCE_PARSER_VERSION = "1404-source-v3"
+SOURCE_PARSER_VERSION = "1404-source-v4"
 PREVIEW_TTL = timedelta(minutes=30)
 
 
@@ -162,10 +162,10 @@ def _resolver_for_version(
 
 def _mapping_sample(row: SourceRow, resolver: MappingResolver) -> dict[str, object]:
     result = resolver.resolve(
-        account_code=row.values[4],
+        account_code=row.code(4),
         entry_type=row.values[5],
-        t1_code=row.values[11],
-        t4_code=row.values[17],
+        t1_code=row.code(11),
+        t4_code=row.code(17),
         cap_class=row.values[3],
     )
     entry = result.entry
@@ -266,14 +266,14 @@ def preview_source_ledger(
                 sample_rows.append(
                     {
                         "source_row": row.source_row,
-                        "account_code": row.values[4],
+                        "account_code": row.code(4),
                         "account_name": row.values[10],
-                        "general_code": row.values[7],
+                        "general_code": row.code(7),
                         "detail_codes": [
-                            row.values[11],
-                            row.values[13],
-                            row.values[15],
-                            row.values[17],
+                            row.code(11),
+                            row.code(13),
+                            row.code(15),
+                            row.code(17),
                         ],
                         "detail_names": [
                             row.values[12],

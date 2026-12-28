@@ -161,8 +161,13 @@ def test_ledger_source_migration_refuses_populated_downgrade(tmp_path):
             """
             INSERT INTO ledger_source_versions (
                 year_id, source_document_id, mapping_version_id, file_hash,
-                filename, version, created_by
-            ) VALUES (1, 1, 1, ?, 'source_1404.xlsx', 1, 'migration-test')
+                filename, version, created_by, row_count, comparative_row_count,
+                skipped_row_count, matched_count, ambiguous_count, unmatched_count,
+                incomplete_count, extension_cell_count, formula_cell_count, created_at, updated_at
+            ) VALUES (
+                1, 1, 1, ?, 'source_1404.xlsx', 1, 'migration-test',
+                1, 0, 0, 1, 0, 0, 0, 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+            )
             """,
             ("a" * 64,),
         )
