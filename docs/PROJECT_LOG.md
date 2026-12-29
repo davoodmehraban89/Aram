@@ -267,9 +267,69 @@ Live base0a8b2a590e5a34435515c234a2a028340c4a7f26, no openPR; postmergeCI4830432
 
 - Exact-head follow-up on the first re-scoped parser PR run `51924824310` exposed five mapping-intake regression failures: legacy synthetic API fixtures still used placeholder `formula_key_1..3` headers, and the seven documented `#N/A` subnote warnings were being treated as blocking by mapping confirmation. Corrected the fixtures to the reviewed A:L header contract, preserved each issue's `blocking` flag in the preview, allowed confirmation only when all issues are non-blocking, and retained the locked-year refresh guard. Correction commit: `fdc8212971b72e5218f6b2c500e62fe59cbac2c4`. Exact-head CI/T1 rerun is pending; the earlier failed run is not accepted as a passing gate.
 
+
+## 2026-12-26 — Stage 2A exact-head T1 and CI evidence
+
+- Exact code-test head `088fadd5ca41aebc7129324479abab6022c34be2` passed the fresh-checkout parser T1: 1404 131,282 rows read / 131,229 valid / 53 rejected; 1403 comparative-only 121,616 / 121,576 / 40; tracked `data/` and `samples/` remained unchanged.
+- Mapping intake T1 passed 16 tests / 6 skips / 1 warning. The original 497-row mapping workbook confirms; seven `#N/A` subnote cells are recorded as non-blocking diagnostics. Repo Hygiene passed. SQLite and PostgreSQL migration round-trip jobs passed. Windows trial build, fresh-install workflow and in-place-upgrade T1 passed; exact-head trial artifact SHA-256 `e70f82a80d9c45cefdc1ae327d0f2647186175485e01f7261721fed3d84bc5a4` (unsigned).
+- Backend quality gate passed Ruff, formatting, Mypy, 1,314 tests / 108 skips / 2 deselected / 1 warning, 91.37% total coverage and 97% domain coverage. Backend CI failed only at dependency audit: Pillow 13.0.0 / CVE-2026-137940, installed transitively by fpdf2; GitHub Advisory currently lists no patched PyPI version. No suppression or risk exception is applied.
+- Prepared sequential Stage 2B branch `codex/aram-1404-stage2-persistence-prep` at `19cf0fc63f9cdaff554a777e6f67efe3c781b3fd`, based on Stage 2A. Isolated diff: 19 files, +2,938/-66 overall, +1,420 non-test additions. No PR is opened until Stage 2A is accepted because both slices touch the shared backend CI workflow.
+- PR #221 remains Draft. The code-test head above was followed by a documentation-only checkpoint commit; exact-head checks are rerunning. Independent review and the security audit remain mandatory. No merge, release, financial acceptance or Stage 3 execution is claimed.
+
+
+## 2026-12-26 — Stage 2A exact-head CI results (documentation checkpoint 2bed8cc)
+
+- Exact-head parser T1 passed: 1404 131,282 read / 131,229 valid / 53 rejected; 1403 comparative-only 121,616 / 121,576 / 40. Protected `data/` and `samples/` remained unchanged; the original Source workbook SHA-256 assertion passed.
+- Mapping intake T1 passed 16 tests / 6 skips / 1 warning; the original 497-row mapping workbook confirmed and all seven `#N/A` subnote cells remained non-blocking. SQLite and PostgreSQL migration round-trip jobs passed. Repo Hygiene passed.
+- Backend quality passed Ruff, formatting, Mypy, 1,314 tests / 108 skips / 2 deselected / 1 warning, 91.37% total coverage and 97% domain coverage. Backend CI failed only at dependency audit: Pillow 13.0.0 / CVE-2026-137940, installed transitively by fpdf2; GitHub Advisory currently lists no patched PyPI version. No suppression or risk exception is applied.
+- Windows trial build, fresh installed Start Menu workflow and exact-installer in-place-upgrade T1 passed. Trial artifact SHA-256 `5397df17b046c78859aedd1f243be726d0bfea7ecf6066ed08421eb9c5fe3af2`; unsigned; physical offline customer VM NOT TESTED.
+- Stage 2B persistence is prepared on `codex/aram-1404-stage2-persistence-prep` / `19cf0fc63f9cdaff554a777e6f67efe3c781b3fd`; no PR is opened until Stage 2A is accepted because the shared backend CI workflow overlaps. Stage 2C UI review notes are recorded in the existing plan.
+- PR #221 remains Draft. A docs-only checkpoint follows the code-test head; current exact-head rerun links and status are maintained in PR #221. Independent review and the dependency security gate remain mandatory. No merge, release, financial acceptance or Stage 3 execution is claimed.
+
+
+## 2026-12-26 — ADR-054 temporary Pillow audit gate consolidated into Stage 2A
+
+- To serialize the shared `.github/workflows/backend-ci.yml` file, the temporary audit exception and its tests are incorporated into the existing Stage 2A PR #221 instead of maintaining a second active PR on the same workflow.
+- GitHub-reviewed advisory GHSA-rr9w-vmjp-9cg9 currently lists no patched PyPI version for Pillow 13.0.0. The ImageMath operation implicated by CVE-2026-137940 has no direct repository call path. The temporary CI wrapper runs the installed-environment pip-audit and accepts only this exact one CVE/package/version with empty `fix_versions`; it fails closed for every other result and forces cleanup once the advisory is fixed or disappears.
+- Added ADR-054, script-level unit tests, Ruff lint/format checks, and status/log evidence. No runtime dependency/version, application behavior, canonical data, source workbook, database or protected sample changed. Exact-head Backend CI, Source T1, Repo Hygiene, Windows trial and independent review must rerun on the consolidated head. The separate PR #225 is superseded by this serialized integration.
+
+
+## 2026-12-26 — Independent review correction to pip-audit JSON envelope
+
+- Codex review identified that pip-audit 2.10.1 emits a JSON object with `dependencies` and `fixes` arrays, not a top-level dependency list. Corrected the ADR-054 gate and fixtures to validate the actual supported output envelope and fail closed for malformed/list roots.
+- Added an explicit regression for the wrong top-level list shape. Exact-head Backend CI and repeat independent review are pending. No runtime dependency or application code changed.
+
+
+## 2026-12-26 — Source parser boolean-cell rejection (Codex P2)
+
+- Independent review found that OOXML boolean cells in monetary columns were decoded as their raw `1`/`0` payload and could be accepted as exact rials. The streaming parser now preserves boolean cell coordinates and rejects boolean money cells with an explicit row issue; raw source bytes remain unchanged and auditable.
+- Added a regression using a real XLSX boolean cell in U3; the Debit amount must remain null and the row must carry a boolean-cell issue. Exact-head tests and T1 are rerunning.
+
+
+## 2026-12-27 — Stage 2A exact-head verification and Stage 2B checkpoint
+
+- Exact Stage 2A candidate `6de531b6198b1b289ab4445590d26e7f4d23302c` passed all four exact-head workflows: Backend CI, fresh-checkout Source T1, mapping intake T1, Repo Hygiene and Windows trial installer (the four workflow families completed successfully; Backend CI includes SQLite/PostgreSQL migration round-trips).
+- Backend CI: 1,326 passed / 108 skipped / 2 deselected / 1 warning; 91.38% total coverage and 97% domain coverage. Ruff, formatting, strict Mypy, SQLite and PostgreSQL migration round-trips, and the ADR-054 dependency gate passed.
+- Fresh-checkout Source T1 independently re-derived 1404 131,282 rows read / 131,229 valid / 53 rejected and 1403 comparative 121,616 / 121,576 / 40. Tracked `data/` and `samples/` hashes remained unchanged. Mapping intake T1 passed 16 / 6 skipped / 1 warning against the original 497-row mapping workbook; seven `#N/A` subnote diagnostics remain explicitly non-blocking.
+- Windows Start Menu install and exact-installer in-place upgrade T1 passed. Trial artifact SHA-256: `d18c6bbb4481983ef0b391359d7ab8c51ed129950ac7d459ddf4ab193025430e`; unsigned; physical offline customer VM NOT TESTED.
+- Codex code review on exact head `6de531b` found no major issues. A separate security-review request is recorded on PR #221 and its response remains pending at this checkpoint.
+- ADR-054 remains a temporary fail-closed CI exception for the single transitive Pillow 13.0.0 / CVE-2026-137940 finding while no patched PyPI release is listed. The gate passed the actual pip-audit JSON envelope and the runtime ImageMath source scan (108 modules); this does not mean Pillow is patched.
+- Stage 2B remains unmerged and unexposed as a PR: branch `codex/aram-1404-stage2-persistence-prep` at `0050721dc1886bce17f47c4593f50c0f42d5d4e9`, 19 files / +2,961/-66 overall. Rebase only after Stage 2A integration; rerun exact-head gates. No release, physical offline customer acceptance, financial acceptance or Stage 3 activation is claimed.
+
+## 2026-12-28 — Stage 2A numeric-code review follow-up
+
+- Verified base `0d03ae6551733a35e4ec92772954fc306e0897f8` and previous #221 head `75640c79e27c1ba4b8c9c68d16b2e63f58c5383d`: all four workflows passed; 1,341 backend tests passed, 108 skipped, 2 deselected, 91.38% coverage. Backend run: https://github.com/davoodmehraban89/Aram/actions/runs/52063951814. ADR-054 residual Pillow risk remains.
+- Addressed shared parser finding from #226: numeric OOXML account/detail codes get exact integer identity while raw source values and text leading zeros survive. Fractional or excessively wide numeric codes are diagnosed. Added real XLSX regression. Exact-head tests and independent review are pending; no merge or financial acceptance claimed.
+- Recovery: retain previous branch head and compare only approved paths; the original workbook and reference data are untouched. #226 is a dependent draft and must be reconciled after Stage 2A acceptance.
+
 ## 2026-12-28 — Stage 2B review and test-fixture recovery
 
 - Previous head `090cf6948833eee666154899d55f898f7dff52cf`: Backend run https://github.com/davoodmehraban89/Aram/actions/runs/52064665665 passed 1,361 tests and failed two fixtures; both database migrations and full-volume Source T1 passed. Windows, mapping intake and Repo Hygiene also passed. The stale-parser test incorrectly counted the mapping source document as a new ledger document; the populated-downgrade fixture omitted required counters/timestamps.
 - Carried the shared numeric-code parser fix from #221 at `a4064d1be7b67bcd47bf3332394ae2927da80d33`; preview and persisted derived codes now use normalized numeric identity while the original XML spelling remains in source metadata. Parser contract bumped to v4; prior previews cannot be newly confirmed. Added real XLSX matching/persistence regression and independent oracle handling of numeric cells.
 - Added SQLite INSERT-side conflict guards covering receipt PK, year/request, preview and version keys, version PK/year-version keys (which subsume document/mapping/version), and preview PK. Tested REPLACE attempts with recursive triggers off and replay of the original request. Corrected both failed fixtures. All new exact-head tests and independent review remain pending. No source data, published artifact, accepted branch, or release changed.
 - Recovery: retain original PR head and prior evidence; re-scope Stage 2B after accepted Stage 2A, rerun exact-head gates, and reject any canonical source diff.
+
+## 2026-12-29 — Stage 2A integration and Stage 2B reconciliation
+
+- #221 accepted and squash-merged at `d5a153781d9cf7b5276ebf702a17e26aaf4b28bb`; exact tested head `a4064d1be7b67bcd47bf3332394ae2927da80d33`, 1,343 passed, 91.37% coverage, four successful workflows, exact-head Codex review, 13 protected blobs unchanged.
+- #226 prior head `ee20998ac95e92a9dfcd2e7774c34e1cc94464c6` passed four workflows; 1,366 passed, 110 skipped, 3 deselected; full-volume T1 331.86 s, max RSS 665764 KiB; 172 unresolved valid 1404 rows (103 incomplete, 69 unmatched); all 131,229 valid rows persisted and exact totals reconciled. Prior review clean. Reconcile onto accepted 2A while preserving shared blobs and accepted log history; run fresh exact-head tests and review. No release or financial acceptance.
