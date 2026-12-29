@@ -25,6 +25,9 @@ _YEAR_TABLES: dict[str, str] = {
     "mapping_source_entries": "{alias}.year_id",
     "mapping_source_previews": "{alias}.year_id",
     "mapping_source_receipts": "{alias}.year_id",
+    "ledger_source_versions": "{alias}.year_id",
+    "ledger_source_previews": "{alias}.year_id",
+    "ledger_source_receipts": "{alias}.year_id",
     "note_rows": ("(SELECT nd.year_id FROM note_definitions nd WHERE nd.id = {alias}.note_id)"),
     "statement_lines": (
         "(SELECT fs.year_id FROM financial_statements fs WHERE fs.id = {alias}.statement_id)"
@@ -38,6 +41,159 @@ def _locked_check_sqlite(table: str, alias: str) -> str:
         f"SELECT RAISE(ABORT, 'fiscal year is locked; row is immutable') "
         f"WHERE (SELECT status FROM fiscal_years WHERE id = {year_expr}) = 'LOCKED'"
     )
+
+
+def _install_ledger_source_immutability(conn: Connection) -> None:
+    """Keep confirmed ledger versions and receipts append-only even in Draft."""
+    existing = set(inspect(conn).get_table_names())
+    for table in ("ledger_source_versions", "ledger_source_receipts"):
+        if table not in existing:
+            continue
+        for operation in ("UPDATE", "DELETE"):
+            name = f"aram_immutable_{table}_{operation.lower()}"
+            if conn.dialect.name == "sqlite":
+                conn.execute(text(f"DROP TRIGGER IF EXISTS {name}"))
+                conn.execute(
+                    text(
+                        f"CREATE TRIGGER {name} BEFORE {operation} ON {table} "
+                        "BEGIN SELECT RAISE(ABORT, 'ledger source records are immutable'); END"
+                    )
+                )
+            elif conn.dialect.name == "postgresql":
+                function = f"{name}_fn"
+                conn.execute(
+                    text(
+                        f"CREATE OR REPLACE FUNCTION {function}() RETURNS trigger AS $ledger$ "
+                        "BEGIN RAISE EXCEPTION 'ledger source records are immutable'; END; "
+                        "$ledger$ LANGUAGE plpgsql"
+                    )
+                )
+                conn.execute(text(f"DROP TRIGGER IF EXISTS {name} ON {table}"))
+                conn.execute(
+                    text(
+                        f"CREATE TRIGGER {name} BEFORE {operation} ON {table} "
+                        f"FOR EACH ROW EXECUTE FUNCTION {function}()"
+                    )
+                )
+
+
+def _install_ledger_source_truncate_guards(conn: Connection) -> None:
+    """PostgreSQL TRUNCATE bypasses row-level DELETE triggers."""
+    if conn.dialect.name != "postgresql":
+        return
+    existing = set(inspect(conn).get_table_names())
+    for table in (
+        "ledger_source_versions", "ledger_source_receipts", "ledger_source_previews"
+    ):
+        if table not in existing:
+            continue
+        name = f"aram_immutable_{table}_truncate"
+        function = f"{name}_fn"
+        conn.execute(
+            text(
+                f"CREATE OR REPLACE FUNCTION {function}() RETURNS trigger AS $ledger$ "
+                "BEGIN RAISE EXCEPTION 'ledger source records are immutable'; END; "
+                "$ledger$ LANGUAGE plpgsql"
+            )
+        )
+        conn.execute(text(f"DROP TRIGGER IF EXISTS {name} ON {table}"))
+        conn.execute(
+            text(
+                f"CREATE TRIGGER {name} BEFORE TRUNCATE ON {table} "
+                f"FOR EACH STATEMENT EXECUTE FUNCTION {function}()"
+            )
+        )
+
+
+def _install_ledger_source_replace_guards(conn: Connection) -> None:
+    """SQLite REPLACE can bypass DELETE triggers when recursive_triggers is off."""
+    if conn.dialect.name != "sqlite":
+        return
+    existing = set(inspect(conn).get_table_names())
+    conflicts = {
+        "ledger_source_versions": (
+            "id = NEW.id OR (year_id = NEW.year_id AND version = NEW.version)"
+        ),
+        "ledger_source_receipts": (
+            "id = NEW.id OR (year_id = NEW.year_id AND request_key = NEW.request_key) "
+            "OR preview_id = NEW.preview_id "
+            "OR ledger_source_version_id = NEW.ledger_source_version_id"
+        ),
+        "ledger_source_previews": "preview_id = NEW.preview_id",
+    }
+    for table, conflict in conflicts.items():
+        if table not in existing:
+            continue
+        name = f"aram_immutable_{table}_insert"
+        message = (
+            "ledger source preview is immutable except confirmation"
+            if table == "ledger_source_previews"
+            else "ledger source records are immutable"
+        )
+        conn.execute(text(f"DROP TRIGGER IF EXISTS {name}"))
+        conn.execute(
+            text(
+                f"CREATE TRIGGER {name} BEFORE INSERT ON {table} "
+                f"WHEN EXISTS (SELECT 1 FROM {table} WHERE {conflict}) "
+                f"BEGIN SELECT RAISE(ABORT, '{message}'); END"
+            )
+        )
+
+
+def _install_ledger_preview_confirmation_guard(conn: Connection) -> None:
+    """Allow only the one-time confirmation marker to change on a saved preview."""
+    if "ledger_source_previews" not in set(inspect(conn).get_table_names()):
+        return
+    name = "aram_immutable_ledger_source_previews_update"
+    if conn.dialect.name == "sqlite":
+        conn.execute(text(f"DROP TRIGGER IF EXISTS {name}"))
+        conn.execute(
+            text(
+                f"CREATE TRIGGER {name} BEFORE UPDATE ON ledger_source_previews "
+                "WHEN NOT ("
+                "OLD.confirmed_version_id IS NULL "
+                "AND NEW.confirmed_version_id IS NOT NULL "
+                "AND NEW.preview_id IS OLD.preview_id "
+                "AND NEW.year_id IS OLD.year_id "
+                "AND NEW.user_id IS OLD.user_id "
+                "AND NEW.mapping_version_id IS OLD.mapping_version_id "
+                "AND NEW.file_hash IS OLD.file_hash "
+                "AND NEW.filename IS OLD.filename "
+                "AND NEW.preview_json IS OLD.preview_json "
+                "AND NEW.expires_at IS OLD.expires_at "
+                "AND NEW.created_at IS OLD.created_at"
+                ") BEGIN SELECT RAISE(ABORT, 'ledger source preview is immutable except confirmation'); END"
+            )
+        )
+    elif conn.dialect.name == "postgresql":
+        function = f"{name}_fn"
+        conn.execute(
+            text(
+                f"CREATE OR REPLACE FUNCTION {function}() RETURNS trigger AS $ledger$ "
+                "BEGIN "
+                "IF NOT ("
+                "OLD.confirmed_version_id IS NULL "
+                "AND NEW.confirmed_version_id IS NOT NULL "
+                "AND NEW.preview_id IS NOT DISTINCT FROM OLD.preview_id "
+                "AND NEW.year_id IS NOT DISTINCT FROM OLD.year_id "
+                "AND NEW.user_id IS NOT DISTINCT FROM OLD.user_id "
+                "AND NEW.mapping_version_id IS NOT DISTINCT FROM OLD.mapping_version_id "
+                "AND NEW.file_hash IS NOT DISTINCT FROM OLD.file_hash "
+                "AND NEW.filename IS NOT DISTINCT FROM OLD.filename "
+                "AND NEW.preview_json::text IS NOT DISTINCT FROM OLD.preview_json::text "
+                "AND NEW.expires_at IS NOT DISTINCT FROM OLD.expires_at "
+                "AND NEW.created_at IS NOT DISTINCT FROM OLD.created_at"
+                ") THEN RAISE EXCEPTION 'ledger source preview is immutable except confirmation'; "
+                "END IF; RETURN NEW; END; $ledger$ LANGUAGE plpgsql"
+            )
+        )
+        conn.execute(text(f"DROP TRIGGER IF EXISTS {name} ON ledger_source_previews"))
+        conn.execute(
+            text(
+                f"CREATE TRIGGER {name} BEFORE UPDATE ON ledger_source_previews "
+                f"FOR EACH ROW EXECUTE FUNCTION {function}()"
+            )
+        )
 
 
 def install_triggers(conn: Connection) -> None:
@@ -61,6 +217,10 @@ def install_triggers(conn: Connection) -> None:
         from aram_backend.workspace_fence import install as install_fence
 
         install_fence(conn)
+        _install_ledger_source_immutability(conn)
+        _install_ledger_source_replace_guards(conn)
+        _install_ledger_source_truncate_guards(conn)
+        _install_ledger_preview_confirmation_guard(conn)
         from aram_backend.approval_guard import install as install_approval
 
         install_approval(conn, tables)
@@ -337,6 +497,26 @@ def expected_trigger_names(dialect: str | None = None) -> frozenset[str]:
     names = {
         f"aram_lock_{table}_{op}" for table in _YEAR_TABLES for op in ("insert", "update", "delete")
     }
+    names |= {
+        f"aram_immutable_{table}_{op}"
+        for table in ("ledger_source_versions", "ledger_source_receipts")
+        for op in ("update", "delete")
+    }
+    names.add("aram_immutable_ledger_source_previews_update")
+    if dialect == "postgresql":
+        names |= {
+            f"aram_immutable_{table}_truncate"
+            for table in (
+                "ledger_source_versions", "ledger_source_receipts", "ledger_source_previews"
+            )
+        }
+    if dialect != "postgresql":
+        names |= {
+            f"aram_immutable_{table}_insert"
+            for table in (
+                "ledger_source_versions", "ledger_source_receipts", "ledger_source_previews"
+            )
+        }
     names |= {
         "aram_audit_update",
         "aram_audit_delete",

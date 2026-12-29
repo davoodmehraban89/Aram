@@ -1,3 +1,5 @@
+import os
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session, sessionmaker
@@ -147,3 +149,20 @@ def pilot_client(tmp_path) -> TestClient:
     pilot_app.dependency_overrides.clear()
     Base.metadata.drop_all(engine)
     engine.dispose()
+
+
+@pytest.fixture
+def postgres_session():
+    """Use the already-migrated PostgreSQL CI service when explicitly configured."""
+    url = os.getenv("ARAM_IDENTITY_POSTGRES_URL")
+    if not url:
+        pytest.skip("PostgreSQL CI service is not configured for this test run")
+    engine = build_engine(url)
+    factory = sessionmaker(bind=engine, expire_on_commit=False)
+    db = factory()
+    try:
+        yield db
+    finally:
+        db.rollback()
+        db.close()
+        engine.dispose()

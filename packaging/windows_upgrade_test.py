@@ -227,7 +227,7 @@ try:
                         "default APPDATA data path unchanged before first new launch",
                         "same admin/preparer login + saved period + lineage + export",
                         "all retained columns and source-store hashes unchanged",
-                        "new ledger T5 fields initialized empty if introduced by migration",
+                        "new additive ledger metadata fields initialized to safe defaults",
                     ],
                     "snapshot": current,
                 },
