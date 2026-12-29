@@ -1421,11 +1421,34 @@ def test_postgres_exact_rial_source_import_replay(postgres_session, tmp_path):
             )
 
 
+    # TRUNCATE must fail even when there is no sealed workspace.
+    with pytest.raises(DBAPIError, match="ledger source records are immutable"):
+        with engine.begin() as connection:
+            connection.execute(text("TRUNCATE ledger_source_receipts"))
+    from aram_backend.db_triggers import expected_trigger_names, installed_trigger_names
+
+    assert {
+        "aram_immutable_ledger_source_versions_truncate",
+        "aram_immutable_ledger_source_receipts_truncate",
+        "aram_immutable_ledger_source_previews_truncate",
+    } <= expected_trigger_names("postgresql") & installed_trigger_names(engine)
+    after = confirm_source_ledger(session, **args)
+    assert after["replayed"] is True
+    assert after["receipt_id"] == result["receipt_id"]
+
+
 def test_postgres_serializes_concurrent_source_imports_and_replays_same_request(
     postgres_session, tmp_path
 ):
-    session = postgres_session
-    company = Company(code=f"PG{uuid4().hex[:8]}", name="Synthetic concurrent source")
+    _assert_concurrent_source_imports(postgres_session, tmp_path)
+
+
+def test_sqlite_serializes_concurrent_source_imports_and_replays_same_request(session, tmp_path):
+    _assert_concurrent_source_imports(session, tmp_path)
+
+
+def _assert_concurrent_source_imports(session, tmp_path):
+    company = Company(code=f"CONC{uuid4().hex[:8]}", name="Synthetic concurrent source")
     session.add(company)
     session.flush()
     year = FiscalYear(company_id=company.id, year=1404)
@@ -1521,6 +1544,8 @@ def test_postgres_serializes_concurrent_source_imports_and_replays_same_request(
 
     assert {result["version"] for result in replay_results} == {3}
     assert sorted(result["replayed"] for result in replay_results) == [False, True]
+    assert len({result["receipt_id"] for result in replay_results}) == 1
+    assert len({result["ledger_source_version_id"] for result in replay_results}) == 1
     assert session.query(LedgerSourceVersion).filter_by(year_id=year_id).count() == 3
     assert session.query(LedgerBalance).filter_by(year_id=year_id).count() == 3
     assert session.query(LedgerSourceReceipt).filter_by(year_id=year_id).count() == 3

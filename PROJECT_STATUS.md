@@ -4,7 +4,7 @@
 
 ## Active execution and continuation
 
-**2026-12-29 live checkpoint:** #221 Stage 2A accepted and squash-merged at `d5a153781d9cf7b5276ebf702a17e26aaf4b28bb` (tested `a4064d1be7b67bcd47bf3332394ae2927da80d33`; 1,343 passes, 91.37% coverage, all four workflows and exact-head Codex review passed). #226 Stage 2B is reconciled to this accepted base; its pre-reconciliation head `ee20998ac95e92a9dfcd2e7774c34e1cc94464c6` passed all four workflows, 1,366 backend tests, 91.10% coverage, full-file T1 and exact-head Codex review. Re-run gates on reconciled head before merge. Stage 2C follows. No official release or financial acceptance; ADR-054 residual risk remains.
+**2026-12-29 live checkpoint:** #221 Stage 2A accepted and squash-merged at `d5a153781d9cf7b5276ebf702a17e26aaf4b28bb` (tested `a4064d1be7b67bcd47bf3332394ae2927da80d33`; 1,343 passes, 91.37% coverage, all four workflows and exact-head Codex review passed). #226 Stage 2B is reconciled to this accepted base; its pre-reconciliation head `ee20998ac95e92a9dfcd2e7774c34e1cc94464c6` passed all four workflows, 1,366 backend tests, 91.10% coverage, full-file T1 and exact-head Codex review. Re-run gates on reconciled head before merge. Reconciliation review found SQLite replay serialization and PostgreSQL TRUNCATE bypass; both now have corrective code and regression tests, with fresh exact-head results pending. Stage 2C follows. No official release or financial acceptance; ADR-054 residual risk remains.
 
 **Current WO-A status:** #206 accepted after API evidence. Task A merged as
 [#216](https://github.com/davoodmehraban89/Aram/pull/216) at
