@@ -98,10 +98,7 @@ def _validate_source(source: SourceBalance) -> None:
         raise TransferError("source identity is missing or invalid")
     if source.mapping_status != "matched":
         raise TransferError("unresolved source cannot be allocated")
-    if (
-        type(source.closing_rial) is not int
-        or not _MIN_RIAL <= source.closing_rial <= _MAX_RIAL
-    ):
+    if type(source.closing_rial) is not int or not _MIN_RIAL <= source.closing_rial <= _MAX_RIAL:
         raise TransferError("source balance must be an exact signed rial integer")
 
 
@@ -171,9 +168,7 @@ def plan_partial_transfer(
     return TransferDecision(plan, False, free - amount_rial)
 
 
-def project_allocations(
-    source: SourceBalance, transfers: Iterable[TransferPlan]
-) -> dict[int, int]:
+def project_allocations(source: SourceBalance, transfers: Iterable[TransferPlan]) -> dict[int, int]:
     """Apply validated overlay legs once; preserve signed totals exactly."""
     history = _history(source, transfers)
     amounts = {source.origin.mapping_entry_id: source.closing_rial}
