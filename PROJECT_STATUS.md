@@ -4,6 +4,8 @@
 
 ## Active execution and continuation
 
+**2026-12-29 checkpoint:** Stage 2B #226 technically accepted and squash-merged at `1e0e66148a16a8bd05e8d1ef2d785f7e0007f9dc`, tested head `35616493e8e61e7a0c732dc95d98c50181f93cab`. Exact-head CI 1367 passes, 90.98% coverage; full-file T1 131229 valid rows, 172 unresolved, exact totals and 13 protected blobs unchanged. Stage 2C #227 is reconciled to this accepted base; its prior head `8ddd5506feb91c5df7a3561c8e2eb99980d45cd0` passed four workflows but new exact-head tests and review are mandatory. Stage 3A #228 and Stage 4A #229 are independent drafts, not accepted. No financial approval, official release or final Setup.
+
 **2026-12-29 live checkpoint:** #221 Stage 2A accepted and squash-merged at `d5a153781d9cf7b5276ebf702a17e26aaf4b28bb` (tested `a4064d1be7b67bcd47bf3332394ae2927da80d33`; 1,343 passes, 91.37% coverage, all four workflows and exact-head Codex review passed). #226 Stage 2B is reconciled to this accepted base; its pre-reconciliation head `ee20998ac95e92a9dfcd2e7774c34e1cc94464c6` passed all four workflows, 1,366 backend tests, 91.10% coverage, full-file T1 and exact-head Codex review. Re-run gates on reconciled head before merge. Reconciliation review found SQLite replay serialization and PostgreSQL TRUNCATE bypass; both now have corrective code and regression tests, with fresh exact-head results pending. Stage 2C follows. No official release or financial acceptance; ADR-054 residual risk remains.
 
 **Current WO-A status:** #206 accepted after API evidence. Task A merged as
