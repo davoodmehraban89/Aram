@@ -77,6 +77,34 @@ def _install_ledger_source_immutability(conn: Connection) -> None:
                 )
 
 
+def _install_ledger_source_truncate_guards(conn: Connection) -> None:
+    """PostgreSQL TRUNCATE bypasses row-level DELETE triggers."""
+    if conn.dialect.name != "postgresql":
+        return
+    existing = set(inspect(conn).get_table_names())
+    for table in (
+        "ledger_source_versions", "ledger_source_receipts", "ledger_source_previews"
+    ):
+        if table not in existing:
+            continue
+        name = f"aram_immutable_{table}_truncate"
+        function = f"{name}_fn"
+        conn.execute(
+            text(
+                f"CREATE OR REPLACE FUNCTION {function}() RETURNS trigger AS $ledger$ "
+                "BEGIN RAISE EXCEPTION 'ledger source records are immutable'; END; "
+                "$ledger$ LANGUAGE plpgsql"
+            )
+        )
+        conn.execute(text(f"DROP TRIGGER IF EXISTS {name} ON {table}"))
+        conn.execute(
+            text(
+                f"CREATE TRIGGER {name} BEFORE TRUNCATE ON {table} "
+                f"FOR EACH STATEMENT EXECUTE FUNCTION {function}()"
+            )
+        )
+
+
 def _install_ledger_source_replace_guards(conn: Connection) -> None:
     """SQLite REPLACE can bypass DELETE triggers when recursive_triggers is off."""
     if conn.dialect.name != "sqlite":
@@ -191,6 +219,7 @@ def install_triggers(conn: Connection) -> None:
         install_fence(conn)
         _install_ledger_source_immutability(conn)
         _install_ledger_source_replace_guards(conn)
+        _install_ledger_source_truncate_guards(conn)
         _install_ledger_preview_confirmation_guard(conn)
         from aram_backend.approval_guard import install as install_approval
 
@@ -474,6 +503,13 @@ def expected_trigger_names(dialect: str | None = None) -> frozenset[str]:
         for op in ("update", "delete")
     }
     names.add("aram_immutable_ledger_source_previews_update")
+    if dialect == "postgresql":
+        names |= {
+            f"aram_immutable_{table}_truncate"
+            for table in (
+                "ledger_source_versions", "ledger_source_receipts", "ledger_source_previews"
+            )
+        }
     if dialect != "postgresql":
         names |= {
             f"aram_immutable_{table}_insert"

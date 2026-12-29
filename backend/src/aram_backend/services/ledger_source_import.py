@@ -11,7 +11,7 @@ from hashlib import sha256
 from pathlib import Path
 from uuid import uuid4
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, text
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import ColumnElement
 
@@ -441,9 +441,19 @@ def confirm_source_ledger(
     if actual_hash != file_sha256:
         raise LedgerSourceConflict("محتوای فایل با پیش‌نمایش تأییدشده یکسان نیست.")
 
-    # Serialize every import for this year before checking the idempotency
-    # receipt or allocating a version number. This makes concurrent retries
-    # replay the winner and prevents two distinct previews choosing one version.
+    # SQLite SELECT FOR UPDATE is a no-op. Obtain write intent on the existing
+    # writer/sealer barrier before reading replay state, even on an exact retry.
+    # This works in the caller's transaction, including when it already wrote.
+    if session.get_bind().dialect.name == "sqlite":
+        generation = session.execute(
+            text(
+                "UPDATE workspace_writer_barrier SET generation = generation + 1 "
+                "WHERE id = 1 RETURNING generation"
+            )
+        ).scalar_one_or_none()
+        if generation is None:
+            raise LedgerSourceConflict("مانع هم‌زمانی ثبت دفتر در دسترس نیست.")
+    # PostgreSQL locks the fiscal year; both dialects now serialize before replay.
     year = session.scalar(
         select(FiscalYear)
         .where(FiscalYear.id == year_id)
