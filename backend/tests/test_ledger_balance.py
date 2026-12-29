@@ -11,6 +11,7 @@ import io
 import os
 import subprocess
 import sys
+from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 
@@ -106,6 +107,50 @@ class TestLedgerBalanceImport:
             isinstance(getattr(balance, f), Decimal)
             for f in ("opening", "debit", "credit", "closing")
         )
+
+    def test_source_extension_metadata_roundtrips_without_becoming_detail5(self, session):
+        year = _make_year(session)
+        content = _ledger_bytes(_row("8348", "14", debit=100, closing=100))
+        doc = register_source_document(
+            session,
+            year_id=year.id,
+            filename="ledger-with-extra.xlsx",
+            document_type="general_ledger",
+            content=content,
+        )
+        [record] = parse_general_ledger(content)
+        record = replace(
+            record,
+            source_extensions=(("AA", "unlabelled source value", None),),
+            source_columns=("10", "note", "subnote"),
+            period_turnover=Decimal("9007199254740993"),
+            source_formulas=(("Z", "SUM(T3:T4)", "100000000", None, None, None),),
+        )
+        import_ledger_balances(
+            session,
+            year_id=year.id,
+            source_document_id=doc.id,
+            records=[record],
+        )
+        session.commit()
+        balance = session.query(LedgerBalance).filter_by(year_id=year.id).one()
+        assert balance.source_extensions_json == [
+            {"column": "AA", "value": "unlabelled source value", "formula": None}
+        ]
+        assert balance.detail5_code == ""
+        assert balance.detail5_name == ""
+        assert balance.source_columns_json == ["10", "note", "subnote"]
+        assert balance.period_turnover == Decimal("9007199254740993")
+        assert balance.source_formulas_json == [
+            {
+                "column": "Z",
+                "formula": "SUM(T3:T4)",
+                "cached_value": "100000000",
+                "formula_type": None,
+                "shared_index": None,
+                "reference": None,
+            }
+        ]
 
     def test_large_rial_no_silent_rounding(self, session):
         # Insert via the ORM (bypassing Excel's own float64 cell storage, which
