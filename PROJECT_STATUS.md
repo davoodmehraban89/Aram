@@ -4,6 +4,8 @@
 
 ## Active execution and continuation
 
+**2026-12-29 independent preparation:** [#228](https://github.com/davoodmehraban89/Aram/pull/228) — Stage 3A exact signed-rial paired-transfer domain preparation. Pure source-bound transfer projection and synthetic regression tests for positive and negative 1,000 -> 700/300, free balance, exact replay, request conflict, missing evidence, foreign period and source mismatch. No DB/API/UI activation. Must reconcile with accepted Stage 2, then persist both legs atomically under writer serialization. Tests and independent review remain pending on new head. This draft is not acceptance of the intervening stages. Canonical project state must be reconciled before merge.
+
 **2026-12-28 live checkpoint:** #221 at `75640c79e27c1ba4b8c9c68d16b2e63f58c5383d` passed all four workflows, including 1,341 backend tests and 91.38% coverage, with the temporary ADR-054 Pillow exception. #226 at `090cf6948833eee666154899d55f898f7dff52cf` is a draft integration candidate, not accepted; its previous Backend CI passed 1,361 tests and failed two test fixtures while migration and full-volume Source T1 passed. Codex found a numeric-code mismatch and SQLite replacement bypass. The current parser correction retains raw XML, derives exact integral numeric identities, preserves textual codes, and needs new exact-head T1/CI. Do not merge either candidate until its applicable gates and review are current. Stage 2B will be re-scoped against the accepted Stage 2A base before integration.
 
 **Current WO-A status:** #206 accepted after API evidence. Task A merged as
