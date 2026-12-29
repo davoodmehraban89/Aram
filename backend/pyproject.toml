@@ -45,6 +45,7 @@ aram_backend = ["assets/fonts/*.ttf", "assets/fonts/OFL.txt"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+markers = ["source_t1: full-volume acceptance of the canonical 1404 Source workbook"]
 
 [tool.ruff]
 line-length = 100

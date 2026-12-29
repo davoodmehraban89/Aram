@@ -7,8 +7,8 @@ pytest_plugins = ("test_workspace_api",)
 
 HEADERS = (
     "کد حساب", "T1_CODE", "جاری / سرمایه ای", "T4_CODE", "T4_NAME", "نوع",
-    "کد يادداشت", "شرح يادداشت", "شرح يادداشت فرعی", "formula_key_1",
-    "formula_key_2", "formula_key_3",
+    "کد يادداشت", "شرح يادداشت", "شرح يادداشت فرعی", "فرمول جاری عمرانی",
+    "فرمول یادداشت اصلی", "فرمول یادداشت فرعی",
 ) + tuple(f"unused_{index}" for index in range(6))
 
 
@@ -104,7 +104,7 @@ def test_mapping_preview_is_available_before_any_ledger_is_imported(draft_client
     ).json() == []
 
 
-def test_preview_rejects_a_renamed_noncanonical_mapping_workbook(draft_client):
+def test_preview_accepts_a_renamed_valid_mapping_workbook(draft_client):
     year_id = create_year(draft_client)
     response = draft_client.post(
         f"/api/v1/years/{year_id}/mapping-source/preview",
@@ -116,7 +116,9 @@ def test_preview_rejects_a_renamed_noncanonical_mapping_workbook(draft_client):
             )
         },
     )
-    assert response.status_code == 422
+    assert response.status_code == 200, response.text
+    assert response.json()["can_confirm"] is True
+    assert response.json()["filename"] == "mapping_copy.xlsx"
 
 
 def test_confirm_is_bound_to_exact_preview_file_and_idempotency_key(draft_client):
@@ -249,6 +251,9 @@ def test_real_1404_workbook_can_be_confirmed_without_conversion(draft_client):
     assert result.status_code == 200, result.text
     payload = result.json()
     assert payload["source_row_count"] == 497
+    assert [(issue["row"], issue["column"], issue["blocking"]) for issue in payload["issues"]] == [
+        (row, "I", False) for row in (175, 200, 288, 294, 307, 340, 429)
+    ]
     assert payload["can_confirm"] is True, payload["issues"]
     confirmed = confirm(draft_client, year_id, content, payload, "real-1404-mapping")
     assert confirmed.status_code == 200, confirmed.text
