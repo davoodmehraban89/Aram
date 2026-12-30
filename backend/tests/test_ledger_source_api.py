@@ -29,13 +29,20 @@ def mapping_bytes() -> bytes:
             None, None, None, None, None, None,
         )
     )
+    sheet.append(
+        (
+            "009999", "02", "جاری", "005", "تفصیل مقصد", "O", "13",
+            "یادداشت مقصد", "شرح فرعی مقصد", "1101O", "1101O6", "1101O6A",
+            None, None, None, None, None, None,
+        )
+    )
     stream = BytesIO()
     workbook.save(stream)
     workbook.close()
     return stream.getvalue()
 
 
-def source_bytes() -> bytes:
+def source_bytes(*, debit: str = "9007199254740993", credit: str = "3", closing: str = "9007199254740990") -> bytes:
     workbook = Workbook()
     sheet = workbook.active
     sheet.title = "Source"
@@ -46,8 +53,8 @@ def source_bytes() -> bytes:
             "10", "عنوان یادداشت", "شرح فرعی", "جاری", "008161", "o", 1404,
             "07", "کل آزمایشی", "001", "حساب آزمایشی", "01", "تفصیل اول",
             "002", "تفصیل دوم", "03", "تفصیل سوم", "004", "تفصیل چهارم",
-            "0", "9007199254740993", "3", "9007199254740990",
-            "9007199254740990", "طبقه", "9007199254740990",
+            "0", debit, credit, closing,
+            closing, "طبقه", closing,
         )
     )
     stream = BytesIO()
@@ -56,10 +63,10 @@ def source_bytes() -> bytes:
     return stream.getvalue()
 
 
-def create_year(client) -> int:
+def create_year(client, code: str = "LEDGERAPI") -> int:
     response = client.post(
         "/api/v1/companies",
-        json={"code": "LEDGERAPI", "name": "Ledger API Test", "year": 1404},
+        json={"code": code, "name": "Ledger API Test", "year": 1404},
     )
     assert response.status_code == 200, response.text
     return response.json()["year_id"]

@@ -7,7 +7,7 @@ from decimal import Decimal
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-from aram_backend.audit import append_entry
+from aram_backend.services.audit import append_entry
 from aram_backend.domain.partial_transfer import (
     Destination,
     SourceBalance,
@@ -213,6 +213,9 @@ def create_partial_transfer(
     The SQLite writer barrier and PostgreSQL fiscal-year row lock serialize
     requests before replay and free-balance calculation.
     """
+    request_key = request_key.strip()
+    reason = reason.strip()
+    evidence = evidence.strip()
     if not request_key.strip() or len(request_key) > 128:
         raise PartialTransferError("کلید درخواست انتقال نامعتبر است.")
     if not reason.strip() or len(reason) > 2000:

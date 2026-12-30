@@ -358,3 +358,5 @@ Live base0a8b2a590e5a34435515c234a2a028340c4a7f26, no openPR; postmergeCI4830432
 - Added Alembic revision 20261230_17, populated-downgrade refusal, SQLite FK/round-trip tests and schema trigger expectations. Service/API/UI integration and cross-dialect execution remain pending.
 
 - Stage 3B service/API: added serialized Draft-only transfer creation and readback, source/version/mapping identity checks, exact integer-rial arithmetic, idempotent replay, overdraw protection, audit-chain append and 403/409/422 error mapping. The two signed sides are persisted in one immutable row; a failed DB check aborts the whole insert.
+
+- Stage 3B synthetic API coverage: added a second distinct destination mapping row while leaving the official source fixture unchanged; parameterized the synthetic ledger workbook for signed balances; tests cover liability 1,000 → 700/300, asset 1,000 → 700/300, same-key replay/conflict, 701 overdraw, foreign-year destination, failed second-leg DB constraint rollback, unchanged raw ledger and concurrent 700/500 writers.
