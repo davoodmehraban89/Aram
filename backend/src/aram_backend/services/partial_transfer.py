@@ -35,7 +35,9 @@ class PartialTransferConflict(PartialTransferError):
     """An idempotency key or a concurrent writer conflicts with existing history."""
 
 
-def _destination(entry: MappingSourceEntry, *, year_id: int, mapping_version_id: int) -> Destination:
+def _destination(
+    entry: MappingSourceEntry, *, year_id: int, mapping_version_id: int
+) -> Destination:
     return Destination(
         year_id=year_id,
         mapping_version_id=mapping_version_id,

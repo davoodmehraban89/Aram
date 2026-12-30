@@ -504,6 +504,7 @@ def test_partial_transfer_migration_refuses_populated_downgrade(tmp_path):
     conn = sqlite3.connect(path)
     try:
         conn.execute("PRAGMA foreign_keys=OFF")
+        conn.execute("DROP TRIGGER aram_validate_ledger_balance_transfers_insert")
         conn.execute(
             """
             INSERT INTO ledger_balance_transfers (

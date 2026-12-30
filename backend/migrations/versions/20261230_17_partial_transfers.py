@@ -116,9 +116,9 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     if _has_table("ledger_balance_transfers"):
-        populated = op.get_bind().execute(
-            sa.text("SELECT 1 FROM ledger_balance_transfers LIMIT 1")
-        ).first()
+        populated = (
+            op.get_bind().execute(sa.text("SELECT 1 FROM ledger_balance_transfers LIMIT 1")).first()
+        )
         if populated is not None:
             raise RuntimeError(
                 "cannot downgrade partial-transfer schema while immutable transfer history is populated"
