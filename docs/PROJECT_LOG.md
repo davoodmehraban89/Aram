@@ -344,3 +344,5 @@ Live base0a8b2a590e5a34435515c234a2a028340c4a7f26, no openPR; postmergeCI4830432
 ## 2026-12-30 — Stage 3A reconciled to accepted Stage 2C
 
 - #228 retains pure signed-rial paired-transfer projection and regression tests; reconciled from Stage 2B base to Stage 2C merge `6a42b11df6bff15d8bc87633ff9628a2760cf43f`. Previous exact head `c50a9b3fb5a342e1b4946b98a4e7732e4155f270` passed Backend CI, fresh-checkout 1404 T1, SQLite/PostgreSQL migration round-trip and Windows trial workflows. Exact-head independent Codex review was running at reconciliation; re-run CI/review on the new head. Persistence, API/UI, concurrency and financial statement integration remain separate. No protected files changed.
+
+- Stage 3A T1 audit: the existing `Fresh-checkout 1404 Source T1` correctly skipped because this domain-only PR did not touch parser/source paths. Added an exact-head fresh-checkout transfer-domain T1 step to Backend CI, independently re-deriving liability/asset 1,000 → 700/300, signed legs, replay, overdraw, unresolved-source and year/mapping-version rejection. This closes the missing independent T1 gate; new-head CI required.
