@@ -67,12 +67,16 @@ jobs:
           git diff --check "origin/${GITHUB_BASE_REF}...HEAD"
           git diff --exit-code "origin/${GITHUB_BASE_REF}...HEAD" -- data/ samples/
           changed="$(git diff --name-only "origin/${GITHUB_BASE_REF}...HEAD")"
-          if echo "$changed" | grep -Eq '^(backend/src/aram_backend/source_1404_rows.py|backend/src/aram_backend/ledger_parser.py|backend/src/aram_backend/models.py|backend/src/aram_backend/services/ledger_import.py|backend/src/aram_backend/services/ledger_source_import.py|backend/tests/test_source_1404_rows.py|backend/tests/test_ledger_balance.py|backend/tests/test_ledger_source_import.py|backend/migrations/|data/source_ledgers/source_1404.xlsx|backend/pyproject.toml)'; then
+          if echo "$changed" | grep -Eq '^(backend/src/aram_backend/source_1404_rows.py|backend/src/aram_backend/ledger_parser.py|backend/src/aram_backend/models.py|backend/src/aram_backend/services/ledger_import.py|backend/src/aram_backend/services/ledger_source_import.py|backend/tests/test_source_1404_rows.py|backend/tests/test_ledger_balance.py|backend/tests/test_ledger_source_import.py|backend/migrations/|data/source_ledgers/source_1404.xlsx|backend/pyproject.toml)$'; then
             echo "run_source=true" >> "$GITHUB_OUTPUT"
           else
             echo "run_source=false" >> "$GITHUB_OUTPUT"
           fi
-          if echo "$changed" | grep -Eq '^(backend/src/aram_backend/domain/partial_transfer.py|backend/tests/test_partial_transfer.py)
+          if echo "$changed" | grep -Eq '^(backend/src/aram_backend/domain/partial_transfer.py|backend/tests/test_partial_transfer.py)$'; then
+            echo "run_transfer=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run_transfer=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-python@v7
         if: steps.scope.outputs.run_source == 'true' || steps.scope.outputs.run_transfer == 'true'
         with:
