@@ -7,15 +7,15 @@ from decimal import Decimal
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-from aram_backend.services.audit import append_entry
 from aram_backend.domain.partial_transfer import (
     Destination,
     SourceBalance,
-    TransferError as DomainTransferError,
     TransferPlan,
     plan_partial_transfer,
     project_allocations,
 )
+from aram_backend.domain.partial_transfer import TransferError as DomainTransferError
+from aram_backend.services.audit import append_entry
 from aram_backend.models import (
     FiscalYear,
     FiscalYearStatus,
