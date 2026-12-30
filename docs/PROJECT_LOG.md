@@ -350,3 +350,9 @@ Live base0a8b2a590e5a34435515c234a2a028340c4a7f26, no openPR; postmergeCI4830432
 - Stage 3A exact-head review caught invalid duplicated CI tail, a migration-prefix selector regression, and an incorrect 301-rial overdraw test (301 was below the 700 free balance). Removed duplicate/orphan workflow block, restored descendant matching for backend/migrations/, and changed overdraw to 701. Exact-head YAML, backend, migration, independent T1, repo hygiene and Windows CI must all pass before acceptance.
 
 - Stage 3A CI diagnosis at 0243cc4: fresh-checkout T1 failed before running because the migration-scope grep expression missed its closing single quote; fixed the shell selector. The independent 701-rial overdraw check is already corrected from 301. Fresh-head shell syntax, T1, CI and review must pass before acceptance.
+
+## 2026-12-30 — Stage 3B transfer persistence schema
+
+- Added an immutable two-sided reallocation record for one confirmed source row. Both signed mapping legs are stored in one database row, so the pair is atomic and no committed state can contain only one side.
+- Added exact-rial/check constraints, stable foreign-key identities, year/request idempotency, same-year/same-mapping validation, source-row origin validation, Draft-only restriction, remaining-free-balance guard, SQLite REPLACE protection, PostgreSQL TRUNCATE protection and append-only triggers.
+- Added Alembic revision 20261230_17, populated-downgrade refusal, SQLite FK/round-trip tests and schema trigger expectations. Service/API/UI integration and cross-dialect execution remain pending.

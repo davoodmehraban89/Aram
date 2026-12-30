@@ -7,6 +7,7 @@ from typing import Any
 
 from sqlalchemy import (
     JSON,
+    BigInteger,
     CheckConstraint,
     DateTime,
     Enum,
@@ -410,6 +411,54 @@ class LedgerSourceReceipt(TimestampMixin, YearOwnedMixin, Base):
     )
     file_hash: Mapped[str] = mapped_column(String(64))
     request_key: Mapped[str] = mapped_column(String(128))
+
+
+class LedgerBalanceTransfer(TimestampMixin, YearOwnedMixin, Base):
+    """Immutable two-sided reallocation overlay for one confirmed source row.
+
+    Both signed legs are stored in one database row, so the pair is atomic:
+    there is no committed state in which only one side exists.
+    """
+
+    __tablename__ = "ledger_balance_transfers"
+    __table_args__ = (
+        UniqueConstraint("year_id", "request_key", name="uq_ledger_balance_transfer_request"),
+        CheckConstraint("amount_rial > 0", name="positive_transfer_amount"),
+        CheckConstraint(
+            "origin_mapping_entry_id <> destination_mapping_entry_id",
+            name="transfer_distinct_mapping_entries",
+        ),
+        CheckConstraint(
+            "origin_delta_rial IN (-amount_rial, amount_rial)",
+            name="transfer_origin_delta_matches_amount",
+        ),
+        CheckConstraint(
+            "destination_delta_rial = -origin_delta_rial",
+            name="transfer_legs_balance",
+        ),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ledger_source_version_id: Mapped[int] = mapped_column(
+        ForeignKey("ledger_source_versions.id", ondelete="RESTRICT"), index=True
+    )
+    ledger_balance_id: Mapped[int] = mapped_column(
+        ForeignKey("ledger_balances.id", ondelete="RESTRICT"), index=True
+    )
+    origin_mapping_entry_id: Mapped[int] = mapped_column(
+        ForeignKey("mapping_source_entries.id", ondelete="RESTRICT")
+    )
+    destination_mapping_entry_id: Mapped[int] = mapped_column(
+        ForeignKey("mapping_source_entries.id", ondelete="RESTRICT"), index=True
+    )
+    actor_user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT")
+    )
+    amount_rial: Mapped[int] = mapped_column(BigInteger)
+    origin_delta_rial: Mapped[int] = mapped_column(BigInteger)
+    destination_delta_rial: Mapped[int] = mapped_column(BigInteger)
+    request_key: Mapped[str] = mapped_column(String(128))
+    reason: Mapped[str] = mapped_column(Text)
+    evidence: Mapped[str] = mapped_column(Text)
 
 
 class AccountVersion(TimestampMixin, YearOwnedMixin, Base):
