@@ -12,6 +12,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 
 from aram_backend.auth import current_user, require_launch
 from aram_backend.config import get_settings
@@ -40,6 +41,12 @@ from aram_backend.services.analysis_view import (
 from aram_backend.services.approval import ApprovalError, AuditedApprovalRefusal, approve_year
 from aram_backend.services.control_context import build_control_context, load_mappings, load_rows
 from aram_backend.services.ledger_import import import_ledger_balances
+from aram_backend.services.partial_transfer import (
+    PartialTransferConflict,
+    PartialTransferError,
+    create_partial_transfer,
+    list_partial_transfers,
+)
 from aram_backend.services.ledger_source_import import (
     MAX_SOURCE_LEDGER_BYTES,
     LedgerSourceConflict,
@@ -1187,4 +1194,83 @@ def get_ledger_source_rows(
             account=account, status=status,
         )
     except LedgerSourceError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+class PartialTransferRequest(BaseModel):
+    destination_mapping_entry_id: int = Field(gt=0)
+    amount_rial: int = Field(gt=0, le=2**63 - 1)
+    request_key: str = Field(min_length=1, max_length=128)
+    reason: str = Field(min_length=1, max_length=2000)
+    evidence: str = Field(min_length=1, max_length=2000)
+
+
+@router.post(
+    "/years/{year_id}/ledger-source/versions/{version_id}/rows/{ledger_balance_id}/transfers"
+)
+def create_ledger_balance_transfer(
+    year_id: int,
+    version_id: int,
+    ledger_balance_id: int,
+    payload: PartialTransferRequest,
+    session: Session = Depends(get_session),
+    user: User = Depends(current_user),
+) -> dict:
+    _year_or_404(session, year_id)
+    try:
+        ensure_role(user, {UserRole.ADMIN, UserRole.PREPARER})
+    except AuthorizationError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    try:
+        result = create_partial_transfer(
+            session,
+            year_id=year_id,
+            version_id=version_id,
+            ledger_balance_id=ledger_balance_id,
+            destination_mapping_entry_id=payload.destination_mapping_entry_id,
+            amount_rial=payload.amount_rial,
+            request_key=payload.request_key,
+            reason=payload.reason,
+            evidence=payload.evidence,
+            user=user,
+        )
+        session.commit()
+        return result
+    except PartialTransferConflict as exc:
+        session.rollback()
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except PartialTransferError as exc:
+        session.rollback()
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except IntegrityError as exc:
+        session.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="ثبت هم‌زمان یا یکی از دو طرف انتقال با کنترل پایگاه داده تعارض داشت.",
+        ) from exc
+
+
+@router.get(
+    "/years/{year_id}/ledger-source/versions/{version_id}/rows/{ledger_balance_id}/transfers"
+)
+def get_ledger_balance_transfers(
+    year_id: int,
+    version_id: int,
+    ledger_balance_id: int,
+    session: Session = Depends(get_session),
+    user: User = Depends(current_user),
+) -> dict:
+    _year_or_404(session, year_id)
+    try:
+        ensure_role(user, {UserRole.ADMIN, UserRole.PREPARER, UserRole.REVIEWER})
+    except AuthorizationError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    try:
+        return list_partial_transfers(
+            session,
+            year_id=year_id,
+            version_id=version_id,
+            ledger_balance_id=ledger_balance_id,
+        )
+    except PartialTransferError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
