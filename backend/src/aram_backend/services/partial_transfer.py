@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from sqlalchemy import select, text
+from sqlalchemy import func, or_, select, text
 from sqlalchemy.orm import Session
 
 from aram_backend.domain.partial_transfer import (
@@ -22,6 +22,7 @@ from aram_backend.models import (
     LedgerBalanceTransfer,
     LedgerSourceVersion,
     MappingSourceEntry,
+    MappingSourceVersion,
     User,
 )
 from aram_backend.services.audit import append_entry
@@ -76,7 +77,7 @@ def _serialize_allocations(
             "note_number": by_id[entry_id].note_number,
             "note_title": by_id[entry_id].note_title,
             "subnote_title": by_id[entry_id].subnote_title,
-            "balance_rial": amount,
+            "balance_rial": str(amount),
         }
         for entry_id, amount in sorted(amounts.items())
     ]
@@ -185,11 +186,11 @@ def _transfer_json(record: LedgerBalanceTransfer) -> dict[str, object]:
     return {
         "transfer_id": record.id,
         "request_key": record.request_key,
-        "amount_rial": record.amount_rial,
+        "amount_rial": str(record.amount_rial),
         "origin_mapping_entry_id": record.origin_mapping_entry_id,
-        "origin_delta_rial": record.origin_delta_rial,
+        "origin_delta_rial": str(record.origin_delta_rial),
         "destination_mapping_entry_id": record.destination_mapping_entry_id,
-        "destination_delta_rial": record.destination_delta_rial,
+        "destination_delta_rial": str(record.destination_delta_rial),
         "reason": record.reason,
         "evidence": record.evidence,
         "actor_user_id": record.actor_user_id,
@@ -350,8 +351,8 @@ def create_partial_transfer(
     return {
         **_transfer_json(record),
         "replayed": decision.replayed,
-        "raw_closing_rial": source.closing_rial,
-        "remaining_rial": decision.remaining_rial,
+        "raw_closing_rial": str(source.closing_rial),
+        "remaining_rial": str(decision.remaining_rial),
         "allocations": _serialize_allocations(
             session,
             year_id=year_id,
@@ -382,8 +383,8 @@ def list_partial_transfers(
         "ledger_source_version_id": version.id,
         "ledger_balance_id": balance.id,
         "source_row": balance.source_row,
-        "raw_closing_rial": source.closing_rial,
-        "remaining_rial": remaining,
+        "raw_closing_rial": str(source.closing_rial),
+        "remaining_rial": str(remaining),
         "allocations": _serialize_allocations(
             session,
             year_id=year_id,
@@ -399,4 +400,80 @@ __all__ = [
     "PartialTransferConflict",
     "create_partial_transfer",
     "list_partial_transfers",
+    "list_mapping_destinations",
 ]
+
+
+def list_mapping_destinations(
+    session: Session,
+    *,
+    year_id: int,
+    mapping_version_id: int,
+    query: str = "",
+    offset: int = 0,
+    limit: int = 50,
+) -> dict[str, object]:
+    """Search complete destination entries in the exact confirmed mapping version."""
+    version = session.scalar(
+        select(MappingSourceVersion).where(
+            MappingSourceVersion.id == mapping_version_id,
+            MappingSourceVersion.year_id == year_id,
+        )
+    )
+    if version is None:
+        raise PartialTransferError("نسخه نگاشت متعلق به این دوره نیست.")
+    if offset < 0 or not 1 <= limit <= 100 or len(query) > 128:
+        raise PartialTransferError("محدوده جستجوی مقصد معتبر نیست.")
+    filters = [
+        MappingSourceEntry.year_id == year_id,
+        MappingSourceEntry.mapping_version_id == mapping_version_id,
+        MappingSourceEntry.account_code != "",
+        MappingSourceEntry.note_number != "",
+        ~MappingSourceEntry.account_code.like("#%"),
+        ~MappingSourceEntry.note_number.like("#%"),
+        ~MappingSourceEntry.subnote_title.like("#%"),
+    ]
+    term = query.strip()
+    if term:
+        pattern = f"%{term}%"
+        filters.append(
+            or_(
+                MappingSourceEntry.account_code.ilike(pattern),
+                MappingSourceEntry.note_number.ilike(pattern),
+                MappingSourceEntry.note_title.ilike(pattern),
+                MappingSourceEntry.subnote_title.ilike(pattern),
+            )
+        )
+    total = session.scalar(
+        select(func.count()).select_from(MappingSourceEntry).where(*filters)
+    )
+    entries = session.scalars(
+        select(MappingSourceEntry)
+        .where(*filters)
+        .order_by(
+            MappingSourceEntry.account_code,
+            MappingSourceEntry.note_number,
+            MappingSourceEntry.source_row,
+        )
+        .offset(offset)
+        .limit(limit)
+    ).all()
+    return {
+        "mapping_version_id": version.id,
+        "total": int(total or 0),
+        "offset": offset,
+        "limit": limit,
+        "entries": [
+            {
+                "id": entry.id,
+                "source_row": entry.source_row,
+                "account_code": entry.account_code,
+                "note_number": entry.note_number,
+                "note_title": entry.note_title,
+                "subnote_title": entry.subnote_title,
+            }
+            for entry in entries
+        ],
+    }
+
+

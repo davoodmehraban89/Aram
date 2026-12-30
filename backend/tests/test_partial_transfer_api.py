@@ -108,9 +108,9 @@ def test_debt_transfer_replay_overdraw_and_raw_ledger_immutability(draft_client)
     assert created.status_code == 200, created.text
     result = created.json()
     assert result["replayed"] is False
-    assert result["raw_closing_rial"] == -1000
-    assert result["remaining_rial"] == 700
-    allocations = {item["mapping_entry_id"]: item["balance_rial"] for item in result["allocations"]}
+    assert result["raw_closing_rial"] == "-1000"
+    assert result["remaining_rial"] == "700"
+    allocations = {item["mapping_entry_id"]: int(item["balance_rial"]) for item in result["allocations"]}
     assert allocations[row["mapping_source_entry_id"]] == -700
     assert allocations[destination_id] == -300
     assert len(result["allocations"]) == 2
@@ -130,7 +130,7 @@ def test_debt_transfer_replay_overdraw_and_raw_ledger_immutability(draft_client)
 
     visible = draft_client.get(path)
     assert visible.status_code == 200, visible.text
-    assert visible.json()["remaining_rial"] == 700
+    assert visible.json()["remaining_rial"] == "700"
     assert len(visible.json()["transfers"]) == 1
 
     with Session(_engine()) as db:
@@ -160,8 +160,8 @@ def test_asset_transfer_has_positive_700_and_300_allocations(draft_client):
     )
     assert response.status_code == 200, response.text
     result = response.json()
-    assert result["raw_closing_rial"] == 1000
-    assert result["remaining_rial"] == 700
+    assert result["raw_closing_rial"] == "1000"
+    assert result["remaining_rial"] == "700"
     allocations = {item["mapping_entry_id"]: item["balance_rial"] for item in result["allocations"]}
     assert allocations[row["mapping_source_entry_id"]] == 700
     assert allocations[destination_id] == 300
@@ -220,7 +220,7 @@ def test_one_leg_database_failure_rolls_back_the_entire_pair(draft_client):
     visible = draft_client.get(_transfer_path(year_id, version_id, row["id"]))
     assert visible.status_code == 200
     assert visible.json()["transfers"] == []
-    assert visible.json()["remaining_rial"] == 1000
+    assert visible.json()["remaining_rial"] == "1000"
     with Session(_engine()) as db:
         assert db.scalar(
             select(func.count()).select_from(LedgerBalanceTransfer).where(

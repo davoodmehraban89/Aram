@@ -370,3 +370,5 @@ Live base0a8b2a590e5a34435515c234a2a028340c4a7f26, no openPR; postmergeCI4830432
 - Stage 3B database-trigger review caught a critical enum storage mismatch: SQLAlchemy stores FiscalYearStatus enum member names (`DRAFT`), not display values (`Draft`). Corrected the Draft-only insert predicate to `DRAFT` and tightened origin/destination completeness plus non-empty request/reason/evidence checks. The API success tests are the regression proof; fresh SQLite/PostgreSQL CI required.
 
 - Stage 3B Mypy diagnosis at 761a89d: the ORM scalar result `.all()` is typed as `Sequence`, while the history helper promised a mutable `list`. Materialized the result explicitly with `list(...)`; no runtime semantics changed.
+
+- Stage 3B API now serializes every monetary result as decimal strings (amount, both signed legs, raw closing, free balance and allocations) to prevent JavaScript IEEE-754 precision loss above 2^53. Added a bounded search endpoint for complete destination entries from the exact same mapping version; cross-year/version options are excluded server-side.
