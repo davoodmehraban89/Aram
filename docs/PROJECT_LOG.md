@@ -366,3 +366,5 @@ Live base0a8b2a590e5a34435515c234a2a028340c4a7f26, no openPR; postmergeCI4830432
 - Stage 3B Ruff CI diagnosis at b284e20: lint found only two import-order violations. Applied Ruff's exact split for the aliased domain exception import and moved the partial-transfer service import after note_engine. No behavior changed; fresh exact-head gates required.
 
 - Stage 3B Repo Hygiene exact-head rerun at c2a96: Ruff moved the audit import below the models import according to repository import-section ordering. Applied that final single-line import fix; no functional change.
+
+- Stage 3B database-trigger review caught a critical enum storage mismatch: SQLAlchemy stores FiscalYearStatus enum member names (`DRAFT`), not display values (`Draft`). Corrected the Draft-only insert predicate to `DRAFT` and tightened origin/destination completeness plus non-empty request/reason/evidence checks. The API success tests are the regression proof; fresh SQLite/PostgreSQL CI required.
