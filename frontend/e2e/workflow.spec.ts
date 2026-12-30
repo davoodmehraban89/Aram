@@ -21,7 +21,7 @@ test.describe('full workbench workflow', () => {
     // 1. Company + fiscal year (capture the year id from the real response)
     await page.getByLabel('کد شرکت').fill(`E2E-${Date.now()}`)
     await page.getByLabel('نام شرکت').fill('شرکت آزمون')
-    await page.getByLabel('سال مالی').fill('1404')
+    await page.getByLabel('سال مالی').fill('1403')
     const [created] = await Promise.all([
       page.waitForResponse(
         (r) => r.url().includes('/api/v1/companies') && r.request().method() === 'POST',
@@ -30,7 +30,7 @@ test.describe('full workbench workflow', () => {
     ])
     const { year_id: yearId } = (await created.json()) as { year_id: number }
     await expect(page.getByText('بارگذاری دفتر کل')).toBeVisible()
-    await expect(page.getByLabel('باز کردن دورهٔ ذخیره‌شده').locator(`option[value="${yearId}"]`)).toHaveText('شرکت آزمون — 1404')
+    await expect(page.getByLabel('باز کردن دورهٔ ذخیره‌شده').locator(`option[value="${yearId}"]`)).toHaveText('شرکت آزمون — 1403')
 
     // 2. Download and preview the app-provided synthetic sample before strict import.
     const [sample] = await Promise.all([
@@ -100,4 +100,52 @@ test.describe('full workbench workflow', () => {
     await page.getByRole('button', { name: 'اجرای کنترل‌ها' }).click()
     await expect(page.getByText(/کنترل‌های حیاتی/)).toBeVisible()
   })
+
+  test('1404 mapping and exact ledger import through normal UI, then reopen saved period', async ({ page }) => {
+    test.setTimeout(180_000)
+    await loginAsAdmin(page)
+    const companyCode = 'E2E-SOURCE-' + Date.now()
+    const companyName = 'Synthetic source E2E'
+    await page.getByLabel('کد شرکت').fill(companyCode)
+    await page.getByLabel('نام شرکت').fill(companyName)
+    await page.getByLabel('سال مالی').fill('1404')
+    const [created] = await Promise.all([
+      page.waitForResponse(r => r.url().endsWith('/api/v1/companies') && r.request().method() === 'POST'),
+      page.getByRole('button', { name: 'ایجاد', exact: true }).click(),
+    ])
+    const { year_id: yearId } = await created.json() as { year_id: number }
+    // Generate both synthetic workbooks using the test-only Python builders.
+    const raw = execFileSync(process.env.ARAM_E2E_PYTHON ?? 'python', [
+      '-c',
+      'import sys,json,base64; sys.path.insert(0,"../backend/tests"); from test_ledger_source_api import mapping_bytes,source_bytes; print(json.dumps([base64.b64encode(f()).decode() for f in (mapping_bytes,source_bytes)]))',
+    ], { encoding: 'utf8' })
+    const [mapping, ledger] = JSON.parse(raw) as string[]
+    const mimeType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    await page.getByLabel('فایل اصلی نگاشت ۱۴۰۴').setInputFiles({
+      name: 'mapping_1404.xlsx', mimeType, buffer: Buffer.from(mapping, 'base64'),
+    })
+    await page.getByRole('button', { name: 'پیش‌نمایش شیت Data', exact: true }).click()
+    await expect(page.getByText(/آمادهٔ تأیید/)).toBeVisible()
+    await page.getByRole('button', { name: 'تأیید و ثبت نسخه', exact: true }).click()
+    await expect(page.getByText('نسخهٔ ۱ با ۱ ردیف ثبت شد.', { exact: true })).toBeVisible()
+    await expect(page.getByLabel('فایل اصلی دفتر ۱۴۰۴')).toBeEnabled()
+    await page.getByLabel('فایل اصلی دفتر ۱۴۰۴').setInputFiles({
+      name: 'source_1404.xlsx', mimeType, buffer: Buffer.from(ledger, 'base64'),
+    })
+    await page.getByRole('button', { name: 'پیش‌نمایش کل دفتر', exact: true }).click()
+    const preview = page.getByLabel('نتیجه پیش‌نمایش دفتر ۱۴۰۴')
+    await expect(preview.getByText('۹٬۰۰۷٬۱۹۹٬۲۵۴٬۷۴۰٬۹۹۳', { exact: true })).toBeVisible()
+    await expect(preview.getByText('شرح فرعی', { exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'تأیید و ثبت نسخه دفتر', exact: true }).click()
+    await expect(page.getByText('نسخه دفتر ۱ با ۱ ردیف ثبت شد.', { exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'مشاهده ردیف‌ها', exact: true }).click()
+    const browser = page.getByLabel('مرور ردیف‌های ثبت‌شده')
+    await expect(browser.getByText(/شرح فرعی/)).toBeVisible()
+    await page.reload()
+    await page.getByLabel('باز کردن دورهٔ ذخیره‌شده').selectOption(String(yearId))
+    await page.getByRole('button', { name: 'مشاهده ردیف‌ها', exact: true }).click()
+    await expect(browser.getByText(/شرح فرعی/)).toBeVisible()
+    await expect(browser.getByText('۹٬۰۰۷٬۱۹۹٬۲۵۴٬۷۴۰٬۹۹۳', { exact: true })).toBeVisible()
+  })
+
 })
