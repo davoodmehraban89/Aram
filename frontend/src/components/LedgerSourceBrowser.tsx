@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import type { LedgerSourceRowsPage } from '../api/types'
+import PartialTransferPanel from './PartialTransferPanel'
 import { faNumber, formatRial } from '../lib/format'
 
 const labels: Record<string, string> = {
@@ -48,7 +49,7 @@ export default function LedgerSourceBrowser({ yearId, versionId }: { yearId: num
           <p><small>SHA-256: {page.file_sha256}</small></p>
           <p>مقصدهای محتمل تخصیص قطعی نیستند؛ ردیف مبهم فقط یک مانده خام دارد.</p>
           <table>
-            <thead><tr><th>ردیف</th><th>حساب و تفصیل</th><th>افتتاحیه</th><th>بدهکار</th><th>بستانکار</th><th>مانده</th><th>وضعیت</th><th>یادداشت و زیریادداشت</th></tr></thead>
+            <thead><tr><th>ردیف</th><th>حساب و تفصیل</th><th>افتتاحیه</th><th>بدهکار</th><th>بستانکار</th><th>مانده</th><th>وضعیت</th><th>یادداشت و زیریادداشت</th><th>انتقال مانده</th></tr></thead>
             <tbody>
               {page.rows.map((row) => (
                 <tr key={row.id}>
@@ -59,6 +60,16 @@ export default function LedgerSourceBrowser({ yearId, versionId }: { yearId: num
                   <td>{row.candidates.length === 0 ? '—' : row.candidates.map((item) => (
                     <div key={item.id}>Data!{faNumber(item.source_row)} — {item.note_number} — {item.note_title} — {item.subnote_title}</div>
                   ))}</td>
+                  <td>
+                    {row.mapping_status === 'matched' && row.mapping_source_entry_id !== null ? (
+                      <PartialTransferPanel
+                        yearId={yearId}
+                        versionId={versionId}
+                        mappingVersionId={page.mapping_version_id}
+                        row={row}
+                      />
+                    ) : '—'}
+                  </td>
                 </tr>
               ))}
             </tbody>

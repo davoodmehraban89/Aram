@@ -99,7 +99,7 @@ def test_debt_transfer_replay_overdraw_and_raw_ledger_immutability(draft_client)
     path = _transfer_path(year_id, version_id, row["id"])
     request = {
         "destination_mapping_entry_id": destination_id,
-        "amount_rial": 300,
+        "amount_rial": "300",
         "request_key": "debt-300-transfer",
         "reason": "اصلاح تخصیص مانده بدهی",
         "evidence": "سند آزمایشی انتقال ۳۰۰ ریال",
@@ -286,3 +286,27 @@ def test_concurrent_transfers_cannot_spend_the_same_free_balance(draft_client):
         assert sum(item.amount_rial for item in transfers) <= 1000
         raw = db.get(LedgerBalance, row["id"])
         assert raw is not None and raw.closing == Decimal("-1000")
+
+
+def test_transfer_api_preserves_rial_above_javascript_safe_integer(draft_client):
+    year_id, _, version_id, row, destination_id = _prepare_source(
+        draft_client, closing="9007199254740990", debit="9007199254740993", credit="3",
+        code="EXACTRIAL",
+    )
+    response = draft_client.post(
+        _transfer_path(year_id, version_id, row["id"]),
+        json={
+            "destination_mapping_entry_id": destination_id,
+            "amount_rial": "1",
+            "request_key": "exact-rial-one",
+            "reason": "Exact integer serialization",
+            "evidence": "Synthetic exact-rial voucher",
+        },
+    )
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["raw_closing_rial"] == "9007199254740990"
+    assert result["remaining_rial"] == "9007199254740989"
+    allocations = {item["mapping_entry_id"]: item["balance_rial"] for item in result["allocations"]}
+    assert allocations[row["mapping_source_entry_id"]] == "9007199254740989"
+    assert allocations[destination_id] == "1"
