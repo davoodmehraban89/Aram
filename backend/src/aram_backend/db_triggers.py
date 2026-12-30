@@ -214,12 +214,14 @@ def _install_ledger_transfer_validation(conn: Connection) -> None:
         "AND lb.year_id = NEW.year_id AND lb.ledger_source_version_id = sv.id "
         "AND lb.mapping_status = 'matched' "
         "AND lb.mapping_source_entry_id = origin.id "
-        "AND origin.year_id = NEW.year_id AND origin.mapping_version_id = sv.mapping_version_id AND trim(origin.account_code) <> '' AND trim(origin.note_number) <> '' 
-        AND origin.account_code NOT LIKE '#%' AND origin.note_number NOT LIKE '#%' "
+        "AND origin.year_id = NEW.year_id AND origin.mapping_version_id = sv.mapping_version_id "
+        "AND trim(origin.account_code) <> '' AND trim(origin.note_number) <> '' "
+        "AND origin.account_code NOT LIKE '#%' AND origin.note_number NOT LIKE '#%' "
         "AND dest.year_id = NEW.year_id AND dest.mapping_version_id = sv.mapping_version_id "
         "AND trim(dest.account_code) <> '' AND trim(dest.note_number) <> '' "
-        "AND dest.account_code NOT LIKE '#%' AND dest.note_number NOT LIKE '#%' AND (trim(dest.subnote_title) = '' OR dest.subnote_title NOT LIKE '#%') 
-        AND trim(NEW.request_key) <> '' AND trim(NEW.reason) <> '' AND trim(NEW.evidence) <> '' "
+        "AND dest.account_code NOT LIKE '#%' AND dest.note_number NOT LIKE '#%' "
+        "AND (trim(dest.subnote_title) = '' OR dest.subnote_title NOT LIKE '#%') "
+        "AND trim(NEW.request_key) <> '' AND trim(NEW.reason) <> '' AND trim(NEW.evidence) <> '' "
         "AND NEW.origin_delta_rial = CASE WHEN lb.closing > 0 "
         "THEN -NEW.amount_rial ELSE NEW.amount_rial END "
         "AND NEW.destination_delta_rial = -NEW.origin_delta_rial "
