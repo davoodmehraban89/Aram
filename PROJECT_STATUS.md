@@ -4,6 +4,8 @@
 
 ## Active execution and continuation
 
+**Stage 3A CI repair in progress:** latest head 77113ef0dd7c7857b46ce0156a3f21b715b257f3 was rejected by independent review for invalid duplicated backend CI YAML, migration-only scope skip and false-positive overdraw test. Repair removes duplicate block, restores migration prefix matching and uses 701 > 700. No acceptance until fresh exact-head gates and review pass.
+
 **2026-12-30 verified continuation:** Stage 2A #221, 2B #226 and 2C #227 are technically accepted and squash-merged. Latest merge: #227 `6a42b11df6bff15d8bc87633ff9628a2760cf43f`. Stage 3A #228 pure transfer domain is reconciled to Stage 2C; backend CI, fresh-checkout 1404 T1, SQLite/PostgreSQL migration and Windows trial workflows green; exact-head Codex review pending. This is not persistence/API/UI. Stage 4A #229 Source serializer is also reconciled to Stage 2C, new-head CI/review pending. Stage 3 persistence/UI, Stage 4 source/statement binding, final Setup and financial acceptance remain open. No official release; ADR-054 Pillow exception active.
 
 **2026-12-29 checkpoint:** Stage 2B #226 technically accepted and squash-merged at `1e0e66148a16a8bd05e8d1ef2d785f7e0007f9dc`, tested head `35616493e8e61e7a0c732dc95d98c50181f93cab`. Exact-head CI 1367 passes, 90.98% coverage; full-file T1 131229 valid rows, 172 unresolved, exact totals and 13 protected blobs unchanged. Stage 2C #227 is reconciled to this accepted base; its prior head `8ddd5506feb91c5df7a3561c8e2eb99980d45cd0` passed four workflows but new exact-head tests and review are mandatory. Stage 3A #228 and Stage 4A #229 are independent drafts, not accepted. No financial approval, official release or final Setup.
