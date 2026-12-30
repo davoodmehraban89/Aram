@@ -374,3 +374,5 @@ Live base0a8b2a590e5a34435515c234a2a028340c4a7f26, no openPR; postmergeCI4830432
 - Stage 3B API now serializes every monetary result as decimal strings (amount, both signed legs, raw closing, free balance and allocations) to prevent JavaScript IEEE-754 precision loss above 2^53. Added a bounded search endpoint for complete destination entries from the exact same mapping version; cross-year/version options are excluded server-side.
 
 - Stage 3C normal-app UI: added a per-row transfer editor only for uniquely matched rows. It searches destinations within the same confirmed mapping version, displays current allocation/free balance and immutable transfer history, and collects exact rial as a string plus reason/evidence. The UI never converts money to JavaScript Number; BigInt validation and string JSON preserve amounts above 2^53. Ambiguous/incomplete/unmatched rows have no transfer action.
+
+- Stage 3C regression: explicit API test verifies destination search returns only the requested confirmed mapping version and the expected complete destination entry. The transfer editor uses a typed React FormEvent import rather than relying on the global React namespace.

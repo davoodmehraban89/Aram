@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { api } from '../api/client'
 import type {
   LedgerBalanceTransfersPage,
@@ -64,7 +64,7 @@ export default function PartialTransferPanel({
     }
   }, [open, yearId, versionId, mappingVersionId, row.id, row.mapping_source_entry_id])
 
-  async function searchDestinations(event: React.FormEvent<HTMLFormElement>) {
+  async function searchDestinations(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setBusy(true)
     setError('')

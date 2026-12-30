@@ -310,3 +310,18 @@ def test_transfer_api_preserves_rial_above_javascript_safe_integer(draft_client)
     allocations = {item["mapping_entry_id"]: item["balance_rial"] for item in result["allocations"]}
     assert allocations[row["mapping_source_entry_id"]] == "9007199254740989"
     assert allocations[destination_id] == "1"
+
+
+def test_destination_search_is_scoped_to_the_confirmed_mapping_version(draft_client):
+    year_id, mapping_id, _, _, destination_id = _prepare_source(
+        draft_client, code="DESTSEARCH"
+    )
+    response = draft_client.get(
+        f"/api/v1/years/{year_id}/mapping-source/versions/{mapping_id}/entries",
+        params={"q": "009999"},
+    )
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["mapping_version_id"] == mapping_id
+    assert [entry["id"] for entry in result["entries"]] == [destination_id]
+    assert result["entries"][0]["note_number"] == "13"
