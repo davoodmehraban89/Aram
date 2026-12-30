@@ -364,3 +364,5 @@ Live base0a8b2a590e5a34435515c234a2a028340c4a7f26, no openPR; postmergeCI4830432
 - Stage 3B Repo Hygiene reproduced Ruff's two import-order fixes and two formatting changes (migration downgrade query and destination helper signature). Applied the exact formatter/linter changes. Populated-downgrade fixture now removes only the validation trigger before inserting a synthetic orphan row, so it exercises the migration's history-preservation guard without bypassing the production insert guard.
 
 - Stage 3B Ruff CI diagnosis at b284e20: lint found only two import-order violations. Applied Ruff's exact split for the aliased domain exception import and moved the partial-transfer service import after note_engine. No behavior changed; fresh exact-head gates required.
+
+- Stage 3B Repo Hygiene exact-head rerun at c2a96: Ruff moved the audit import below the models import according to repository import-section ordering. Applied that final single-line import fix; no functional change.

@@ -15,7 +15,6 @@ from aram_backend.domain.partial_transfer import (
     project_allocations,
 )
 from aram_backend.domain.partial_transfer import TransferError as DomainTransferError
-from aram_backend.services.audit import append_entry
 from aram_backend.models import (
     FiscalYear,
     FiscalYearStatus,
@@ -25,6 +24,7 @@ from aram_backend.models import (
     MappingSourceEntry,
     User,
 )
+from aram_backend.services.audit import append_entry
 
 
 class PartialTransferError(ValueError):
