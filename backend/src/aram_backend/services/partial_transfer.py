@@ -137,7 +137,7 @@ def _load_history(
     source: SourceBalance,
     origin_entry: MappingSourceEntry,
 ) -> tuple[list[LedgerBalanceTransfer], list[TransferPlan]]:
-    records = session.scalars(
+    records = list(session.scalars(
         select(LedgerBalanceTransfer)
         .where(
             LedgerBalanceTransfer.year_id == year_id,
@@ -145,7 +145,7 @@ def _load_history(
             LedgerBalanceTransfer.ledger_balance_id == balance.id,
         )
         .order_by(LedgerBalanceTransfer.id)
-    ).all()
+    ).all())
     destination_ids = {record.destination_mapping_entry_id for record in records}
     entries = {
         entry.id: entry
