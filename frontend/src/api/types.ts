@@ -381,3 +381,71 @@ export interface LedgerSourceRowsPage {
     candidates: { id: number; source_row: number; note_number: string; note_title: string; subnote_title: string }[]
   }[]
 }
+
+
+export interface MappingSourceEntryOption {
+  id: number
+  source_row: number
+  account_code: string
+  note_number: string
+  note_title: string
+  subnote_title: string
+}
+
+export interface MappingSourceEntriesPage {
+  mapping_version_id: number
+  total: number
+  offset: number
+  limit: number
+  entries: MappingSourceEntryOption[]
+}
+
+export interface LedgerTransferAllocation {
+  mapping_entry_id: number
+  account_code: string
+  note_number: string
+  note_title: string
+  subnote_title: string
+  balance_rial: string
+}
+
+export interface LedgerBalanceTransferRecord {
+  transfer_id: number
+  request_key: string
+  amount_rial: string
+  origin_mapping_entry_id: number
+  origin_delta_rial: string
+  destination_mapping_entry_id: number
+  destination_delta_rial: string
+  reason: string
+  evidence: string
+  actor_user_id: number
+  created_at: string | null
+  replayed?: boolean
+}
+
+export interface LedgerBalanceTransferResult extends LedgerBalanceTransferRecord {
+  replayed: boolean
+  raw_closing_rial: string
+  remaining_rial: string
+  allocations: LedgerTransferAllocation[]
+}
+
+export interface LedgerBalanceTransfersPage {
+  year_id: number
+  ledger_source_version_id: number
+  ledger_balance_id: number
+  source_row: number
+  raw_closing_rial: string
+  remaining_rial: string
+  allocations: LedgerTransferAllocation[]
+  transfers: LedgerBalanceTransferRecord[]
+}
+
+export interface CreateLedgerBalanceTransfer {
+  destination_mapping_entry_id: number
+  amount_rial: string
+  request_key: string
+  reason: string
+  evidence: string
+}

@@ -28,6 +28,7 @@ _YEAR_TABLES: dict[str, str] = {
     "ledger_source_versions": "{alias}.year_id",
     "ledger_source_previews": "{alias}.year_id",
     "ledger_source_receipts": "{alias}.year_id",
+    "ledger_balance_transfers": "{alias}.year_id",
     "note_rows": ("(SELECT nd.year_id FROM note_definitions nd WHERE nd.id = {alias}.note_id)"),
     "statement_lines": (
         "(SELECT fs.year_id FROM financial_statements fs WHERE fs.id = {alias}.statement_id)"
@@ -196,6 +197,144 @@ def _install_ledger_preview_confirmation_guard(conn: Connection) -> None:
         )
 
 
+def _install_ledger_transfer_validation(conn: Connection) -> None:
+    """Enforce same-year/same-mapping two-sided transfer and free-balance rules."""
+    if "ledger_balance_transfers" not in set(inspect(conn).get_table_names()):
+        return
+    name = "aram_validate_ledger_balance_transfers_insert"
+    predicate = (
+        "EXISTS ("
+        "SELECT 1 FROM fiscal_years fy "
+        "JOIN ledger_source_versions sv ON sv.id = NEW.ledger_source_version_id "
+        "JOIN ledger_balances lb ON lb.id = NEW.ledger_balance_id "
+        "JOIN mapping_source_entries origin ON origin.id = NEW.origin_mapping_entry_id "
+        "JOIN mapping_source_entries dest ON dest.id = NEW.destination_mapping_entry_id "
+        "WHERE fy.id = NEW.year_id AND fy.status = 'DRAFT' "
+        "AND sv.year_id = NEW.year_id "
+        "AND lb.year_id = NEW.year_id AND lb.ledger_source_version_id = sv.id "
+        "AND lb.mapping_status = 'matched' "
+        "AND lb.mapping_source_entry_id = origin.id "
+        "AND origin.year_id = NEW.year_id AND origin.mapping_version_id = sv.mapping_version_id "
+        "AND trim(origin.account_code) <> '' AND trim(origin.note_number) <> '' "
+        "AND origin.account_code NOT LIKE '#%' AND origin.note_number NOT LIKE '#%' "
+        "AND dest.year_id = NEW.year_id AND dest.mapping_version_id = sv.mapping_version_id "
+        "AND trim(dest.account_code) <> '' AND trim(dest.note_number) <> '' "
+        "AND dest.account_code NOT LIKE '#%' AND dest.note_number NOT LIKE '#%' "
+        "AND (trim(dest.subnote_title) = '' OR dest.subnote_title NOT LIKE '#%') "
+        "AND trim(NEW.request_key) <> '' AND trim(NEW.reason) <> '' AND trim(NEW.evidence) <> '' "
+        "AND NEW.origin_delta_rial = CASE WHEN lb.closing > 0 "
+        "THEN -NEW.amount_rial ELSE NEW.amount_rial END "
+        "AND NEW.destination_delta_rial = -NEW.origin_delta_rial "
+        "AND NEW.amount_rial + COALESCE(("
+        "SELECT SUM(prior.amount_rial) FROM ledger_balance_transfers prior "
+        "WHERE prior.year_id = NEW.year_id AND prior.ledger_balance_id = lb.id"
+        "), 0) <= abs(lb.closing)"
+        ")"
+    )
+    if conn.dialect.name == "sqlite":
+        conn.execute(text(f"DROP TRIGGER IF EXISTS {name}"))
+        conn.execute(
+            text(
+                f"CREATE TRIGGER {name} BEFORE INSERT ON ledger_balance_transfers "
+                f"WHEN NOT {predicate} "
+                "BEGIN SELECT RAISE(ABORT, 'partial transfer scope or free balance is invalid'); END"
+            )
+        )
+    elif conn.dialect.name == "postgresql":
+        function = f"{name}_fn"
+        conn.execute(
+            text(
+                f"CREATE OR REPLACE FUNCTION {function}() RETURNS trigger AS $transfer$ "
+                f"BEGIN IF NOT {predicate} THEN "
+                "RAISE EXCEPTION 'partial transfer scope or free balance is invalid'; "
+                "END IF; RETURN NEW; END; $transfer$ LANGUAGE plpgsql"
+            )
+        )
+        conn.execute(text(f"DROP TRIGGER IF EXISTS {name} ON ledger_balance_transfers"))
+        conn.execute(
+            text(
+                f"CREATE TRIGGER {name} BEFORE INSERT ON ledger_balance_transfers "
+                f"FOR EACH ROW EXECUTE FUNCTION {function}()"
+            )
+        )
+
+
+def _install_ledger_transfer_immutability(conn: Connection) -> None:
+    """Transfers are append-only; their original source and audit legs never change."""
+    if "ledger_balance_transfers" not in set(inspect(conn).get_table_names()):
+        return
+    for operation in ("UPDATE", "DELETE"):
+        name = f"aram_immutable_ledger_balance_transfers_{operation.lower()}"
+        if conn.dialect.name == "sqlite":
+            conn.execute(text(f"DROP TRIGGER IF EXISTS {name}"))
+            conn.execute(
+                text(
+                    f"CREATE TRIGGER {name} BEFORE {operation} ON ledger_balance_transfers "
+                    "BEGIN SELECT RAISE(ABORT, 'partial transfer history is immutable'); END"
+                )
+            )
+        elif conn.dialect.name == "postgresql":
+            function = f"{name}_fn"
+            conn.execute(
+                text(
+                    f"CREATE OR REPLACE FUNCTION {function}() RETURNS trigger AS $transfer$ "
+                    "BEGIN RAISE EXCEPTION 'partial transfer history is immutable'; "
+                    "END; $transfer$ LANGUAGE plpgsql"
+                )
+            )
+            conn.execute(text(f"DROP TRIGGER IF EXISTS {name} ON ledger_balance_transfers"))
+            conn.execute(
+                text(
+                    f"CREATE TRIGGER {name} BEFORE {operation} ON ledger_balance_transfers "
+                    f"FOR EACH ROW EXECUTE FUNCTION {function}()"
+                )
+            )
+
+
+def _install_ledger_transfer_replace_guard(conn: Connection) -> None:
+    """SQLite REPLACE must not overwrite an existing immutable transfer receipt."""
+    if (
+        conn.dialect.name != "sqlite"
+        or "ledger_balance_transfers" not in set(inspect(conn).get_table_names())
+    ):
+        return
+    name = "aram_immutable_ledger_balance_transfers_insert"
+    conn.execute(text(f"DROP TRIGGER IF EXISTS {name}"))
+    conn.execute(
+        text(
+            f"CREATE TRIGGER {name} BEFORE INSERT ON ledger_balance_transfers "
+            "WHEN EXISTS (SELECT 1 FROM ledger_balance_transfers "
+            "WHERE id = NEW.id OR (year_id = NEW.year_id AND request_key = NEW.request_key)) "
+            "BEGIN SELECT RAISE(ABORT, 'partial transfer history is immutable'); END"
+        )
+    )
+
+
+def _install_ledger_transfer_truncate_guard(conn: Connection) -> None:
+    """PostgreSQL TRUNCATE bypasses row-level DELETE triggers."""
+    if (
+        conn.dialect.name != "postgresql"
+        or "ledger_balance_transfers" not in set(inspect(conn).get_table_names())
+    ):
+        return
+    name = "aram_immutable_ledger_balance_transfers_truncate"
+    function = f"{name}_fn"
+    conn.execute(
+        text(
+            f"CREATE OR REPLACE FUNCTION {function}() RETURNS trigger AS $transfer$ "
+            "BEGIN RAISE EXCEPTION 'partial transfer history is immutable'; "
+            "END; $transfer$ LANGUAGE plpgsql"
+        )
+    )
+    conn.execute(text(f"DROP TRIGGER IF EXISTS {name} ON ledger_balance_transfers"))
+    conn.execute(
+        text(
+            f"CREATE TRIGGER {name} BEFORE TRUNCATE ON ledger_balance_transfers "
+            f"FOR EACH STATEMENT EXECUTE FUNCTION {function}()"
+        )
+    )
+
+
 def install_triggers(conn: Connection) -> None:
     """Install immutability + audit triggers (idempotent).
 
@@ -221,6 +360,10 @@ def install_triggers(conn: Connection) -> None:
         _install_ledger_source_replace_guards(conn)
         _install_ledger_source_truncate_guards(conn)
         _install_ledger_preview_confirmation_guard(conn)
+        _install_ledger_transfer_validation(conn)
+        _install_ledger_transfer_immutability(conn)
+        _install_ledger_transfer_replace_guard(conn)
+        _install_ledger_transfer_truncate_guard(conn)
         from aram_backend.approval_guard import install as install_approval
 
         install_approval(conn, tables)
@@ -503,7 +646,13 @@ def expected_trigger_names(dialect: str | None = None) -> frozenset[str]:
         for op in ("update", "delete")
     }
     names.add("aram_immutable_ledger_source_previews_update")
+    names.add("aram_validate_ledger_balance_transfers_insert")
+    names |= {
+        f"aram_immutable_ledger_balance_transfers_{operation}"
+        for operation in ("update", "delete")
+    }
     if dialect == "postgresql":
+        names.add("aram_immutable_ledger_balance_transfers_truncate")
         names |= {
             f"aram_immutable_{table}_truncate"
             for table in (
@@ -511,6 +660,7 @@ def expected_trigger_names(dialect: str | None = None) -> frozenset[str]:
             )
         }
     if dialect != "postgresql":
+        names.add("aram_immutable_ledger_balance_transfers_insert")
         names |= {
             f"aram_immutable_{table}_insert"
             for table in (

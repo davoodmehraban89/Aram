@@ -340,3 +340,43 @@ Live base0a8b2a590e5a34435515c234a2a028340c4a7f26, no openPR; postmergeCI4830432
 
 - #226 merged at `1e0e66148a16a8bd05e8d1ef2d785f7e0007f9dc` (tested `35616493e8e61e7a0c732dc95d98c50181f93cab`); all three workflows and fresh full-file T1 passed, 1367 tests / 110 skipped / 3 deselected, 90.98% coverage. Full-volume 270.74 s, RSS 687024 KiB; 13 protected blobs identical. Exact-head independent review clean. See PR acceptance record.
 - #227 retains only API/UI and synthetic test changes; prior head `8ddd5506feb91c5df7a3561c8e2eb99980d45cd0` passed all four workflows. Reconcile to accepted base and rerun exact-head CI/review. Stage 3A #228 and Stage 4A #229 remain dependent drafts. ADR-054 risk and financial acceptance remain open.
+
+## 2026-12-30 — Stage 3A reconciled to accepted Stage 2C
+
+- #228 retains pure signed-rial paired-transfer projection and regression tests; reconciled from Stage 2B base to Stage 2C merge `6a42b11df6bff15d8bc87633ff9628a2760cf43f`. Previous exact head `c50a9b3fb5a342e1b4946b98a4e7732e4155f270` passed Backend CI, fresh-checkout 1404 T1, SQLite/PostgreSQL migration round-trip and Windows trial workflows. Exact-head independent Codex review was running at reconciliation; re-run CI/review on the new head. Persistence, API/UI, concurrency and financial statement integration remain separate. No protected files changed.
+
+- Stage 3A T1 audit: the existing `Fresh-checkout 1404 Source T1` correctly skipped because this domain-only PR did not touch parser/source paths. Added an exact-head fresh-checkout transfer-domain T1 step to Backend CI, independently re-deriving liability/asset 1,000 → 700/300, signed legs, replay, overdraw, unresolved-source and year/mapping-version rejection. This closes the missing independent T1 gate; new-head CI required.
+
+- Stage 3A exact-head review caught invalid duplicated CI tail, a migration-prefix selector regression, and an incorrect 301-rial overdraw test (301 was below the 700 free balance). Removed duplicate/orphan workflow block, restored descendant matching for backend/migrations/, and changed overdraw to 701. Exact-head YAML, backend, migration, independent T1, repo hygiene and Windows CI must all pass before acceptance.
+
+- Stage 3A CI diagnosis at 0243cc4: fresh-checkout T1 failed before running because the migration-scope grep expression missed its closing single quote; fixed the shell selector. The independent 701-rial overdraw check is already corrected from 301. Fresh-head shell syntax, T1, CI and review must pass before acceptance.
+
+## 2026-12-30 — Stage 3B transfer persistence schema
+
+- Added an immutable two-sided reallocation record for one confirmed source row. Both signed mapping legs are stored in one database row, so the pair is atomic and no committed state can contain only one side.
+- Added exact-rial/check constraints, stable foreign-key identities, year/request idempotency, same-year/same-mapping validation, source-row origin validation, Draft-only restriction, remaining-free-balance guard, SQLite REPLACE protection, PostgreSQL TRUNCATE protection and append-only triggers.
+- Added Alembic revision 20261230_17, populated-downgrade refusal, SQLite FK/round-trip tests and schema trigger expectations. Service/API/UI integration and cross-dialect execution remain pending.
+
+- Stage 3B service/API: added serialized Draft-only transfer creation and readback, source/version/mapping identity checks, exact integer-rial arithmetic, idempotent replay, overdraw protection, audit-chain append and 403/409/422 error mapping. The two signed sides are persisted in one immutable row; a failed DB check aborts the whole insert.
+
+- Stage 3B synthetic API coverage: added a second distinct destination mapping row while leaving the official source fixture unchanged; parameterized the synthetic ledger workbook for signed balances; tests cover liability 1,000 → 700/300, asset 1,000 → 700/300, same-key replay/conflict, 701 overdraw, foreign-year destination, failed second-leg DB constraint rollback, unchanged raw ledger and concurrent 700/500 writers.
+
+- Stage 3B Repo Hygiene reproduced Ruff's two import-order fixes and two formatting changes (migration downgrade query and destination helper signature). Applied the exact formatter/linter changes. Populated-downgrade fixture now removes only the validation trigger before inserting a synthetic orphan row, so it exercises the migration's history-preservation guard without bypassing the production insert guard.
+
+- Stage 3B Ruff CI diagnosis at b284e20: lint found only two import-order violations. Applied Ruff's exact split for the aliased domain exception import and moved the partial-transfer service import after note_engine. No behavior changed; fresh exact-head gates required.
+
+- Stage 3B Repo Hygiene exact-head rerun at c2a96: Ruff moved the audit import below the models import according to repository import-section ordering. Applied that final single-line import fix; no functional change.
+
+- Stage 3B database-trigger review caught a critical enum storage mismatch: SQLAlchemy stores FiscalYearStatus enum member names (`DRAFT`), not display values (`Draft`). Corrected the Draft-only insert predicate to `DRAFT` and tightened origin/destination completeness plus non-empty request/reason/evidence checks. The API success tests are the regression proof; fresh SQLite/PostgreSQL CI required.
+
+- Stage 3B Mypy diagnosis at 761a89d: the ORM scalar result `.all()` is typed as `Sequence`, while the history helper promised a mutable `list`. Materialized the result explicitly with `list(...)`; no runtime semantics changed.
+
+- Stage 3B API now serializes every monetary result as decimal strings (amount, both signed legs, raw closing, free balance and allocations) to prevent JavaScript IEEE-754 precision loss above 2^53. Added a bounded search endpoint for complete destination entries from the exact same mapping version; cross-year/version options are excluded server-side.
+
+- Stage 3C normal-app UI: added a per-row transfer editor only for uniquely matched rows. It searches destinations within the same confirmed mapping version, displays current allocation/free balance and immutable transfer history, and collects exact rial as a string plus reason/evidence. The UI never converts money to JavaScript Number; BigInt validation and string JSON preserve amounts above 2^53. Ambiguous/incomplete/unmatched rows have no transfer action.
+
+- Stage 3C regression: explicit API test verifies destination search returns only the requested confirmed mapping version and the expected complete destination entry. The transfer editor uses a typed React FormEvent import rather than relying on the global React namespace.
+
+- Stage 3B exact-head diagnosis at d7a29d1: Python syntax in the new SQL-trigger predicate came from a newline accidentally inserted inside adjacent quoted SQL string literals; this blocked all backend/migration jobs and caused downstream Playwright startup failure. Rewrote the predicate as valid adjacent Python strings and stripped trailing whitespace. No control or test threshold was weakened.
+
+- Stage 3C frontend coverage repair: added tests for same-version destination search success/error, UI-side overdraw rejection, defensive submit-handler overdraw rejection and API transfer failure. Global branch coverage remains subject to the existing 85% threshold; no threshold was lowered.

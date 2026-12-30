@@ -30,7 +30,7 @@ from aram_backend.services.schema import (
 )
 from conftest import make_user
 
-HEAD = "20261221_16"
+HEAD = "20261230_17"
 
 
 def _inspect(path: Path) -> dict:
@@ -483,3 +483,64 @@ def test_no_create_all_in_production_source():
         if ".create_all(" in text:
             offenders.append(str(py.relative_to(src)))
     assert offenders == [], f"create_all still in production source: {offenders}"
+
+
+def test_partial_transfer_migration_empty_downgrade_roundtrip(tmp_path):
+    from alembic import command
+
+    url = f"sqlite:///{tmp_path / 'partial-transfer-roundtrip.db'}"
+    assert upgrade_to_head(url) == HEAD
+    command.downgrade(alembic_config(url), "20261221_16")
+    assert current_revision(url) == "20261221_16"
+    assert upgrade_to_head(url) == HEAD
+
+
+def test_partial_transfer_migration_refuses_populated_downgrade(tmp_path):
+    from alembic import command
+
+    path = tmp_path / "partial-transfer-populated.db"
+    url = f"sqlite:///{path}"
+    assert upgrade_to_head(url) == HEAD
+    conn = sqlite3.connect(path)
+    try:
+        conn.execute("PRAGMA foreign_keys=OFF")
+        conn.execute("DROP TRIGGER aram_validate_ledger_balance_transfers_insert")
+        conn.execute(
+            """
+            INSERT INTO ledger_balance_transfers (
+                year_id, ledger_source_version_id, ledger_balance_id,
+                origin_mapping_entry_id, destination_mapping_entry_id, actor_user_id,
+                amount_rial, origin_delta_rial, destination_delta_rial,
+                request_key, reason, evidence, created_at, updated_at
+            ) VALUES (
+                1, 1, 1, 1, 2, 1, 300, 300, -300,
+                'synthetic-transfer', 'synthetic reason', 'synthetic evidence',
+                CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+            )
+            """
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    with pytest.raises(RuntimeError, match="cannot downgrade partial-transfer schema"):
+        command.downgrade(alembic_config(url), "20261221_16")
+    assert current_revision(url) == HEAD
+
+
+def test_partial_transfer_table_has_restrict_foreign_keys(tmp_path):
+    url = f"sqlite:///{tmp_path / 'partial-transfer-fks.db'}"
+    assert upgrade_to_head(url) == HEAD
+    conn = sqlite3.connect(tmp_path / "partial-transfer-fks.db")
+    try:
+        foreign_keys = conn.execute(
+            "PRAGMA foreign_key_list(ledger_balance_transfers)"
+        ).fetchall()
+        references = {(row[2], row[3], row[6].upper()) for row in foreign_keys}
+        assert ("fiscal_years", "year_id", "RESTRICT") in references
+        assert ("ledger_source_versions", "ledger_source_version_id", "RESTRICT") in references
+        assert ("ledger_balances", "ledger_balance_id", "RESTRICT") in references
+        assert ("mapping_source_entries", "origin_mapping_entry_id", "RESTRICT") in references
+        assert ("mapping_source_entries", "destination_mapping_entry_id", "RESTRICT") in references
+        assert ("users", "actor_user_id", "RESTRICT") in references
+    finally:
+        conn.close()

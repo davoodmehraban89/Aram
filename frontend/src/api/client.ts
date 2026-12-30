@@ -4,6 +4,10 @@ import type {
   LedgerSourcePreview,
   LedgerSourceRowsPage,
   LedgerSourceVersionResult,
+  MappingSourceEntriesPage,
+  LedgerBalanceTransferResult,
+  LedgerBalanceTransfersPage,
+  CreateLedgerBalanceTransfer,
   MappingPreview,
   MappingSourcePreview,
   MappingSourceVersionResult,
@@ -180,6 +184,19 @@ export const api = {
   listMappingSourceVersions: (yearId: number) =>
     request<MappingSourceVersionResult[]>(`/years/${yearId}/mapping-source/versions`),
 
+  listMappingSourceEntries: (
+    yearId: number,
+    mappingVersionId: number,
+    query = '',
+    offset = 0,
+    limit = 50,
+  ) => {
+    const params = new URLSearchParams({ q: query, offset: String(offset), limit: String(limit) })
+    return request<MappingSourceEntriesPage>(
+      `/years/${yearId}/mapping-source/versions/${mappingVersionId}/entries?${params}`,
+    )
+  },
+
   previewLedgerSource: (yearId: number, mappingVersionId: number, file: File) => {
     const form = new FormData()
     form.append('file', file)
@@ -219,6 +236,22 @@ export const api = {
     const params = new URLSearchParams({ account, status, offset: String(offset), limit: '50' })
     return request<LedgerSourceRowsPage>(`/years/${yearId}/ledger-source/versions/${versionId}/rows?${params}`)
   },
+
+  getLedgerBalanceTransfers: (yearId: number, versionId: number, rowId: number) =>
+    request<LedgerBalanceTransfersPage>(
+      `/years/${yearId}/ledger-source/versions/${versionId}/rows/${rowId}/transfers`,
+    ),
+
+  createLedgerBalanceTransfer: (
+    yearId: number,
+    versionId: number,
+    rowId: number,
+    body: CreateLedgerBalanceTransfer,
+  ) =>
+    request<LedgerBalanceTransferResult>(
+      `/years/${yearId}/ledger-source/versions/${versionId}/rows/${rowId}/transfers`,
+      json(body),
+    ),
 
 
   importMappingsStrict: (yearId: number, file: File) =>
