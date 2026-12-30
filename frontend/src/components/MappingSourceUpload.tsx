@@ -102,7 +102,7 @@ export default function MappingSourceUpload({ yearId, onConfirmed }: Props) {
     <section className="card" aria-label="بارگذاری نگاشت مبنای ۱۴۰۴">
       <h2>بارگذاری نگاشت مبنای ۱۴۰۴</h2>
       <p>
-        فایل اصلی <b>mapping_1404.xlsx</b> را بدون تبدیل انتخاب کنید. شیت Data
+        فایل XLSX دارای ۱۲ سرستون معتبر را بدون تبدیل انتخاب کنید. شیت Data
         پیش از ورود دفتر بررسی و نسخه‌بندی می‌شود.
       </p>
       <div className="row">
@@ -149,7 +149,7 @@ export default function MappingSourceUpload({ yearId, onConfirmed }: Props) {
             </p>
           )}
           {preview.issues.map((item, index) => (
-            <p role="alert" key={index}>
+            <p role={item.blocking === false ? "status" : "alert"} key={index}>
               شیت {item.sheet}، ردیف {faNumber(item.row)}، ستون {item.column}: {item.reason}
             </p>
           ))}

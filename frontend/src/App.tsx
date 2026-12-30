@@ -7,6 +7,7 @@ import ApprovalPanel from './components/ApprovalPanel'
 import QuickGuide from './components/QuickGuide'
 import CompanySetup from './components/CompanySetup'
 import LedgerUpload from './components/LedgerUpload'
+import LedgerSourceUpload from './components/LedgerSourceUpload'
 import MappingSourceUpload from './components/MappingSourceUpload'
 import LoginPanel from './components/LoginPanel'
 import MappingPanel from './components/MappingPanel'
@@ -28,6 +29,7 @@ export default function App() {
   const identity = getIdentity()
   const [company, setCompany] = useState<CompanyResult | null>(null)
   const [statementRefresh, setStatementRefresh] = useState(0)
+  const [mappingRefresh, setMappingRefresh] = useState(0)
   const [ready, setReady] = useState(false)
 
   useEffect(() => {
@@ -96,13 +98,32 @@ export default function App() {
 
       {company && (
         <>
-          <QuickGuide topic="نگاشت مبنا" />
-          <MappingSourceUpload
-            yearId={company.year_id}
-            onConfirmed={() => setStatementRefresh((k) => k + 1)}
-          />
-          <QuickGuide topic="دفتر" />
-          <LedgerUpload yearId={company.year_id} onImported={() => setStatementRefresh((k) => k + 1)} />
+          {company.year === 1404 ? (
+            <>
+              <QuickGuide topic="نگاشت مبنا" />
+              <MappingSourceUpload
+                yearId={company.year_id}
+                onConfirmed={() => {
+                  setMappingRefresh((k) => k + 1)
+                  setStatementRefresh((k) => k + 1)
+                }}
+              />
+              <QuickGuide topic="دفتر" />
+              <LedgerSourceUpload
+                yearId={company.year_id}
+                refreshKey={mappingRefresh}
+                onImported={() => setStatementRefresh((k) => k + 1)}
+              />
+            </>
+          ) : (
+            <>
+              <QuickGuide topic="دفتر" />
+              <LedgerUpload
+                yearId={company.year_id}
+                onImported={() => setStatementRefresh((k) => k + 1)}
+              />
+            </>
+          )}
           <QuickGuide topic="نگاشت حساب" />
           <MappingPanel yearId={company.year_id} refreshKey={statementRefresh} />
           <QuickGuide topic="یادداشت" />

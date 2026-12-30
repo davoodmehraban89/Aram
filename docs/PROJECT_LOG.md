@@ -336,6 +336,11 @@ Live base0a8b2a590e5a34435515c234a2a028340c4a7f26, no openPR; postmergeCI4830432
 
 - Further #226 review at `36766c50a7dcc56127113565361d44e4c38f7b3a`: SQLite confirmation must obtain write intent before reading replay state, and PostgreSQL TRUNCATE bypasses row-level append-only guards. Added early SQLite writer-barrier update, unconditional PostgreSQL truncate guards for version/receipt/preview tables, shared concurrent import/replay regression on both dialects and PostgreSQL raw truncate/replay evidence. New exact-head CI and review required. Stage 2C draft #227 is separate and must be reconciled after #226 acceptance.
 
-## 2026-12-29 — Stage 3A preparation after Stage 2B integration
+## 2026-12-29 — Stage 2B accepted; Stage 2C reconciled
 
-- #228 retains signed paired-transfer projection and regression tests for 1000 → 700/300, cross-account destination, replay and overdraw. Prior exact head 5980c02bf3788ce099935225dba870c05211665e passed all three workflows. Reconciled with accepted Stage 2B; persistence, concurrency, UI and financial integration remain separate. No protected files changed.
+- #226 merged at `1e0e66148a16a8bd05e8d1ef2d785f7e0007f9dc` (tested `35616493e8e61e7a0c732dc95d98c50181f93cab`); all three workflows and fresh full-file T1 passed, 1367 tests / 110 skipped / 3 deselected, 90.98% coverage. Full-volume 270.74 s, RSS 687024 KiB; 13 protected blobs identical. Exact-head independent review clean. See PR acceptance record.
+- #227 retains only API/UI and synthetic test changes; prior head `8ddd5506feb91c5df7a3561c8e2eb99980d45cd0` passed all four workflows. Reconcile to accepted base and rerun exact-head CI/review. Stage 3A #228 and Stage 4A #229 remain dependent drafts. ADR-054 risk and financial acceptance remain open.
+
+## 2026-12-30 — Stage 3A reconciled to accepted Stage 2C
+
+- #228 retains pure signed-rial paired-transfer projection and regression tests; reconciled from Stage 2B base to Stage 2C merge `6a42b11df6bff15d8bc87633ff9628a2760cf43f`. Previous exact head `c50a9b3fb5a342e1b4946b98a4e7732e4155f270` passed Backend CI, fresh-checkout 1404 T1, SQLite/PostgreSQL migration round-trip and Windows trial workflows. Exact-head independent Codex review was running at reconciliation; re-run CI/review on the new head. Persistence, API/UI, concurrency and financial statement integration remain separate. No protected files changed.
