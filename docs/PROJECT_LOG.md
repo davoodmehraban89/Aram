@@ -378,3 +378,5 @@ Live base0a8b2a590e5a34435515c234a2a028340c4a7f26, no openPR; postmergeCI4830432
 - Stage 3C regression: explicit API test verifies destination search returns only the requested confirmed mapping version and the expected complete destination entry. The transfer editor uses a typed React FormEvent import rather than relying on the global React namespace.
 
 - Stage 3B exact-head diagnosis at d7a29d1: Python syntax in the new SQL-trigger predicate came from a newline accidentally inserted inside adjacent quoted SQL string literals; this blocked all backend/migration jobs and caused downstream Playwright startup failure. Rewrote the predicate as valid adjacent Python strings and stripped trailing whitespace. No control or test threshold was weakened.
+
+- Stage 3C frontend coverage repair: added tests for same-version destination search success/error, UI-side overdraw rejection, defensive submit-handler overdraw rejection and API transfer failure. Global branch coverage remains subject to the existing 85% threshold; no threshold was lowered.

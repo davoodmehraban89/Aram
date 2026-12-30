@@ -93,3 +93,37 @@ describe('PartialTransferPanel', () => {
     expect(await screen.findByText(/انتقال با موفقیت ثبت شد/)).toBeInTheDocument()
   })
 })
+
+
+  it('searches the exact mapping version and handles an unavailable destination search', async () => {
+    vi.mocked(api.listMappingSourceEntries)
+      .mockResolvedValueOnce(destinations)
+      .mockRejectedValueOnce(new Error('search unavailable'))
+    render(<PartialTransferPanel yearId={1404} versionId={9} mappingVersionId={7} row={row} />)
+    fireEvent.click(screen.getByRole('button', { name: 'انتقال بخشی از مانده' }))
+    await screen.findByLabelText('مقصد انتقال')
+    fireEvent.change(screen.getByLabelText('جستجوی مقصد'), { target: { value: '009999' } })
+    fireEvent.click(screen.getByRole('button', { name: 'جستجوی مقصدها' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('search unavailable')
+    expect(api.listMappingSourceEntries).toHaveBeenLastCalledWith(1404, 7, '009999', 0, 100)
+  })
+
+  it('blocks an overdrawn amount and reports a rejected transfer request', async () => {
+    vi.mocked(api.createLedgerBalanceTransfer).mockRejectedValueOnce(new Error('transfer rejected'))
+    render(<PartialTransferPanel yearId={1404} versionId={9} mappingVersionId={7} row={row} />)
+    fireEvent.click(screen.getByRole('button', { name: 'انتقال بخشی از مانده' }))
+    await screen.findByLabelText('مقصد انتقال')
+    fireEvent.change(screen.getByLabelText('مقصد انتقال'), { target: { value: '2' } })
+    fireEvent.change(screen.getByLabelText('مبلغ انتقال به ریال'), { target: { value: '1001' } })
+    fireEvent.change(screen.getByLabelText('دلیل انتقال'), { target: { value: 'reclassify' } })
+    fireEvent.change(screen.getByLabelText('مستند / شماره سند'), { target: { value: 'voucher-02' } })
+    expect(screen.getByText('مبلغ از مانده آزاد بیشتر است.')).toBeInTheDocument()
+    const transferForm = screen.getByRole('button', { name: 'ثبت انتقال دوطرفه' }).closest('form')
+    expect(transferForm).not.toBeNull()
+    fireEvent.submit(transferForm!)
+    expect(await screen.findByRole('alert')).toHaveTextContent('مبلغ انتقال از مانده آزاد بیشتر است.')
+
+    fireEvent.change(screen.getByLabelText('مبلغ انتقال به ریال'), { target: { value: '300' } })
+    fireEvent.click(screen.getByRole('button', { name: 'ثبت انتقال دوطرفه' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('transfer rejected')
+  })
