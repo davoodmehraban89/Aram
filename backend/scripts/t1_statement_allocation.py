@@ -249,11 +249,11 @@ def _check_cross_year_target(session: Session) -> None:
     )
 
     try:
-        build_statements(session, first_year.id)
-    except StatementBuildError as exc:
-        assert "241001" in str(exc)
+        session.flush()
+    except ValueError as exc:
+        assert "same fiscal year" in str(exc)
     else:
-        raise AssertionError("cross-year note target was accepted")
+        raise AssertionError("cross-year note target was persisted")
 
     session.rollback()
     assert _statement_count(session, first_year.id) == 0
