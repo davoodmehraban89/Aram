@@ -1199,8 +1199,8 @@ def get_ledger_source_rows(
 
 
 class PartialTransferRequest(BaseModel):
-    destination_mapping_entry_id: int = Field(gt=0)
-    amount_rial: int = Field(gt=0, le=2**63 - 1)
+    destination_mapping_entry_id: int = Field(strict=True, gt=0)
+    amount_rial: int = Field(strict=True, gt=0, le=2**63 - 1)
     request_key: str = Field(min_length=1, max_length=128)
     reason: str = Field(min_length=1, max_length=2000)
     evidence: str = Field(min_length=1, max_length=2000)
