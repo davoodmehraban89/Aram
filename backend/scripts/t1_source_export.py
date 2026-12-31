@@ -105,13 +105,13 @@ def main() -> None:
         assert sum(source[f"V{row}"].value for row in (3, 4, 5)) == 1000
 
         lineage = workbook["Lineage"]
-        assert [lineage[f"J{row}"].value for row in (3, 4, 5)] == [
+        assert [lineage[f"J{row}"].value for row in (2, 3, 4)] == [
             "base",
             "transfer_origin",
             "transfer_destination",
         ]
-        assert [lineage[f"K{row}"].value for row in (4, 5)] == [51, 51]
-        assert [lineage[f"I{row}"].value for row in (4, 5)] == [12, 13]
+        assert [lineage[f"K{row}"].value for row in (3, 4)] == [51, 51]
+        assert [lineage[f"I{row}"].value for row in (3, 4)] == [12, 13]
         assert workbook["Snapshot"]["B2"].value == "synthetic-t1-snapshot"
         assert base.values[23] == -1000
     finally:
