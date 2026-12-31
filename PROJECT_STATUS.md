@@ -6,7 +6,7 @@
 
 **Accepted base — 2026-12-31:** `source-data-cleanup` at `c312b151cd6d4b6010498158ea76310ce6c3d7c7`; Stage 3A (#228) is merged. This is a pure signed-rial domain layer, not persistent transfer or financial acceptance.
 
-**Audit remediation A03 — single statement allocation:** PR #223 is being reconciled to the accepted base. The legacy builder could fan one ledger row out to conflicting note identities and recapture unrelated rows in lineage. Candidate branch `codex/aram-a03-single-statement-allocation-rebased`; exact-head CI, independent T1 and review pending. Integration is sequenced before A04 because both candidates update shared status/log records.
+**Audit remediation A03 — single statement allocation:** PR #223 is rebased to accepted base `c312b151cd6d4b6010498158ea76310ce6c3d7c7`. Exact head `0fa62b27d036be55ba9ea93b2632ad326b0e31b8` passed 1,418 backend tests (112 skipped, 3 deselected), 90.95% coverage, Ruff, format, Mypy, dependency gate, T1, SQLite/PostgreSQL migration checks, Windows installed/upgrade T1 and Repo Hygiene. Codex code review reported no major issues. A final audit-evidence refinement is being added to persist the source-note and mapping-entry IDs used for disambiguation; the new head must rerun all exact-head gates before merge.
 
 **Audit remediation A04 — legacy write authorization:** PR #224 candidate head `995d148e813a1f5a353885c01b1bf62d034e0160` is rebased to the same accepted base. Exact-head T1, SQLite/PostgreSQL migration checks, Windows installer/upgrade and Repo Hygiene pass; Backend CI and security review are pending. It is held for shared-document serialization until A03 integrates.
 
