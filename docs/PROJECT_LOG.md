@@ -371,3 +371,9 @@ Live base0a8b2a590e5a34435515c234a2a028340c4a7f26, no openPR; postmergeCI4830432
 - Added standalone `backend/scripts/t1_statement_allocation.py`, which uses a fresh temporary SQLite database and synthetic source/mapping documents to independently verify ambiguous positive/negative/unmatched inputs fail before statement persistence, exact 700/300 conservation, duplicate-rule non-multiplication, disjoint source-row/source-note/mapping-entry lineage, and cross-year target rejection. Backend CI now selects this T1 for statement resolver/builder/tests/script changes. Exact-head rerun is pending.
 - The same audit found PR #224's similarly named source/transfer T1 job also skips its behavioral steps for auth-only changes. Its green Backend CI and review receipts do not substitute for independent authorization T1. PR #224 remains gated until an auth-specific fresh-checkout T1 is run.
 - No canonical XLSX/PDF, `data/`, `samples/`, database, financial source values, dependencies, binaries, or release artifacts changed.
+
+
+## 2026-12-31 — A03 independent T1 fixture correction
+
+- Exact head `60aec9f67cf95937d55cab6160823d20de23e5b1` correctly selected and executed the new fresh-checkout statement T1, but the T1 script failed in its cross-year case because the model's `before_flush` audit invariant rejected the invalid MappingRule earlier than the builder's defensive resolver. This is a fixture expectation mismatch, not a product-code defect.
+- Updated the independent T1 to assert the model-level cross-year rejection directly and confirmed no statement rows are created. New exact head `d993be172b11159fc5b11b615d59b9e96418f81d` is running fresh exact-head gates. The failed T1 is not reported as PASS.
