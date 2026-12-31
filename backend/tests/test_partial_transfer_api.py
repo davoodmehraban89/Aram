@@ -28,6 +28,7 @@ pytest_plugins = ("test_workspace_api",)
 def _prepare_source(
     client,
     *,
+    opening: str = "0",
     closing: str = "-1000",
     debit: str = "0",
     credit: str = "1000",
@@ -35,7 +36,9 @@ def _prepare_source(
 ):
     year_id = create_year(client, code=code)
     mapping_version_id = create_mapping_version(client, year_id)
-    content = source_bytes(debit=debit, credit=credit, closing=closing)
+    content = source_bytes(
+        opening=opening, debit=debit, credit=credit, closing=closing
+    )
     preview = client.post(
         f"/api/v1/years/{year_id}/ledger-source/preview",
         data={"mapping_version_id": str(mapping_version_id)},
@@ -163,8 +166,57 @@ def test_asset_transfer_has_positive_700_and_300_allocations(draft_client):
     assert result["raw_closing_rial"] == "1000"
     assert result["remaining_rial"] == "700"
     allocations = {item["mapping_entry_id"]: item["balance_rial"] for item in result["allocations"]}
-    assert allocations[row["mapping_source_entry_id"]] == 700
-    assert allocations[destination_id] == 300
+    assert allocations[row["mapping_source_entry_id"]] == "700"
+    assert allocations[destination_id] == "300"
+
+
+def test_sqlite_minimum_signed_balance_can_be_transferred_without_overflow(draft_client):
+    minimum = -(2**63)
+    maximum = 2**63 - 1
+    year_id, _, version_id, row, destination_id = _prepare_source(
+        draft_client,
+        opening="-1",
+        closing=str(minimum),
+        debit="0",
+        credit=str(maximum),
+        code="MINIMUMSIGNED",
+    )
+    path = _transfer_path(year_id, version_id, row["id"])
+    first = draft_client.post(
+        path,
+        json={
+            "destination_mapping_entry_id": destination_id,
+            "amount_rial": maximum,
+            "request_key": "minimum-signed-max",
+            "reason": "Split the signed minimum balance",
+            "evidence": "Synthetic exact-rial T1",
+        },
+    )
+    assert first.status_code == 200, first.text
+    assert first.json()["remaining_rial"] == "1"
+
+    final = draft_client.post(
+        path,
+        json={
+            "destination_mapping_entry_id": destination_id,
+            "amount_rial": "1",
+            "request_key": "minimum-signed-last-rial",
+            "reason": "Transfer the final rial",
+            "evidence": "Synthetic exact-rial T1",
+        },
+    )
+    assert final.status_code == 200, final.text
+    assert final.json()["remaining_rial"] == "0"
+
+    visible = draft_client.get(path)
+    assert visible.status_code == 200, visible.text
+    assert visible.json()["remaining_rial"] == "0"
+    allocations = {
+        item["mapping_entry_id"]: item["balance_rial"]
+        for item in visible.json()["allocations"]
+    }
+    assert allocations[row["mapping_source_entry_id"]] == "0"
+    assert allocations[destination_id] == str(minimum)
 
 
 def test_destination_from_another_year_is_rejected(draft_client):
