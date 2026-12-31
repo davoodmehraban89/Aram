@@ -92,12 +92,17 @@ jobs:
           else
             echo "run_export=false" >> "$GITHUB_OUTPUT"
           fi
+          if echo "$changed" | grep -Eq '^(backend/src/aram_backend/db_triggers.py|backend/src/aram_backend/models.py|backend/src/aram_backend/statement_api.py|backend/src/aram_backend/services/partial_transfer.py|backend/tests/test_partial_transfer.py|backend/tests/test_partial_transfer_api.py|backend/tests/test_schema_r4.py|backend/scripts/t1_partial_transfer_persistence.py|backend/migrations/versions/20261230_17_partial_transfers.py)$'; then
+            echo "run_persistence=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run_persistence=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-python@v7
-        if: steps.scope.outputs.run_source == 'true' || steps.scope.outputs.run_transfer == 'true' || steps.scope.outputs.run_statement == 'true' || steps.scope.outputs.run_auth == 'true' || steps.scope.outputs.run_export == 'true'
+        if: steps.scope.outputs.run_source == 'true' || steps.scope.outputs.run_transfer == 'true' || steps.scope.outputs.run_statement == 'true' || steps.scope.outputs.run_auth == 'true' || steps.scope.outputs.run_export == 'true' || steps.scope.outputs.run_persistence == 'true'
         with:
           python-version: "3.12"
       - name: Install fresh-checkout test dependencies
-        if: steps.scope.outputs.run_source == 'true' || steps.scope.outputs.run_transfer == 'true' || steps.scope.outputs.run_statement == 'true' || steps.scope.outputs.run_auth == 'true' || steps.scope.outputs.run_export == 'true'
+        if: steps.scope.outputs.run_source == 'true' || steps.scope.outputs.run_transfer == 'true' || steps.scope.outputs.run_statement == 'true' || steps.scope.outputs.run_auth == 'true' || steps.scope.outputs.run_export == 'true' || steps.scope.outputs.run_persistence == 'true'
         working-directory: backend
         run: python -m pip install -e '.[test]'
       - name: Re-derive canonical workbook counts, row diagnostics and SHA-256
@@ -184,6 +189,11 @@ jobs:
         if: steps.scope.outputs.run_export == 'true'
         working-directory: backend
         run: python scripts/t1_source_export.py
+
+      - name: Independently verify persisted partial transfers
+        if: steps.scope.outputs.run_persistence == 'true'
+        working-directory: backend
+        run: python scripts/t1_partial_transfer_persistence.py
 
   migrations:
     name: Migration round-trip (${{ matrix.dialect }})
