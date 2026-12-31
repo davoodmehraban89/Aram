@@ -350,3 +350,10 @@ Live base0a8b2a590e5a34435515c234a2a028340c4a7f26, no openPR; postmergeCI4830432
 - Stage 3A exact-head review caught invalid duplicated CI tail, a migration-prefix selector regression, and an incorrect 301-rial overdraw test (301 was below the 700 free balance). Removed duplicate/orphan workflow block, restored descendant matching for backend/migrations/, and changed overdraw to 701. Exact-head YAML, backend, migration, independent T1, repo hygiene and Windows CI must all pass before acceptance.
 
 - Stage 3A CI diagnosis at 0243cc4: fresh-checkout T1 failed before running because the migration-scope grep expression missed its closing single quote; fixed the shell selector. The independent 701-rial overdraw check is already corrected from 301. Fresh-head shell syntax, T1, CI and review must pass before acceptance.
+
+
+## 2026-12-31 — Audit remediation A03 rebased to accepted Stage 3A base
+
+- Reapplied the single-destination resolver and selected-row lineage capture on accepted base `c312b151cd6d4b6010498158ea76310ce6c3d7c7`. One ledger amount can no longer fan out to multiple note identities; ambiguous targets fail before statement persistence. Repeated rules for the same note identity are deduplicated.
+- Added persisted-service regressions for ambiguous positive/negative balances, exact 700/300 disjoint lineage, and repeated rule versions; resolver tests also cover blank source-note handling. Candidate branch: `codex/aram-a03-single-statement-allocation-rebased`.
+- Exact-head backend/Windows/repo gates and independent T1 are pending. Previous PR #223 evidence from the 0d03ae base is historical only. No canonical XLSX/PDF, data, database, source values, dependencies, or binaries changed.
