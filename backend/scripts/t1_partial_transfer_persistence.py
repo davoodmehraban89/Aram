@@ -305,6 +305,30 @@ def _run() -> None:
                     event.remove(LedgerBalanceTransfer, "before_insert", corrupt_pair)
                 assert atomic_failure.status_code == 409, atomic_failure.text
 
+                def corrupt_fractional_amount(_mapper, _connection, transfer):
+                    transfer.amount_rial = 1.5
+                    transfer.origin_delta_rial = 1.5
+                    transfer.destination_delta_rial = -1.5
+
+                event.listen(
+                    LedgerBalanceTransfer, "before_insert", corrupt_fractional_amount
+                )
+                try:
+                    fractional_failure = client.post(
+                        path,
+                        json={
+                            **request,
+                            "request_key": "transfer-t1-fractional-rial",
+                            "amount_rial": "1",
+                        },
+                        headers=admin,
+                    )
+                finally:
+                    event.remove(
+                        LedgerBalanceTransfer, "before_insert", corrupt_fractional_amount
+                    )
+                assert fractional_failure.status_code == 409, fractional_failure.text
+
                 visible = client.get(path, headers=admin)
                 assert visible.status_code == 200, visible.text
                 assert visible.json()["remaining_rial"] == "700"
@@ -338,7 +362,7 @@ def _run() -> None:
                 print(
                     "PASS: independent persisted-transfer T1; exact 300/700 signed allocations; "
                     "idempotent replay; conflict/overdraw/cross-year/strict-type rejection; "
-                    "atomic pair rollback; audit-chain integrity; raw ledger unchanged"
+                    "atomic pair and fractional-rial rollback; audit-chain integrity; raw ledger unchanged"
                 )
         finally:
             app.dependency_overrides.clear()
