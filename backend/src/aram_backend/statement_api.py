@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -1200,10 +1200,19 @@ def get_ledger_source_rows(
 
 class PartialTransferRequest(BaseModel):
     destination_mapping_entry_id: int = Field(strict=True, gt=0)
-    amount_rial: int = Field(strict=True, gt=0, le=2**63 - 1)
+    amount_rial: int = Field(gt=0, le=2**63 - 1)
     request_key: str = Field(min_length=1, max_length=128)
     reason: str = Field(min_length=1, max_length=2000)
     evidence: str = Field(min_length=1, max_length=2000)
+
+    @field_validator("amount_rial", mode="before")
+    @classmethod
+    def parse_exact_rial(cls, value: object) -> int:
+        if type(value) is int:
+            return value
+        if isinstance(value, str) and value.isascii() and value.isdecimal():
+            return int(value)
+        raise ValueError("amount_rial must be an exact integer or decimal string")
 
 
 @router.post(
