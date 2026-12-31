@@ -350,3 +350,10 @@ Live base0a8b2a590e5a34435515c234a2a028340c4a7f26, no openPR; postmergeCI4830432
 - Stage 3A exact-head review caught invalid duplicated CI tail, a migration-prefix selector regression, and an incorrect 301-rial overdraw test (301 was below the 700 free balance). Removed duplicate/orphan workflow block, restored descendant matching for backend/migrations/, and changed overdraw to 701. Exact-head YAML, backend, migration, independent T1, repo hygiene and Windows CI must all pass before acceptance.
 
 - Stage 3A CI diagnosis at 0243cc4: fresh-checkout T1 failed before running because the migration-scope grep expression missed its closing single quote; fixed the shell selector. The independent 701-rial overdraw check is already corrected from 301. Fresh-head shell syntax, T1, CI and review must pass before acceptance.
+
+
+## 2026-12-31 — A04 legacy statement write authorization rebased to accepted Stage 3A base
+
+- Reapplied the focused #224 authorization change on accepted base `c312b151cd6d4b6010498158ea76310ce6c3d7c7`, retaining the shared ADMIN/PREPARER dependency across 16 legacy mutation endpoints and the real-session reviewer/preparer regression tests. The audit-actor fixture now creates its company before switching to reviewer, matching the read/approve-only role contract.
+- Rebase candidate: `codex/aram-audit-legacy-statement-rbac-rebased`. Exact-head Backend/Repo Hygiene/Windows checks and independent T1 are pending; prior runs on the old base are not acceptance evidence. No source, sample, canonical workbook/PDF, financial values, schema, or binary were changed.
+- Recovery: retain original PR #224 head `182174daaf3715b727660546d0ea707e6948f7b0` until the rebased branch is verified, then update its branch with a force-with-lease against that exact old head. Roll back by restoring the original branch ref if the candidate is rejected.
