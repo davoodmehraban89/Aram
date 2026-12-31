@@ -25,6 +25,7 @@ def _has_index(name: str) -> bool:
 
 
 def upgrade() -> None:
+    rial_type = sa.BigInteger().with_variant(sa.Numeric(), "postgresql")
     if not _has_table("ledger_balance_transfers"):
         op.create_table(
             "ledger_balance_transfers",
@@ -65,9 +66,9 @@ def upgrade() -> None:
                 sa.ForeignKey("users.id", ondelete="RESTRICT"),
                 nullable=False,
             ),
-            sa.Column("amount_rial", sa.BigInteger(), nullable=False),
-            sa.Column("origin_delta_rial", sa.BigInteger(), nullable=False),
-            sa.Column("destination_delta_rial", sa.BigInteger(), nullable=False),
+            sa.Column("amount_rial", rial_type, nullable=False),
+            sa.Column("origin_delta_rial", rial_type, nullable=False),
+            sa.Column("destination_delta_rial", rial_type, nullable=False),
             sa.Column("request_key", sa.String(128), nullable=False),
             sa.Column("reason", sa.Text(), nullable=False),
             sa.Column("evidence", sa.Text(), nullable=False),
@@ -87,6 +88,20 @@ def upgrade() -> None:
                 "year_id", "request_key", name="uq_ledger_balance_transfer_request"
             ),
             sa.CheckConstraint("amount_rial > 0", name="positive_transfer_amount"),
+            sa.CheckConstraint(
+                "amount_rial <= 9223372036854775807", name="transfer_amount_int64_max"
+            ),
+            sa.CheckConstraint(
+                "amount_rial = CAST(amount_rial AS BIGINT)", name="transfer_amount_integral"
+            ),
+            sa.CheckConstraint(
+                "origin_delta_rial = CAST(origin_delta_rial AS BIGINT)",
+                name="transfer_origin_delta_integral",
+            ),
+            sa.CheckConstraint(
+                "destination_delta_rial = CAST(destination_delta_rial AS BIGINT)",
+                name="transfer_destination_delta_integral",
+            ),
             sa.CheckConstraint(
                 "origin_mapping_entry_id <> destination_mapping_entry_id",
                 name="transfer_distinct_mapping_entries",
