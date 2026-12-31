@@ -457,6 +457,8 @@ def _capture_lineage(
                 "import_version": balance.import_version,
                 "account_full_code": balance.account_full_code,
                 "account_name": balance.account_name,
+                "source_note": balance.source_note,
+                "mapping_source_entry_id": balance.mapping_source_entry_id,
                 "closing": str(balance.closing),
                 "statement_balance": str(balance.statement_balance)
                 if balance.statement_balance is not None
