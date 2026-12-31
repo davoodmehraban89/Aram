@@ -60,6 +60,8 @@ class ExactRialInt64(TypeDecorator[int]):
             if value != value.to_integral_value():
                 raise ValueError("stored rial amount is not an integer")
             return int(value)
+        if isinstance(value, float) and not value.is_integer():
+            raise ValueError("stored rial amount is not an integer")
         return int(value)
 
 
