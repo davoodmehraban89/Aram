@@ -4,6 +4,7 @@ from io import BytesIO
 import pytest
 from openpyxl import load_workbook
 
+from aram_backend.services import source_export
 from aram_backend.services.source_export import (
     ExportContext,
     ExportIssue,
@@ -153,3 +154,22 @@ def test_cleans_write_only_files_when_snapshot_metadata_is_too_long():
     with pytest.raises(SourceExportError, match="text exceeds Excel"):
         write_source_workbook(replace(context(), snapshot_id="x" * 32768), [])
     assert set(ALL_TEMP_FILES) == before
+
+
+
+def test_diagnostics_capacity_counts_unresolved_rows_and_issues(monkeypatch):
+    monkeypatch.setattr(source_export, "_MAX_DIAGNOSTIC_ROWS", 4)
+    first = replace(base_row(), mapping_status="unmatched", mapping_entry_id=None)
+    second = replace(first, ledger_row_id=12, source_row=4)
+    issue = ExportIssue("missing_official", "Synthetic missing official")
+
+    payload = write_source_workbook(context(), [first, second], [issue])
+    workbook = load_workbook(BytesIO(payload))
+    try:
+        assert workbook["Diagnostics"].max_row == 4
+        assert workbook["Diagnostics"]["A4"].value == "missing_official"
+    finally:
+        workbook.close()
+
+    with pytest.raises(SourceExportError, match="Diagnostics exceeds Excel row capacity"):
+        write_source_workbook(context(), [first, second], [issue, issue])
