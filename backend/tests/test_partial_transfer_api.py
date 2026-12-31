@@ -284,6 +284,38 @@ def test_one_leg_database_failure_rolls_back_the_entire_pair(draft_client):
         assert raw is not None and raw.closing == Decimal("-1000")
 
 
+def test_database_trigger_rejects_fractional_rial_columns(draft_client):
+    year_id, _, version_id, row, destination_id = _prepare_source(
+        draft_client, code="FRACTIONALRIAL"
+    )
+
+    def corrupt_fractional_amount(_mapper, _connection, transfer):
+        transfer.amount_rial = 1.5
+        transfer.origin_delta_rial = 1.5
+        transfer.destination_delta_rial = -1.5
+
+    event.listen(LedgerBalanceTransfer, "before_insert", corrupt_fractional_amount)
+    try:
+        response = draft_client.post(
+            _transfer_path(year_id, version_id, row["id"]),
+            json={
+                "destination_mapping_entry_id": destination_id,
+                "amount_rial": "1",
+                "request_key": "fractional-rial-database-guard",
+                "reason": "Fractional rial rejection",
+                "evidence": "Synthetic database trigger T1",
+            },
+        )
+    finally:
+        event.remove(LedgerBalanceTransfer, "before_insert", corrupt_fractional_amount)
+
+    assert response.status_code == 409, response.text
+    visible = draft_client.get(_transfer_path(year_id, version_id, row["id"]))
+    assert visible.status_code == 200, visible.text
+    assert visible.json()["transfers"] == []
+    assert visible.json()["remaining_rial"] == "1000"
+
+
 def test_concurrent_transfers_cannot_spend_the_same_free_balance(draft_client):
     year_id, _, version_id, row, destination_id = _prepare_source(
         draft_client, code="CONCURRENTTRANSFER"
