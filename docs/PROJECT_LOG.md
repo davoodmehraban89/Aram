@@ -340,3 +340,13 @@ Live base0a8b2a590e5a34435515c234a2a028340c4a7f26, no openPR; postmergeCI4830432
 
 - #226 merged at `1e0e66148a16a8bd05e8d1ef2d785f7e0007f9dc` (tested `35616493e8e61e7a0c732dc95d98c50181f93cab`); all three workflows and fresh full-file T1 passed, 1367 tests / 110 skipped / 3 deselected, 90.98% coverage. Full-volume 270.74 s, RSS 687024 KiB; 13 protected blobs identical. Exact-head independent review clean. See PR acceptance record.
 - #227 retains only API/UI and synthetic test changes; prior head `8ddd5506feb91c5df7a3561c8e2eb99980d45cd0` passed all four workflows. Reconcile to accepted base and rerun exact-head CI/review. Stage 3A #228 and Stage 4A #229 remain dependent drafts. ADR-054 risk and financial acceptance remain open.
+
+## 2026-12-30 — Stage 3A reconciled to accepted Stage 2C
+
+- #228 retains pure signed-rial paired-transfer projection and regression tests; reconciled from Stage 2B base to Stage 2C merge `6a42b11df6bff15d8bc87633ff9628a2760cf43f`. Previous exact head `c50a9b3fb5a342e1b4946b98a4e7732e4155f270` passed Backend CI, fresh-checkout 1404 T1, SQLite/PostgreSQL migration round-trip and Windows trial workflows. Exact-head independent Codex review was running at reconciliation; re-run CI/review on the new head. Persistence, API/UI, concurrency and financial statement integration remain separate. No protected files changed.
+
+- Stage 3A T1 audit: the existing `Fresh-checkout 1404 Source T1` correctly skipped because this domain-only PR did not touch parser/source paths. Added an exact-head fresh-checkout transfer-domain T1 step to Backend CI, independently re-deriving liability/asset 1,000 → 700/300, signed legs, replay, overdraw, unresolved-source and year/mapping-version rejection. This closes the missing independent T1 gate; new-head CI required.
+
+- Stage 3A exact-head review caught invalid duplicated CI tail, a migration-prefix selector regression, and an incorrect 301-rial overdraw test (301 was below the 700 free balance). Removed duplicate/orphan workflow block, restored descendant matching for backend/migrations/, and changed overdraw to 701. Exact-head YAML, backend, migration, independent T1, repo hygiene and Windows CI must all pass before acceptance.
+
+- Stage 3A CI diagnosis at 0243cc4: fresh-checkout T1 failed before running because the migration-scope grep expression missed its closing single quote; fixed the shell selector. The independent 701-rial overdraw check is already corrected from 301. Fresh-head shell syntax, T1, CI and review must pass before acceptance.
