@@ -42,7 +42,13 @@ def mapping_bytes() -> bytes:
     return stream.getvalue()
 
 
-def source_bytes(*, debit: str = "9007199254740993", credit: str = "3", closing: str = "9007199254740990") -> bytes:
+def source_bytes(
+    *,
+    opening: str = "0",
+    debit: str = "9007199254740993",
+    credit: str = "3",
+    closing: str = "9007199254740990",
+) -> bytes:
     workbook = Workbook()
     sheet = workbook.active
     sheet.title = "Source"
@@ -53,7 +59,7 @@ def source_bytes(*, debit: str = "9007199254740993", credit: str = "3", closing:
             "10", "عنوان یادداشت", "شرح فرعی", "جاری", "008161", "o", 1404,
             "07", "کل آزمایشی", "001", "حساب آزمایشی", "01", "تفصیل اول",
             "002", "تفصیل دوم", "03", "تفصیل سوم", "004", "تفصیل چهارم",
-            "0", debit, credit, closing,
+            opening, debit, credit, closing,
             closing, "طبقه", closing,
         )
     )
