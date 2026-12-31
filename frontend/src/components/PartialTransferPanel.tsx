@@ -81,10 +81,7 @@ export default function PartialTransferPanel({
   async function submitTransfer(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!history || !destinationId || !/^\d+$/.test(amount) || BigInt(amount) <= 0n) return
-    if (BigInt(amount) > BigInt(history.remaining_rial)) {
-      setError('مبلغ انتقال از مانده آزاد بیشتر است.')
-      return
-    }
+    if (BigInt(amount) > BigInt(history.remaining_rial)) return
     setBusy(true)
     setError('')
     setSuccess('')
@@ -182,6 +179,8 @@ export default function PartialTransferPanel({
                 onChange={(event) => {
                   setAmount(event.target.value)
                   setRequestKey(newRequestKey())
+                  setError('')
+                  setSuccess('')
                 }}
                 required
               />
@@ -230,7 +229,7 @@ export default function PartialTransferPanel({
             </div>
           )}
           {success && <p role="status">{success}</p>}
-          {error && <p role="alert" className="error">{error}</p>}
+          {error && !exceedsFree && <p role="alert" className="error">{error}</p>}
           {destinations.length === 0 && !busy && <p>مقصد کاملی در این نسخه نگاشت پیدا نشد.</p>}
         </div>
       )}
