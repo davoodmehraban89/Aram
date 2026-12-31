@@ -67,7 +67,7 @@ def _run() -> None:
                     json={"username": "t1-root", "password": CREDENTIAL},
                 )
                 assert bootstrap.status_code == 200, bootstrap.text
-                admin = _login(client, "t1-root", "t1-secret")
+                admin = _login(client, "t1-root", CREDENTIAL)
 
                 company = client.post(
                     "/api/v1/companies",
