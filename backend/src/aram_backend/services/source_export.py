@@ -23,6 +23,7 @@ RowKind = Literal["base", "transfer_origin", "transfer_destination"]
 _MONEY = frozenset({19, 20, 21, 22, 23, 25})
 _EXCEL_EXACT_MAX = 999_999_999_999_999
 _MAX_ROWS = 1_048_576
+_MAX_DIAGNOSTIC_ROWS = 1_048_576
 
 
 class SourceExportError(ValueError):
@@ -176,6 +177,14 @@ def write_source_workbook(
             diagnostics,
             ("code", "reason", "original_row", "amount_rial", "official_reference"),
         )
+        diagnostics_row_count = 1
+
+        def append_diagnostic(values: Iterable[object]) -> None:
+            nonlocal diagnostics_row_count
+            if diagnostics_row_count >= _MAX_DIAGNOSTIC_ROWS:
+                raise SourceExportError("Diagnostics exceeds Excel row capacity")
+            _append(diagnostics, values)
+            diagnostics_row_count += 1
         _append(metadata, ("key", "value"))
         for key, value in (
             ("snapshot_id", context.snapshot_id),
@@ -204,15 +213,14 @@ def write_source_workbook(
                 base_rows[row.ledger_row_id] = (row.source_row, row.mapping_entry_id)
                 if row.mapping_status != "matched":
                     closing = row.values[23]
-                    _append(
-                        diagnostics,
+                    append_diagnostic(
                         (
                             row.mapping_status,
                             "Unresolved source row; no destination allocated.",
                             row.source_row,
                             closing,
                             "",
-                        ),
+                        )
                     )
             else:
                 assert row.transfer_id is not None
@@ -274,15 +282,14 @@ def write_source_workbook(
                 raise SourceExportError("diagnostic requires a code and reason")
             if issue.amount_rial is not None and type(issue.amount_rial) is not int:
                 raise SourceExportError("diagnostic amount must be exact or unknown")
-            _append(
-                diagnostics,
+            append_diagnostic(
                 (
                     issue.code,
                     issue.reason,
                     issue.source_row,
                     issue.amount_rial,
                     issue.official_reference,
-                ),
+                )
             )
         out = BytesIO()
         book.save(out)
