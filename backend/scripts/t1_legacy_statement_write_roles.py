@@ -18,6 +18,8 @@ from aram_backend.config import Settings
 from aram_backend.database import Base, build_engine, ensure_triggers, get_session
 from aram_backend.main import app
 
+CREDENTIAL = "fixture-auth-value"
+
 
 def _login(client: TestClient, username: str, password: str) -> dict[str, str]:
     response = client.post(
@@ -33,11 +35,11 @@ def _create_user(
 ) -> dict[str, str]:
     response = client.post(
         "/api/v1/users",
-        json={"username": username, "password": "t1-secret", "role": role},
+        json={"username": username, "password": CREDENTIAL, "role": role},
         headers=admin_headers,
     )
     assert response.status_code == 200, response.text
-    return _login(client, username, "t1-secret")
+    return _login(client, username, CREDENTIAL)
 
 
 def _run() -> None:
@@ -62,7 +64,7 @@ def _run() -> None:
             ):
                 bootstrap = client.post(
                     "/api/v1/users",
-                    json={"username": "t1-root", "password": "t1-secret"},
+                    json={"username": "t1-root", "password": CREDENTIAL},
                 )
                 assert bootstrap.status_code == 200, bootstrap.text
                 admin = _login(client, "t1-root", "t1-secret")
