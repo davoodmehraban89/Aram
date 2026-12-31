@@ -84,10 +84,13 @@ def _source_bytes(*, opening: str = "0", debit: str = "0",
     return stream.getvalue()
 
 
-def _create_year_and_mapping(client: TestClient, *, code: str) -> tuple[int, int]:
+def _create_year_and_mapping(
+    client: TestClient, *, code: str, headers: dict[str, str]
+) -> tuple[int, int]:
     company = client.post(
         "/api/v1/companies",
         json={"code": code, "name": "Synthetic transfer T1", "year": 1404},
+        headers=headers,
     )
     assert company.status_code == 200, company.text
     year_id = company.json()["year_id"]
@@ -96,6 +99,7 @@ def _create_year_and_mapping(client: TestClient, *, code: str) -> tuple[int, int
     preview = client.post(
         f"/api/v1/years/{year_id}/mapping-source/preview",
         files={"file": ("mapping_1404.xlsx", content, media)},
+        headers=headers,
     )
     assert preview.status_code == 200, preview.text
     preview_data = preview.json()
@@ -107,13 +111,15 @@ def _create_year_and_mapping(client: TestClient, *, code: str) -> tuple[int, int
             "request_key": f"{code.lower()}-mapping-confirm",
         },
         files={"file": ("mapping_1404.xlsx", content, media)},
+        headers=headers,
     )
     assert confirmed.status_code == 200, confirmed.text
     return year_id, confirmed.json()["mapping_version_id"]
 
 
 def _confirm_ledger(
-    client: TestClient, *, year_id: int, mapping_version_id: int
+    client: TestClient, *, year_id: int, mapping_version_id: int,
+    headers: dict[str, str],
 ) -> tuple[int, dict[str, object]]:
     content = _source_bytes()
     media = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -121,6 +127,7 @@ def _confirm_ledger(
         f"/api/v1/years/{year_id}/ledger-source/preview",
         data={"mapping_version_id": str(mapping_version_id)},
         files={"file": ("source_1404.xlsx", content, media)},
+        headers=headers,
     )
     assert preview.status_code == 200, preview.text
     preview_data = preview.json()
@@ -136,6 +143,7 @@ def _confirm_ledger(
             "acknowledge_warnings": "false",
         },
         files={"file": ("source_1404.xlsx", content, media)},
+        headers=headers,
     )
     assert confirmed.status_code == 200, confirmed.text
     assert confirmed.json()["file_sha256"] == hashlib.sha256(content).hexdigest()
@@ -143,6 +151,7 @@ def _confirm_ledger(
     rows = client.get(
         f"/api/v1/years/{year_id}/ledger-source/versions/{version_id}/rows",
         params={"status": "matched", "limit": 10},
+        headers=headers,
     )
     assert rows.status_code == 200, rows.text
     [row] = rows.json()["rows"]
@@ -186,10 +195,11 @@ def _run() -> None:
                 admin = _login(client, "t1-root", CREDENTIAL)
 
                 year_id, mapping_version_id = _create_year_and_mapping(
-                    client, code="TRANSFER-T1"
+                    client, code="TRANSFER-T1", headers=admin
                 )
                 version_id, row = _confirm_ledger(
-                    client, year_id=year_id, mapping_version_id=mapping_version_id
+                    client, year_id=year_id, mapping_version_id=mapping_version_id,
+                    headers=admin,
                 )
                 origin_id = row["mapping_source_entry_id"]
                 destination_page = client.get(
@@ -263,7 +273,7 @@ def _run() -> None:
                     assert invalid.status_code == 422, invalid.text
 
                 other_year, other_mapping = _create_year_and_mapping(
-                    client, code="TRANSFER-FOREIGN"
+                    client, code="TRANSFER-FOREIGN", headers=admin
                 )
                 foreign_page = client.get(
                     f"/api/v1/years/{other_year}/mapping-source/versions/{other_mapping}/entries",
