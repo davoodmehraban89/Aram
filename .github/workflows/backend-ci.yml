@@ -72,17 +72,309 @@ jobs:
           else
             echo "run_source=false" >> "$GITHUB_OUTPUT"
           fi
-          if echo "$changed" | grep -Eq '^(backend/src/aram_backend/domain/partial_transfer.py|backend/tests/test_partial_transfer.py)$'; then
+          if echo "$changed" | grep -Eq '^(backend/src/aram_backend/domain/partial_transfer.py|backend/tests/test_partial_transfer.py)      - uses: actions/setup-python@v7
+        if: steps.scope.outputs.run_source == 'true' || steps.scope.outputs.run_transfer == 'true' || steps.scope.outputs.run_statement == 'true'
+        with:
+          python-version: "3.12"
+      - name: Install fresh-checkout test dependencies
+        if: steps.scope.outputs.run_source == 'true' || steps.scope.outputs.run_transfer == 'true' || steps.scope.outputs.run_statement == 'true'
+        working-directory: backend
+        run: python -m pip install -e '.[test]'
+      - name: Re-derive canonical workbook counts, row diagnostics and SHA-256
+        if: steps.scope.outputs.run_source == 'true'
+        working-directory: backend
+        run: |
+          git ls-files -z ../data/ ../samples/ | xargs -0 sha256sum > "$RUNNER_TEMP/source-before.sha256"
+          /usr/bin/time -v pytest -m source_t1 tests/test_source_1404_rows.py tests/test_ledger_source_import.py -q -s
+          git ls-files -z ../data/ ../samples/ | xargs -0 sha256sum > "$RUNNER_TEMP/source-after.sha256"
+          diff -u "$RUNNER_TEMP/source-before.sha256" "$RUNNER_TEMP/source-after.sha256"
+      - name: Independently re-derive signed-rial transfer behavior
+        if: steps.scope.outputs.run_transfer == 'true'
+        working-directory: backend
+        run: |
+          python - <<'PY'
+          from aram_backend.domain.partial_transfer import (
+              Destination, SourceBalance, TransferError,
+              plan_partial_transfer, project_allocations,
+          )
+
+          origin = Destination(1, 7, 11, "008161", "12", "Original subnote")
+          destination = Destination(1, 7, 12, "009999", "13", "Destination subnote")
+          liability = SourceBalance(4, 33, origin, -1000)
+          request = dict(
+              amount_rial=300, request_key="t1-liability-300",
+              reason="Independent transfer T1", evidence="Synthetic voucher T1",
+          )
+          planned = plan_partial_transfer(liability, destination, **request)
+          assert planned.plan.legs == ((11, 300), (12, -300))
+          assert planned.remaining_rial == 700
+          assert project_allocations(liability, [planned.plan]) == {11: -700, 12: -300}
+          assert liability.closing_rial == -1000
+
+          replay = plan_partial_transfer(liability, destination, **request, prior=[planned.plan])
+          assert replay.replayed is True and replay.remaining_rial == 700
+          try:
+              plan_partial_transfer(
+                  liability, destination, amount_rial=701,
+                  request_key="t1-overdraw", reason="Overdraw", evidence="Synthetic",
+                  prior=[planned.plan],
+              )
+          except TransferError:
+              pass
+          else:
+              raise AssertionError("over-transfer was accepted")
+
+          asset = SourceBalance(4, 34, origin, 1000)
+          asset_plan = plan_partial_transfer(
+              asset, destination, amount_rial=300, request_key="t1-asset-300",
+              reason="Independent asset T1", evidence="Synthetic voucher T1",
+          )
+          assert asset_plan.plan.legs == ((11, -300), (12, 300))
+          assert project_allocations(asset, [asset_plan.plan]) == {11: 700, 12: 300}
+
+          for invalid_source, invalid_destination, evidence in (
+              (SourceBalance(4, 33, origin, -1000, "ambiguous"), destination, "Synthetic"),
+              (liability, Destination(2, 7, 12, "009999", "13", "Subnote"), "Synthetic"),
+              (liability, Destination(1, 8, 12, "009999", "13", "Subnote"), "Synthetic"),
+              (liability, destination, ""),
+          ):
+              try:
+                  plan_partial_transfer(
+                      invalid_source, invalid_destination, amount_rial=1,
+                      request_key="t1-invalid", reason="Independent T1", evidence=evidence,
+                  )
+              except TransferError:
+                  pass
+              else:
+                  raise AssertionError("invalid transfer was accepted")
+          print("PASS: independent liability/asset 700/300, replay, overdraw, unresolved and scope guards")
+          PY
+
+      - name: Independently re-derive single-target statement allocation
+        if: steps.scope.outputs.run_statement == 'true'
+        working-directory: backend
+        run: python scripts/t1_statement_allocation.py
+
+  migrations:
+    name: Migration round-trip (${{ matrix.dialect }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dialect: [sqlite, postgresql]
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: aram
+          POSTGRES_PASSWORD: aram
+          POSTGRES_DB: aram_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U aram"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      - name: Install
+        run: python -m pip install -e '.[test,ci]'
+      - name: SQLite round-trip
+        if: matrix.dialect == 'sqlite'
+        env:
+          ARAM_DATABASE_URL: sqlite:///./ci-migration.db
+        run: |
+          alembic upgrade head
+          alembic downgrade base
+          alembic upgrade head
+          ARAM_GUARD_TEST_URL="$ARAM_DATABASE_URL" pytest tests/test_snapshot_guards.py::test_configured_dialect_rejects_raw_writes -q
+      - name: PostgreSQL round-trip
+        if: matrix.dialect == 'postgresql'
+        env:
+          ARAM_DATABASE_URL: postgresql+psycopg://aram:aram@localhost:5432/aram_test
+        run: |
+          alembic upgrade head
+          alembic downgrade base
+          alembic upgrade head
+          ARAM_GUARD_TEST_URL="$ARAM_DATABASE_URL" pytest tests/test_snapshot_guards.py::test_configured_dialect_rejects_raw_writes -q
+      - name: Persisted identity SQLite and real PostgreSQL
+        if: matrix.dialect == 'postgresql'
+        env:
+          ARAM_IDENTITY_POSTGRES_URL: postgresql+psycopg://aram:aram@localhost:5432/aram_test
+        run: pytest tests/test_workspace_identity.py tests/test_workspace_preview.py tests/test_workspace_editing.py tests/test_workspace_fence.py tests/test_workspace_parent_history.py tests/test_workspace_api.py tests/test_approval_race.py tests/test_source_mime.py tests/test_pilot_v02_import.py -q
+      - name: PostgreSQL ledger-source exact-rial, replay and concurrency
+        if: matrix.dialect == 'postgresql'
+        env:
+          ARAM_IDENTITY_POSTGRES_URL: postgresql+psycopg://aram:aram@localhost:5432/aram_test
+        run: pytest tests/test_ledger_source_import.py -k 'postgres_exact_rial or postgres_serializes_concurrent_source_imports' -q
+      - name: Compile
+        run: python -m compileall -q src tests migrations
+; then
             echo "run_transfer=true" >> "$GITHUB_OUTPUT"
           else
             echo "run_transfer=false" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/setup-python@v7
-        if: steps.scope.outputs.run_source == 'true' || steps.scope.outputs.run_transfer == 'true'
+          if echo "$changed" | grep -Eq '^(backend/src/aram_backend/domain/statement_allocation.py|backend/src/aram_backend/services/statement_build.py|backend/tests/test_statement_allocation.py|backend/tests/test_statement_build.py)      - uses: actions/setup-python@v7
+        if: steps.scope.outputs.run_source == 'true' || steps.scope.outputs.run_transfer == 'true' || steps.scope.outputs.run_statement == 'true'
         with:
           python-version: "3.12"
       - name: Install fresh-checkout test dependencies
-        if: steps.scope.outputs.run_source == 'true' || steps.scope.outputs.run_transfer == 'true'
+        if: steps.scope.outputs.run_source == 'true' || steps.scope.outputs.run_transfer == 'true' || steps.scope.outputs.run_statement == 'true'
+        working-directory: backend
+        run: python -m pip install -e '.[test]'
+      - name: Re-derive canonical workbook counts, row diagnostics and SHA-256
+        if: steps.scope.outputs.run_source == 'true'
+        working-directory: backend
+        run: |
+          git ls-files -z ../data/ ../samples/ | xargs -0 sha256sum > "$RUNNER_TEMP/source-before.sha256"
+          /usr/bin/time -v pytest -m source_t1 tests/test_source_1404_rows.py tests/test_ledger_source_import.py -q -s
+          git ls-files -z ../data/ ../samples/ | xargs -0 sha256sum > "$RUNNER_TEMP/source-after.sha256"
+          diff -u "$RUNNER_TEMP/source-before.sha256" "$RUNNER_TEMP/source-after.sha256"
+      - name: Independently re-derive signed-rial transfer behavior
+        if: steps.scope.outputs.run_transfer == 'true'
+        working-directory: backend
+        run: |
+          python - <<'PY'
+          from aram_backend.domain.partial_transfer import (
+              Destination, SourceBalance, TransferError,
+              plan_partial_transfer, project_allocations,
+          )
+
+          origin = Destination(1, 7, 11, "008161", "12", "Original subnote")
+          destination = Destination(1, 7, 12, "009999", "13", "Destination subnote")
+          liability = SourceBalance(4, 33, origin, -1000)
+          request = dict(
+              amount_rial=300, request_key="t1-liability-300",
+              reason="Independent transfer T1", evidence="Synthetic voucher T1",
+          )
+          planned = plan_partial_transfer(liability, destination, **request)
+          assert planned.plan.legs == ((11, 300), (12, -300))
+          assert planned.remaining_rial == 700
+          assert project_allocations(liability, [planned.plan]) == {11: -700, 12: -300}
+          assert liability.closing_rial == -1000
+
+          replay = plan_partial_transfer(liability, destination, **request, prior=[planned.plan])
+          assert replay.replayed is True and replay.remaining_rial == 700
+          try:
+              plan_partial_transfer(
+                  liability, destination, amount_rial=701,
+                  request_key="t1-overdraw", reason="Overdraw", evidence="Synthetic",
+                  prior=[planned.plan],
+              )
+          except TransferError:
+              pass
+          else:
+              raise AssertionError("over-transfer was accepted")
+
+          asset = SourceBalance(4, 34, origin, 1000)
+          asset_plan = plan_partial_transfer(
+              asset, destination, amount_rial=300, request_key="t1-asset-300",
+              reason="Independent asset T1", evidence="Synthetic voucher T1",
+          )
+          assert asset_plan.plan.legs == ((11, -300), (12, 300))
+          assert project_allocations(asset, [asset_plan.plan]) == {11: 700, 12: 300}
+
+          for invalid_source, invalid_destination, evidence in (
+              (SourceBalance(4, 33, origin, -1000, "ambiguous"), destination, "Synthetic"),
+              (liability, Destination(2, 7, 12, "009999", "13", "Subnote"), "Synthetic"),
+              (liability, Destination(1, 8, 12, "009999", "13", "Subnote"), "Synthetic"),
+              (liability, destination, ""),
+          ):
+              try:
+                  plan_partial_transfer(
+                      invalid_source, invalid_destination, amount_rial=1,
+                      request_key="t1-invalid", reason="Independent T1", evidence=evidence,
+                  )
+              except TransferError:
+                  pass
+              else:
+                  raise AssertionError("invalid transfer was accepted")
+          print("PASS: independent liability/asset 700/300, replay, overdraw, unresolved and scope guards")
+          PY
+
+  migrations:
+    name: Migration round-trip (${{ matrix.dialect }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dialect: [sqlite, postgresql]
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: aram
+          POSTGRES_PASSWORD: aram
+          POSTGRES_DB: aram_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U aram"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      - name: Install
+        run: python -m pip install -e '.[test,ci]'
+      - name: SQLite round-trip
+        if: matrix.dialect == 'sqlite'
+        env:
+          ARAM_DATABASE_URL: sqlite:///./ci-migration.db
+        run: |
+          alembic upgrade head
+          alembic downgrade base
+          alembic upgrade head
+          ARAM_GUARD_TEST_URL="$ARAM_DATABASE_URL" pytest tests/test_snapshot_guards.py::test_configured_dialect_rejects_raw_writes -q
+      - name: PostgreSQL round-trip
+        if: matrix.dialect == 'postgresql'
+        env:
+          ARAM_DATABASE_URL: postgresql+psycopg://aram:aram@localhost:5432/aram_test
+        run: |
+          alembic upgrade head
+          alembic downgrade base
+          alembic upgrade head
+          ARAM_GUARD_TEST_URL="$ARAM_DATABASE_URL" pytest tests/test_snapshot_guards.py::test_configured_dialect_rejects_raw_writes -q
+      - name: Persisted identity SQLite and real PostgreSQL
+        if: matrix.dialect == 'postgresql'
+        env:
+          ARAM_IDENTITY_POSTGRES_URL: postgresql+psycopg://aram:aram@localhost:5432/aram_test
+        run: pytest tests/test_workspace_identity.py tests/test_workspace_preview.py tests/test_workspace_editing.py tests/test_workspace_fence.py tests/test_workspace_parent_history.py tests/test_workspace_api.py tests/test_approval_race.py tests/test_source_mime.py tests/test_pilot_v02_import.py -q
+      - name: PostgreSQL ledger-source exact-rial, replay and concurrency
+        if: matrix.dialect == 'postgresql'
+        env:
+          ARAM_IDENTITY_POSTGRES_URL: postgresql+psycopg://aram:aram@localhost:5432/aram_test
+        run: pytest tests/test_ledger_source_import.py -k 'postgres_exact_rial or postgres_serializes_concurrent_source_imports' -q
+      - name: Compile
+        run: python -m compileall -q src tests migrations
+; then
+            echo "run_statement=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run_statement=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-python@v7
+        if: steps.scope.outputs.run_source == 'true' || steps.scope.outputs.run_transfer == 'true' || steps.scope.outputs.run_statement == 'true'
+        with:
+          python-version: "3.12"
+      - name: Install fresh-checkout test dependencies
+        if: steps.scope.outputs.run_source == 'true' || steps.scope.outputs.run_transfer == 'true' || steps.scope.outputs.run_statement == 'true'
         working-directory: backend
         run: python -m pip install -e '.[test]'
       - name: Re-derive canonical workbook counts, row diagnostics and SHA-256
