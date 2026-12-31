@@ -357,3 +357,9 @@ Live base0a8b2a590e5a34435515c234a2a028340c4a7f26, no openPR; postmergeCI4830432
 - Reapplied the single-destination resolver and selected-row lineage capture on accepted base `c312b151cd6d4b6010498158ea76310ce6c3d7c7`. One ledger amount can no longer fan out to multiple note identities; ambiguous targets fail before statement persistence. Repeated rules for the same note identity are deduplicated.
 - Added persisted-service regressions for ambiguous positive/negative balances, exact 700/300 disjoint lineage, and repeated rule versions; resolver tests also cover blank source-note handling. Candidate branch: `codex/aram-a03-single-statement-allocation-rebased`.
 - Exact-head backend/Windows/repo gates and independent T1 are pending. Previous PR #223 evidence from the 0d03ae base is historical only. No canonical XLSX/PDF, data, database, source values, dependencies, or binaries changed.
+
+
+## 2026-12-31 — A03 exact-head CI and audit-lineage refinement
+
+- Exact head `0fa62b27d036be55ba9ea93b2632ad326b0e31b8` passed Backend CI: 1,418 passed, 112 skipped, 3 deselected, 90.95% coverage; Ruff, formatting, Mypy, dependency gate, SQLite/PostgreSQL migration checks, fresh-checkout T1, Windows installed/upgrade T1, and Repo Hygiene passed. Codex code review reported no major issues.
+- T1 review noticed that `source_note` is the evidence used to disambiguate competing note identities. The next candidate additionally captures `source_note` and `mapping_source_entry_id` in each selected contributor's immutable lineage, with regression assertions. This is an additive lineage-only change; the new head is pending a complete rerun. No financial source values or canonical artifacts changed.
