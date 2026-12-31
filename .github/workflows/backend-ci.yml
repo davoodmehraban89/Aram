@@ -82,12 +82,22 @@ jobs:
           else
             echo "run_statement=false" >> "$GITHUB_OUTPUT"
           fi
+          if echo "$changed" | grep -Eq '^(backend/src/aram_backend/statement_api.py|backend/tests/test_statement_write_roles.py|backend/scripts/t1_legacy_statement_write_roles.py)$'; then
+            echo "run_auth=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run_auth=false" >> "$GITHUB_OUTPUT"
+          fi
+          if echo "$changed" | grep -Eq '^(backend/src/aram_backend/services/source_export.py|backend/tests/test_source_export.py|backend/scripts/t1_source_export.py)$'; then
+            echo "run_export=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run_export=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-python@v7
-        if: steps.scope.outputs.run_source == 'true' || steps.scope.outputs.run_transfer == 'true' || steps.scope.outputs.run_statement == 'true'
+        if: steps.scope.outputs.run_source == 'true' || steps.scope.outputs.run_transfer == 'true' || steps.scope.outputs.run_statement == 'true' || steps.scope.outputs.run_auth == 'true' || steps.scope.outputs.run_export == 'true'
         with:
           python-version: "3.12"
       - name: Install fresh-checkout test dependencies
-        if: steps.scope.outputs.run_source == 'true' || steps.scope.outputs.run_transfer == 'true' || steps.scope.outputs.run_statement == 'true'
+        if: steps.scope.outputs.run_source == 'true' || steps.scope.outputs.run_transfer == 'true' || steps.scope.outputs.run_statement == 'true' || steps.scope.outputs.run_auth == 'true' || steps.scope.outputs.run_export == 'true'
         working-directory: backend
         run: python -m pip install -e '.[test]'
       - name: Re-derive canonical workbook counts, row diagnostics and SHA-256
@@ -164,6 +174,16 @@ jobs:
         if: steps.scope.outputs.run_statement == 'true'
         working-directory: backend
         run: python scripts/t1_statement_allocation.py
+
+      - name: Independently verify legacy statement write roles
+        if: steps.scope.outputs.run_auth == 'true'
+        working-directory: backend
+        run: python scripts/t1_legacy_statement_write_roles.py
+
+      - name: Independently verify Source XLSX serialization
+        if: steps.scope.outputs.run_export == 'true'
+        working-directory: backend
+        run: python scripts/t1_source_export.py
 
   migrations:
     name: Migration round-trip (${{ matrix.dialect }})
