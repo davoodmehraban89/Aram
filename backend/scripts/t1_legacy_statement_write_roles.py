@@ -12,6 +12,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import sessionmaker
 
 from aram_backend.config import Settings
 from aram_backend.database import Base, build_engine, ensure_triggers, get_session
@@ -45,9 +46,7 @@ def _run() -> None:
         engine = build_engine(f"sqlite:///{root / 'auth-t1.sqlite'}")
         Base.metadata.create_all(engine)
         ensure_triggers(engine)
-        factory = __import__("sqlalchemy.orm", fromlist=["sessionmaker"]).sessionmaker(
-            bind=engine, expire_on_commit=False
-        )
+        factory = sessionmaker(bind=engine, expire_on_commit=False)
 
         def override_session():
             with factory() as session:
@@ -125,6 +124,10 @@ def _run() -> None:
 
                 approval = client.post(f"{year}/approve", headers=reviewer)
                 assert approval.status_code != 403, approval.text
+                if approval.status_code == 200:
+                    assert approval.json().get("approved") is False
+                else:
+                    assert approval.status_code == 422, approval.text
                 preparer_approval = client.post(f"{year}/approve", headers=preparer)
                 assert preparer_approval.status_code == 403, preparer_approval.text
 
