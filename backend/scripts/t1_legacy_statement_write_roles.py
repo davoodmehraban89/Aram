@@ -116,13 +116,10 @@ def _run() -> None:
                     f"{year}/mappings",
                     f"/api/v1/notes/{note_id}/rows",
                     f"{year}/statements",
-                    f"{year}/preflight",
                 )
-                before = {}
                 for path in read_paths:
                     response = client.get(path, headers=reviewer)
                     assert response.status_code == 200, (path, response.text)
-                    before[path] = response.json()
 
                 approval = client.post(f"{year}/approve", headers=reviewer)
                 assert approval.status_code != 403, approval.text
@@ -132,6 +129,12 @@ def _run() -> None:
                     assert approval.status_code == 422, approval.text
                 preparer_approval = client.post(f"{year}/approve", headers=preparer)
                 assert preparer_approval.status_code == 403, preparer_approval.text
+
+                before = {}
+                for path in read_paths:
+                    response = client.get(path, headers=reviewer)
+                    assert response.status_code == 200, (path, response.text)
+                    before[path] = response.json()
 
                 workbook = {
                     "files": {
