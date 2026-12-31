@@ -103,10 +103,14 @@ def _check_diagnostics_capacity() -> None:
             assert workbook["Diagnostics"]["A4"].value == "missing_official"
         finally:
             workbook.close()
-        _expect_error(
-            [first, second],
-            "Diagnostics exceeds Excel row capacity",
-        )
+        try:
+            write_source_workbook(
+                _context(), [first, second], [issue, issue]
+            )
+        except SourceExportError as exc:
+            assert "Diagnostics exceeds Excel row capacity" in str(exc)
+        else:
+            raise AssertionError("Diagnostics row overflow was not rejected")
     finally:
         source_export._MAX_DIAGNOSTIC_ROWS = old_limit
 
