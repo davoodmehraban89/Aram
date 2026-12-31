@@ -14,8 +14,10 @@ from sqlalchemy import (
     ForeignKey,
     ForeignKeyConstraint,
     Integer,
+    Numeric,
     String,
     Text,
+    TypeDecorator,
     UniqueConstraint,
     event,
     inspect,
@@ -33,6 +35,32 @@ def utc_now() -> datetime:
 
 class ProtectedYearError(ValueError):
     """A persisted approved/locked year rejects an input mutation."""
+
+
+class ExactRialInt64(TypeDecorator[int]):
+    """Signed int64 semantics with pre-coercion PostgreSQL validation.
+
+    SQLite keeps INTEGER affinity for exact integer storage. PostgreSQL uses
+    unconstrained NUMERIC so BEFORE INSERT guards can still see and reject a
+    fractional input before any BIGINT rounding; results are normalized to int.
+    """
+
+    impl = BigInteger
+    cache_ok = True
+
+    def load_dialect_impl(self, dialect):
+        if dialect.name == "postgresql":
+            return dialect.type_descriptor(Numeric())
+        return dialect.type_descriptor(BigInteger())
+
+    def process_result_value(self, value: Any, dialect: Any) -> int | None:
+        if value is None:
+            return None
+        if isinstance(value, Decimal):
+            if value != value.to_integral_value():
+                raise ValueError("stored rial amount is not an integer")
+            return int(value)
+        return int(value)
 
 
 class FiscalYearStatus(enum.StrEnum):
@@ -425,6 +453,20 @@ class LedgerBalanceTransfer(TimestampMixin, YearOwnedMixin, Base):
         UniqueConstraint("year_id", "request_key", name="uq_ledger_balance_transfer_request"),
         CheckConstraint("amount_rial > 0", name="positive_transfer_amount"),
         CheckConstraint(
+            "amount_rial <= 9223372036854775807", name="transfer_amount_int64_max"
+        ),
+        CheckConstraint(
+            "amount_rial = CAST(amount_rial AS BIGINT)", name="transfer_amount_integral"
+        ),
+        CheckConstraint(
+            "origin_delta_rial = CAST(origin_delta_rial AS BIGINT)",
+            name="transfer_origin_delta_integral",
+        ),
+        CheckConstraint(
+            "destination_delta_rial = CAST(destination_delta_rial AS BIGINT)",
+            name="transfer_destination_delta_integral",
+        ),
+        CheckConstraint(
             "origin_mapping_entry_id <> destination_mapping_entry_id",
             name="transfer_distinct_mapping_entries",
         ),
@@ -453,9 +495,9 @@ class LedgerBalanceTransfer(TimestampMixin, YearOwnedMixin, Base):
     actor_user_id: Mapped[int] = mapped_column(
         ForeignKey("users.id", ondelete="RESTRICT")
     )
-    amount_rial: Mapped[int] = mapped_column(BigInteger)
-    origin_delta_rial: Mapped[int] = mapped_column(BigInteger)
-    destination_delta_rial: Mapped[int] = mapped_column(BigInteger)
+    amount_rial: Mapped[int] = mapped_column(ExactRialInt64())
+    origin_delta_rial: Mapped[int] = mapped_column(ExactRialInt64())
+    destination_delta_rial: Mapped[int] = mapped_column(ExactRialInt64())
     request_key: Mapped[str] = mapped_column(String(128))
     reason: Mapped[str] = mapped_column(Text)
     evidence: Mapped[str] = mapped_column(Text)
