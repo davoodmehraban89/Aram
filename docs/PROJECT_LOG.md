@@ -363,3 +363,11 @@ Live base0a8b2a590e5a34435515c234a2a028340c4a7f26, no openPR; postmergeCI4830432
 
 - Exact head `0fa62b27d036be55ba9ea93b2632ad326b0e31b8` passed Backend CI: 1,418 passed, 112 skipped, 3 deselected, 90.95% coverage; Ruff, formatting, Mypy, dependency gate, SQLite/PostgreSQL migration checks, fresh-checkout T1, Windows installed/upgrade T1, and Repo Hygiene passed. Codex code review reported no major issues.
 - T1 review noticed that `source_note` is the evidence used to disambiguate competing note identities. The next candidate additionally captures `source_note` and `mapping_source_entry_id` in each selected contributor's immutable lineage, with regression assertions. This is an additive lineage-only change; the new head is pending a complete rerun. No financial source values or canonical artifacts changed.
+
+
+## 2026-12-31 — A03 independent T1 scope fix and A04 T1 evidence correction
+
+- Exact head `29a37f088f369b10dbd53f0ef11aeeb4668b2932` passed all three workflows, 1,418 backend tests, 90.95% coverage, migrations and Windows installed/upgrade. A subsequent audit of the fresh-checkout job found that its success did not mean statement T1 ran: the Python setup/install and behavior steps were skipped because the changed-path selector covered only source parser and partial-transfer files. Earlier status wording claiming T1 PASS is corrected; this is a gate-selection defect, not a product-code failure.
+- Added standalone `backend/scripts/t1_statement_allocation.py`, which uses a fresh temporary SQLite database and synthetic source/mapping documents to independently verify ambiguous positive/negative/unmatched inputs fail before statement persistence, exact 700/300 conservation, duplicate-rule non-multiplication, disjoint source-row/source-note/mapping-entry lineage, and cross-year target rejection. Backend CI now selects this T1 for statement resolver/builder/tests/script changes. Exact-head rerun is pending.
+- The same audit found PR #224's similarly named source/transfer T1 job also skips its behavioral steps for auth-only changes. Its green Backend CI and review receipts do not substitute for independent authorization T1. PR #224 remains gated until an auth-specific fresh-checkout T1 is run.
+- No canonical XLSX/PDF, `data/`, `samples/`, database, financial source values, dependencies, binaries, or release artifacts changed.
