@@ -202,7 +202,7 @@ jobs:
         run: python scripts/t1_partial_transfer_persistence.py
 
   persisted-transfer-postgres-t1:
-    name: PostgreSQL persisted-transfer fractional-rial T1
+    name: PostgreSQL persisted-transfer exact-rial T1
     needs: source-ledger-t1
     if: github.event_name == 'pull_request' && needs.source-ledger-t1.outputs.run_persistence == 'true'
     runs-on: ubuntu-latest
@@ -235,10 +235,13 @@ jobs:
           cache-dependency-path: backend/pyproject.toml
       - name: Install PostgreSQL T1 dependencies
         run: python -m pip install -e '.[test,ci]'
-      - name: Reject fractional rial inputs before PostgreSQL integer coercion
+      - name: Verify exact-rial replay and fractional rejection on PostgreSQL
         env:
           ARAM_IDENTITY_POSTGRES_URL: postgresql+psycopg://aram:aram@localhost:5432/aram_test
-        run: pytest tests/test_partial_transfer_api.py::test_database_trigger_rejects_fractional_rial_columns -q
+        run: |
+          pytest \
+            tests/test_partial_transfer_api.py::test_debt_transfer_replay_overdraw_and_raw_ledger_immutability \
+            tests/test_partial_transfer_api.py::test_database_trigger_rejects_fractional_rial_columns -q
 
   migrations:
     name: Migration round-trip (${{ matrix.dialect }})
