@@ -77,7 +77,7 @@ jobs:
           else
             echo "run_transfer=false" >> "$GITHUB_OUTPUT"
           fi
-          if echo "$changed" | grep -Eq '^(backend/src/aram_backend/domain/statement_allocation.py|backend/src/aram_backend/services/statement_build.py|backend/tests/test_statement_allocation.py|backend/tests/test_statement_build.py)$'; then
+          if echo "$changed" | grep -Eq '^(backend/src/aram_backend/domain/statement_allocation.py|backend/src/aram_backend/services/statement_build.py|backend/tests/test_statement_allocation.py|backend/tests/test_statement_build.py|backend/scripts/t1_statement_allocation.py)$'; then
             echo "run_statement=true" >> "$GITHUB_OUTPUT"
           else
             echo "run_statement=false" >> "$GITHUB_OUTPUT"
