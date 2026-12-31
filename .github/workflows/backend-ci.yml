@@ -5,12 +5,16 @@ on:
     paths:
       - "backend/**"
       - ".github/workflows/backend-ci.yml"
+      - "PROJECT_STATUS.md"
+      - "docs/PROJECT_LOG.md"
   push:
     branches:
       - source-data-cleanup
     paths:
       - "backend/**"
       - ".github/workflows/backend-ci.yml"
+      - "PROJECT_STATUS.md"
+      - "docs/PROJECT_LOG.md"
 
 permissions:
   contents: read
