@@ -12,6 +12,7 @@ from io import BytesIO
 
 from openpyxl import load_workbook
 
+from aram_backend.services import source_export
 from aram_backend.services.source_export import (
     ExportContext,
     ExportIssue,
@@ -86,6 +87,30 @@ def _expect_error(rows: list[ExportRow], expected: str) -> None:
         raise AssertionError(f"expected SourceExportError containing {expected!r}")
 
 
+def _check_diagnostics_capacity() -> None:
+    first = replace(
+        _base_row(), mapping_status="unmatched", mapping_entry_id=None
+    )
+    second = replace(first, ledger_row_id=12, source_row=4)
+    issue = ExportIssue("missing_official", "Synthetic missing official")
+    old_limit = source_export._MAX_DIAGNOSTIC_ROWS
+    source_export._MAX_DIAGNOSTIC_ROWS = 4
+    try:
+        payload = write_source_workbook(_context(), [first, second], [issue])
+        workbook = load_workbook(BytesIO(payload), data_only=False)
+        try:
+            assert workbook["Diagnostics"].max_row == 4
+            assert workbook["Diagnostics"]["A4"].value == "missing_official"
+        finally:
+            workbook.close()
+        _expect_error(
+            [first, second],
+            "Diagnostics exceeds Excel row capacity",
+        )
+    finally:
+        source_export._MAX_DIAGNOSTIC_ROWS = old_limit
+
+
 def main() -> None:
     base = _base_row()
     origin = _leg(base, kind="transfer_origin", entry_id=12, delta=300)
@@ -150,10 +175,11 @@ def main() -> None:
     unbalanced = _leg(base, kind="transfer_destination", entry_id=13, delta=-299)
     _expect_error([base, origin, unbalanced], "do not balance")
     _expect_error([base, base], "duplicate base")
+    _check_diagnostics_capacity()
     print(
         "PASS: independent Source XLSX T1; exact 26-column header; literal text; "
         "large rial text preservation; paired 700/300 overlay conservation; "
-        "disjoint lineage; unresolved and official-missing diagnostics; "
+        "disjoint lineage; unresolved and official-missing diagnostics; Diagnostics row-capacity guard; "
         "incomplete, unbalanced and duplicate rows rejected"
     )
 
