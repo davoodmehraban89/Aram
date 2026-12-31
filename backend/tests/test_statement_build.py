@@ -365,7 +365,9 @@ class TestRealDataVerticalSlice:
         first_lineage = drill_down(session, lines[first.id].id)["accounts"]
         second_lineage = drill_down(session, lines[second.id].id)["accounts"]
         assert [row["source"]["row"] for row in first_lineage] == [3]
+        assert [row["source_note"] for row in first_lineage] == ["19-1"]
         assert [row["source"]["row"] for row in second_lineage] == [4]
+        assert [row["source_note"] for row in second_lineage] == ["19-2"]
         assert [row.closing for row in raw] == [Decimal(-700), Decimal(-300)]
 
     def test_repeated_rule_versions_for_same_note_do_not_duplicate_amount(self, session):
