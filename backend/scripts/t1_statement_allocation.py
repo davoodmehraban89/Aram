@@ -177,6 +177,7 @@ def _check_ambiguous_target(
     else:
         raise AssertionError("ambiguous ledger row was assigned to multiple notes")
 
+    assert _statement_count(session, year.id) == 0
     session.rollback()
     assert _statement_count(session, year.id) == 0
 
