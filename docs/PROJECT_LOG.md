@@ -350,3 +350,30 @@ Live base0a8b2a590e5a34435515c234a2a028340c4a7f26, no openPR; postmergeCI4830432
 - Stage 3A exact-head review caught invalid duplicated CI tail, a migration-prefix selector regression, and an incorrect 301-rial overdraw test (301 was below the 700 free balance). Removed duplicate/orphan workflow block, restored descendant matching for backend/migrations/, and changed overdraw to 701. Exact-head YAML, backend, migration, independent T1, repo hygiene and Windows CI must all pass before acceptance.
 
 - Stage 3A CI diagnosis at 0243cc4: fresh-checkout T1 failed before running because the migration-scope grep expression missed its closing single quote; fixed the shell selector. The independent 701-rial overdraw check is already corrected from 301. Fresh-head shell syntax, T1, CI and review must pass before acceptance.
+
+
+## 2026-12-31 — Audit remediation A03 rebased to accepted Stage 3A base
+
+- Reapplied the single-destination resolver and selected-row lineage capture on accepted base `c312b151cd6d4b6010498158ea76310ce6c3d7c7`. One ledger amount can no longer fan out to multiple note identities; ambiguous targets fail before statement persistence. Repeated rules for the same note identity are deduplicated.
+- Added persisted-service regressions for ambiguous positive/negative balances, exact 700/300 disjoint lineage, and repeated rule versions; resolver tests also cover blank source-note handling. Candidate branch: `codex/aram-a03-single-statement-allocation-rebased`.
+- Exact-head backend/Windows/repo gates and independent T1 are pending. Previous PR #223 evidence from the 0d03ae base is historical only. No canonical XLSX/PDF, data, database, source values, dependencies, or binaries changed.
+
+
+## 2026-12-31 — A03 exact-head CI and audit-lineage refinement
+
+- Exact head `0fa62b27d036be55ba9ea93b2632ad326b0e31b8` passed Backend CI: 1,418 passed, 112 skipped, 3 deselected, 90.95% coverage; Ruff, formatting, Mypy, dependency gate, SQLite/PostgreSQL migration checks, fresh-checkout T1, Windows installed/upgrade T1, and Repo Hygiene passed. Codex code review reported no major issues.
+- T1 review noticed that `source_note` is the evidence used to disambiguate competing note identities. The next candidate additionally captures `source_note` and `mapping_source_entry_id` in each selected contributor's immutable lineage, with regression assertions. This is an additive lineage-only change; the new head is pending a complete rerun. No financial source values or canonical artifacts changed.
+
+
+## 2026-12-31 — A03 independent T1 scope fix and A04 T1 evidence correction
+
+- Exact head `29a37f088f369b10dbd53f0ef11aeeb4668b2932` passed all three workflows, 1,418 backend tests, 90.95% coverage, migrations and Windows installed/upgrade. A subsequent audit of the fresh-checkout job found that its success did not mean statement T1 ran: the Python setup/install and behavior steps were skipped because the changed-path selector covered only source parser and partial-transfer files. Earlier status wording claiming T1 PASS is corrected; this is a gate-selection defect, not a product-code failure.
+- Added standalone `backend/scripts/t1_statement_allocation.py`, which uses a fresh temporary SQLite database and synthetic source/mapping documents to independently verify ambiguous positive/negative/unmatched inputs fail before statement persistence, exact 700/300 conservation, duplicate-rule non-multiplication, disjoint source-row/source-note/mapping-entry lineage, and cross-year target rejection. Backend CI now selects this T1 for statement resolver/builder/tests/script changes. Exact-head rerun is pending.
+- The same audit found PR #224's similarly named source/transfer T1 job also skips its behavioral steps for auth-only changes. Its green Backend CI and review receipts do not substitute for independent authorization T1. PR #224 remains gated until an auth-specific fresh-checkout T1 is run.
+- No canonical XLSX/PDF, `data/`, `samples/`, database, financial source values, dependencies, binaries, or release artifacts changed.
+
+
+## 2026-12-31 — A03 independent T1 fixture correction
+
+- Exact head `60aec9f67cf95937d55cab6160823d20de23e5b1` correctly selected and executed the new fresh-checkout statement T1, but the T1 script failed in its cross-year case because the model's `before_flush` audit invariant rejected the invalid MappingRule earlier than the builder's defensive resolver. This is a fixture expectation mismatch, not a product-code defect.
+- Updated the independent T1 to assert the model-level cross-year rejection directly and confirmed no statement rows are created. New exact head `d993be172b11159fc5b11b615d59b9e96418f81d` is running fresh exact-head gates. The failed T1 is not reported as PASS.

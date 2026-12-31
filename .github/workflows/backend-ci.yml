@@ -5,12 +5,16 @@ on:
     paths:
       - "backend/**"
       - ".github/workflows/backend-ci.yml"
+      - "PROJECT_STATUS.md"
+      - "docs/PROJECT_LOG.md"
   push:
     branches:
       - source-data-cleanup
     paths:
       - "backend/**"
       - ".github/workflows/backend-ci.yml"
+      - "PROJECT_STATUS.md"
+      - "docs/PROJECT_LOG.md"
 
 permissions:
   contents: read
@@ -53,6 +57,8 @@ jobs:
   source-ledger-t1:
     name: Fresh-checkout 1404 Source + transfer T1
     if: github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'source-data-cleanup'
+    outputs:
+      run_persistence: ${{ steps.scope.outputs.run_persistence }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -77,12 +83,32 @@ jobs:
           else
             echo "run_transfer=false" >> "$GITHUB_OUTPUT"
           fi
+          if echo "$changed" | grep -Eq '^(backend/src/aram_backend/domain/statement_allocation.py|backend/src/aram_backend/services/statement_build.py|backend/tests/test_statement_allocation.py|backend/tests/test_statement_build.py|backend/scripts/t1_statement_allocation.py)$'; then
+            echo "run_statement=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run_statement=false" >> "$GITHUB_OUTPUT"
+          fi
+          if echo "$changed" | grep -Eq '^(backend/src/aram_backend/statement_api.py|backend/tests/test_statement_write_roles.py|backend/scripts/t1_legacy_statement_write_roles.py)$'; then
+            echo "run_auth=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run_auth=false" >> "$GITHUB_OUTPUT"
+          fi
+          if echo "$changed" | grep -Eq '^(backend/src/aram_backend/services/source_export.py|backend/tests/test_source_export.py|backend/scripts/t1_source_export.py)$'; then
+            echo "run_export=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run_export=false" >> "$GITHUB_OUTPUT"
+          fi
+          if echo "$changed" | grep -Eq '^(backend/src/aram_backend/db_triggers.py|backend/src/aram_backend/models.py|backend/src/aram_backend/services/partial_transfer.py|backend/tests/test_partial_transfer.py|backend/tests/test_partial_transfer_api.py|backend/tests/test_schema_r4.py|backend/scripts/t1_partial_transfer_persistence.py|backend/migrations/versions/20261230_17_partial_transfers.py)$'; then
+            echo "run_persistence=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run_persistence=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-python@v7
-        if: steps.scope.outputs.run_source == 'true' || steps.scope.outputs.run_transfer == 'true'
+        if: steps.scope.outputs.run_source == 'true' || steps.scope.outputs.run_transfer == 'true' || steps.scope.outputs.run_statement == 'true' || steps.scope.outputs.run_auth == 'true' || steps.scope.outputs.run_export == 'true' || steps.scope.outputs.run_persistence == 'true'
         with:
           python-version: "3.12"
       - name: Install fresh-checkout test dependencies
-        if: steps.scope.outputs.run_source == 'true' || steps.scope.outputs.run_transfer == 'true'
+        if: steps.scope.outputs.run_source == 'true' || steps.scope.outputs.run_transfer == 'true' || steps.scope.outputs.run_statement == 'true' || steps.scope.outputs.run_auth == 'true' || steps.scope.outputs.run_export == 'true' || steps.scope.outputs.run_persistence == 'true'
         working-directory: backend
         run: python -m pip install -e '.[test]'
       - name: Re-derive canonical workbook counts, row diagnostics and SHA-256
@@ -154,6 +180,68 @@ jobs:
                   raise AssertionError("invalid transfer was accepted")
           print("PASS: independent liability/asset 700/300, replay, overdraw, unresolved and scope guards")
           PY
+
+      - name: Independently re-derive single-target statement allocation
+        if: steps.scope.outputs.run_statement == 'true'
+        working-directory: backend
+        run: python scripts/t1_statement_allocation.py
+
+      - name: Independently verify legacy statement write roles
+        if: steps.scope.outputs.run_auth == 'true'
+        working-directory: backend
+        run: python scripts/t1_legacy_statement_write_roles.py
+
+      - name: Independently verify Source XLSX serialization
+        if: steps.scope.outputs.run_export == 'true'
+        working-directory: backend
+        run: python scripts/t1_source_export.py
+
+      - name: Independently verify persisted partial transfers
+        if: steps.scope.outputs.run_persistence == 'true'
+        working-directory: backend
+        run: python scripts/t1_partial_transfer_persistence.py
+
+  persisted-transfer-postgres-t1:
+    name: PostgreSQL persisted-transfer exact-rial T1
+    needs: source-ledger-t1
+    if: github.event_name == 'pull_request' && needs.source-ledger-t1.outputs.run_persistence == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: aram
+          POSTGRES_PASSWORD: aram
+          POSTGRES_DB: aram_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U aram"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      - name: Install PostgreSQL T1 dependencies
+        run: python -m pip install -e '.[test,ci]'
+      - name: Verify exact-rial replay and fractional rejection on PostgreSQL
+        env:
+          ARAM_IDENTITY_POSTGRES_URL: postgresql+psycopg://aram:aram@localhost:5432/aram_test
+        run: |
+          pytest \
+            tests/test_partial_transfer_api.py::test_debt_transfer_replay_overdraw_and_raw_ledger_immutability \
+            tests/test_partial_transfer_api.py::test_database_trigger_rejects_fractional_rial_columns -q
 
   migrations:
     name: Migration round-trip (${{ matrix.dialect }})
