@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 from threading import Barrier
 
+import pytest
 from sqlalchemy import event, func, select
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -362,6 +363,52 @@ def test_transfer_api_preserves_rial_above_javascript_safe_integer(draft_client)
     allocations = {item["mapping_entry_id"]: item["balance_rial"] for item in result["allocations"]}
     assert allocations[row["mapping_source_entry_id"]] == "9007199254740989"
     assert allocations[destination_id] == "1"
+
+
+@pytest.mark.parametrize("invalid_amount", [True, 1.0, 1.5])
+def test_transfer_api_rejects_boolean_and_float_amounts(draft_client, invalid_amount):
+    year_id, _, version_id, row, destination_id = _prepare_source(
+        draft_client, code=f"STRICTAMOUNT{str(invalid_amount).replace('.', '')}"
+    )
+    path = _transfer_path(year_id, version_id, row["id"])
+    response = draft_client.post(
+        path,
+        json={
+            "destination_mapping_entry_id": destination_id,
+            "amount_rial": invalid_amount,
+            "request_key": "strict-amount-rejection",
+            "reason": "Strict integer validation",
+            "evidence": "Synthetic API T1",
+        },
+    )
+    assert response.status_code == 422, response.text
+    visible = draft_client.get(path)
+    assert visible.status_code == 200, visible.text
+    assert visible.json()["transfers"] == []
+    assert visible.json()["remaining_rial"] == "1000"
+
+
+def test_transfer_api_rejects_boolean_and_float_destination_ids(draft_client):
+    year_id, _, version_id, row, destination_id = _prepare_source(
+        draft_client, code="STRICTDESTINATION"
+    )
+    path = _transfer_path(year_id, version_id, row["id"])
+    for invalid_id in (True, float(destination_id)):
+        response = draft_client.post(
+            path,
+            json={
+                "destination_mapping_entry_id": invalid_id,
+                "amount_rial": "1",
+                "request_key": f"strict-destination-{invalid_id}",
+                "reason": "Strict identifier validation",
+                "evidence": "Synthetic API T1",
+            },
+        )
+        assert response.status_code == 422, response.text
+    visible = draft_client.get(path)
+    assert visible.status_code == 200, visible.text
+    assert visible.json()["transfers"] == []
+    assert visible.json()["remaining_rial"] == "1000"
 
 
 def test_destination_search_is_scoped_to_the_confirmed_mapping_version(draft_client):
