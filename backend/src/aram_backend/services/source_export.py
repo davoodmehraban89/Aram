@@ -185,6 +185,7 @@ def write_source_workbook(
                 raise SourceExportError("Diagnostics exceeds Excel row capacity")
             _append(diagnostics, values)
             diagnostics_row_count += 1
+
         _append(metadata, ("key", "value"))
         for key, value in (
             ("snapshot_id", context.snapshot_id),
