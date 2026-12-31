@@ -234,6 +234,9 @@ def _check_cross_year_target(session: Session) -> None:
     first_year, first_ledger, first_entries = _period(session, "T1-CROSS-A")
     second_year, _, _ = _period(session, "T1-CROSS-B")
     foreign_note = _note(session, second_year.id, "19-1")
+    _balance(
+        session, first_year.id, first_ledger.id, first_entries[0].id, 3, "19-1", -100
+    )
     session.add(
         MappingRule(
             year_id=first_year.id,
@@ -243,9 +246,6 @@ def _check_cross_year_target(session: Session) -> None:
             target_note_id=foreign_note.id,
             mapping_type="closing",
         )
-    )
-    _balance(
-        session, first_year.id, first_ledger.id, first_entries[0].id, 3, "19-1", -100
     )
 
     try:
