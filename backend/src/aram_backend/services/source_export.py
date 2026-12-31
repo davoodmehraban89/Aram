@@ -179,7 +179,7 @@ def write_source_workbook(
         )
         diagnostics_row_count = 1
 
-        def append_diagnostic(values: Iterable[object]) -> None:
+        def append_diagnostic(values: Iterable[str | int | None]) -> None:
             nonlocal diagnostics_row_count
             if diagnostics_row_count >= _MAX_DIAGNOSTIC_ROWS:
                 raise SourceExportError("Diagnostics exceeds Excel row capacity")
