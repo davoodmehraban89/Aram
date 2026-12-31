@@ -256,7 +256,7 @@ def _install_ledger_transfer_validation(conn: Connection) -> None:
             text(
                 f"CREATE OR REPLACE FUNCTION {function}() RETURNS trigger AS $transfer$ "
                 f"BEGIN IF NOT {predicate} THEN "
-                "RAISE EXCEPTION 'partial transfer scope or free balance is invalid'; "
+                "RAISE EXCEPTION USING ERRCODE = '23514', MESSAGE = 'partial transfer scope or free balance is invalid'; "
                 "END IF; RETURN NEW; END; $transfer$ LANGUAGE plpgsql"
             )
         )
@@ -288,7 +288,7 @@ def _install_ledger_transfer_immutability(conn: Connection) -> None:
             conn.execute(
                 text(
                     f"CREATE OR REPLACE FUNCTION {function}() RETURNS trigger AS $transfer$ "
-                    "BEGIN RAISE EXCEPTION 'partial transfer history is immutable'; "
+                    "BEGIN RAISE EXCEPTION USING ERRCODE = '23514', MESSAGE = 'partial transfer history is immutable'; "
                     "END; $transfer$ LANGUAGE plpgsql"
                 )
             )
