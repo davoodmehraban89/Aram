@@ -332,7 +332,7 @@ def _install_ledger_transfer_truncate_guard(conn: Connection) -> None:
     conn.execute(
         text(
             f"CREATE OR REPLACE FUNCTION {function}() RETURNS trigger AS $transfer$ "
-            "BEGIN RAISE EXCEPTION 'partial transfer history is immutable'; "
+            "BEGIN RAISE EXCEPTION USING ERRCODE = '23514', MESSAGE = 'partial transfer history is immutable'; "
             "END; $transfer$ LANGUAGE plpgsql"
         )
     )
