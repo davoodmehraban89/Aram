@@ -1,31 +1,43 @@
-"""Conservative single-destination selection for the legacy statement builder."""
+"""Single destination selection must never duplicate a ledger amount."""
 
-from collections.abc import Iterable, Mapping
+import pytest
+
+from aram_backend.domain.statement_allocation import (
+    AmbiguousStatementTarget,
+    resolve_statement_target,
+)
 
 
-class AmbiguousStatementTarget(ValueError):
-    """The row cannot be assigned to exactly one existing note."""
+@pytest.mark.parametrize("source_note", [None, "", "999"])
+def test_ambiguous_destinations_refused(source_note):
+    with pytest.raises(AmbiguousStatementTarget):
+        resolve_statement_target([10, 20], {10: "19-1", 20: "19-2"}, source_note)
 
 
-def resolve_statement_target(
-    targets: Iterable[int], note_numbers: Mapping[int, str], source_note: str | None
-) -> int | None:
-    """Return one stable note ID, or refuse a conflicting assignment.
+def test_unique_source_note_resolves_one_destination():
+    assert resolve_statement_target([10, 20], {10: "19-1", 20: "19-2"}, "19-2") == 20
 
-    Repeated rules for the same note must not multiply a ledger amount.
-    A source note number may disambiguate distinct IDs, but only uniquely.
-    """
-    unique = tuple(dict.fromkeys(targets))
-    if not unique:
-        return None
-    if any(target not in note_numbers for target in unique):
-        raise AmbiguousStatementTarget("mapping target does not belong to this fiscal year")
-    if len(unique) == 1:
-        return unique[0]
-    matches = [target for target in unique if note_numbers[target] == source_note]
-    if len(matches) == 1:
-        return matches[0]
-    raise AmbiguousStatementTarget("mapping has no unique destination")
+
+def test_repeated_same_identity_cannot_double_count():
+    assert resolve_statement_target([10, 10], {10: "19-1"}, None) == 10
+
+
+def test_duplicate_display_number_is_not_a_unique_identity():
+    with pytest.raises(AmbiguousStatementTarget):
+        resolve_statement_target([10, 20], {10: "19-1", 20: "19-1"}, "19-1")
+
+
+def test_missing_note_identity_refused():
+    with pytest.raises(AmbiguousStatementTarget):
+        resolve_statement_target([10], {}, None)
+
+
+def test_single_destination_does_not_require_source_note():
+    assert resolve_statement_target([10], {10: "19-1"}, None) == 10
+
+
+def test_no_mapping_returns_none():
+    assert resolve_statement_target([], {}, None) is None
 
 
 def test_blank_source_note_cannot_disambiguate_blank_note_number():
