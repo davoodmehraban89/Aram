@@ -118,10 +118,12 @@ describe('PartialTransferPanel', () => {
     fireEvent.change(screen.getByLabelText('دلیل انتقال'), { target: { value: 'reclassify' } })
     fireEvent.change(screen.getByLabelText('مستند / شماره سند'), { target: { value: 'voucher-02' } })
     expect(screen.getByText('مبلغ از مانده آزاد بیشتر است.')).toBeInTheDocument()
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
     const transferForm = screen.getByRole('button', { name: 'ثبت انتقال دوطرفه' }).closest('form')
     expect(transferForm).not.toBeNull()
     fireEvent.submit(transferForm!)
-    expect(await screen.findByRole('alert')).toHaveTextContent('مبلغ انتقال از مانده آزاد بیشتر است.')
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+    expect(screen.getByRole('alert')).toHaveTextContent('مبلغ از مانده آزاد بیشتر است.')
 
     fireEvent.change(screen.getByLabelText('مبلغ انتقال به ریال'), { target: { value: '300' } })
     fireEvent.click(screen.getByRole('button', { name: 'ثبت انتقال دوطرفه' }))
